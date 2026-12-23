@@ -51,7 +51,7 @@ internal fun ProductsRoute(
     val context = LocalContext.current
     val resources = LocalResources.current
     val arabic = LocalConfiguration.current.locales[0].language == "ar"
-    SideEffect(viewModel, arabic) { viewModel.onIntent(ProductsIntent.LanguageChanged(arabic)) }
+    SideEffect(arabic) { viewModel.onIntent(ProductsIntent.LanguageChanged(arabic)) }
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is ProductsEffect.OpenPick -> {

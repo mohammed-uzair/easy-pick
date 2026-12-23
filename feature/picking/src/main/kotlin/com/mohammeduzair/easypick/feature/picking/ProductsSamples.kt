@@ -64,6 +64,6 @@ internal object ProductsSamples {
             submissionError = AppError.Api(ApiErrorCode.LOCK_REQUIRED),
         )
     val nothingPicked = content.copy(dialog = ProductsDialog.NothingPicked)
-    val confirmFinish = content.copy(dialog = ProductsDialog.ConfirmFinish(openCount = 6))
+    val confirmFinish = content.copy(dialog = ProductsDialog.ConfirmFinish(openCount = 2))
     val confirmLeave = content.copy(dialog = ProductsDialog.ConfirmLeave)
 }
