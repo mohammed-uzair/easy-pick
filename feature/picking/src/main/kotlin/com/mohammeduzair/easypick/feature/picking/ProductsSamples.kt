@@ -66,4 +66,5 @@ internal object ProductsSamples {
     val nothingPicked = content.copy(dialog = ProductsDialog.NothingPicked)
     val confirmFinish = content.copy(dialog = ProductsDialog.ConfirmFinish(openCount = 2))
     val confirmLeave = content.copy(dialog = ProductsDialog.ConfirmLeave)
+    val confirmDiscard = notSent.copy(dialog = ProductsDialog.ConfirmDiscard)
 }

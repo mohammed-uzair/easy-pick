@@ -30,6 +30,8 @@
     <string name="products_leave_title">مغادرة المسار؟</string>
     <string name="products_leave_message">بعض الكميات الملتقطة لم تُرسل بعد.</string>
     <string name="products_keep_and_leave">احتفظ بها وغادر</string>
+    <string name="products_discard_title">تجاهل الكميات الملتقطة؟</string>
+    <string name="products_discard_message">ستُحذف الكميات الملتقطة لهذا المسار التي لم تُرسل.</string>
     <string name="products_cancel">إلغاء</string>
     <string name="products_ok">حسنًا</string>
     <plurals name="products_open_items">

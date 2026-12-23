@@ -276,6 +276,44 @@ class ProductsViewModelTest {
         }
 
     @Test
+    fun `no product opens while the route is being discarded`() =
+        withScreen { viewModel, _, effects ->
+            val answer = CompletableDeferred<Outcome<Unit>>()
+            routes.onDiscard = { answer.await() }
+
+            // The first tap is still reading the products when the discard starts.
+            send(viewModel, ProductsIntent.ProductClicked(1), ProductsIntent.DiscardClicked)
+            send(viewModel, ProductsIntent.ProductClicked(2))
+            send(viewModel, ProductsIntent.SearchChanged("milk"), ProductsIntent.SearchSubmitted)
+            effects.expectNoEvents()
+            answer.complete(Outcome.Success(Unit))
+            runCurrent()
+
+            assertThat(effects.awaitItem()).isEqualTo(ProductsEffect.Close())
+            effects.expectNoEvents()
+        }
+
+    @Test
+    fun `discard on the banner deletes nothing before it is confirmed`() =
+        withScreen { viewModel, state, effects ->
+            send(viewModel, ProductsIntent.DiscardRequested)
+
+            assertThat(latest(state).dialog).isEqualTo(ProductsDialog.ConfirmDiscard)
+            assertThat(routes.discardedNumbers).isEmpty()
+            effects.expectNoEvents()
+
+            send(viewModel, ProductsIntent.DialogDismissed)
+
+            assertThat(latest(state).dialog).isNull()
+            assertThat(routes.discardedNumbers).isEmpty()
+
+            send(viewModel, ProductsIntent.DiscardRequested, ProductsIntent.DiscardClicked)
+
+            assertThat(routes.discardedNumbers).containsExactly(140)
+            assertThat(effects.awaitItem()).isEqualTo(ProductsEffect.Close())
+        }
+
+    @Test
     fun `a failed refresh keeps the products and reports the error`() =
         runTest {
             picking.onRefreshProducts = { Outcome.Failure(AppError.ServerFailure) }

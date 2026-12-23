@@ -57,6 +57,21 @@ internal fun ProductsDialogBox(
         ProductsDialog.ConfirmLeave -> {
             LeaveDialog(onIntent, modifier)
         }
+
+        ProductsDialog.ConfirmDiscard -> {
+            EasyPickDialog(
+                text =
+                    DialogText(
+                        title = stringResource(R.string.products_discard_title),
+                        message = stringResource(R.string.products_discard_message),
+                        confirmLabel = stringResource(R.string.products_discard),
+                        dismissLabel = stringResource(R.string.products_cancel),
+                    ),
+                onConfirm = { onIntent(ProductsIntent.DiscardClicked) },
+                onDismiss = dismiss,
+                modifier = modifier,
+            )
+        }
     }
 }
 

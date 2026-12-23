@@ -35,6 +35,9 @@ class ProductsDialogScreenshotTest(
     @Test
     fun confirmLeave() = capture("dialog_leave", ProductsSamples.confirmLeave)
 
+    @Test
+    fun confirmDiscard() = capture("dialog_discard", ProductsSamples.confirmDiscard)
+
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
         name: String,

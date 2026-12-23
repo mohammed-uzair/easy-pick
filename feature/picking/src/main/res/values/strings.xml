@@ -30,6 +30,8 @@
     <string name="products_leave_title">Leave the route?</string>
     <string name="products_leave_message">Some picks are not sent yet.</string>
     <string name="products_keep_and_leave">Keep picks and leave</string>
+    <string name="products_discard_title">Discard the picks?</string>
+    <string name="products_discard_message">The picks of this route that were not sent will be deleted.</string>
     <string name="products_cancel">Cancel</string>
     <string name="products_ok">OK</string>
     <plurals name="products_open_items">

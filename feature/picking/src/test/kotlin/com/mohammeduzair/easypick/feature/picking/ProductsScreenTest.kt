@@ -125,8 +125,17 @@ class ProductsScreenTest {
         tap("Discard")
 
         assertThat(intents)
-            .containsAtLeast(ProductsIntent.TryAgainClicked, ProductsIntent.DiscardClicked)
+            .containsAtLeast(ProductsIntent.TryAgainClicked, ProductsIntent.DiscardRequested)
             .inOrder()
+    }
+
+    @Test
+    fun `confirming the discard dialog reports the discard`() {
+        show(ProductsSamples.content.copy(dialog = ProductsDialog.ConfirmDiscard))
+
+        tap("Discard")
+
+        assertThat(intents).containsExactly(ProductsIntent.DiscardClicked)
     }
 
     @Test

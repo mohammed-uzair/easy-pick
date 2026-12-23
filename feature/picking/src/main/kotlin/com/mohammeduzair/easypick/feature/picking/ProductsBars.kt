@@ -76,7 +76,7 @@ internal fun SubmissionBanner(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.small, Alignment.End),
                 ) {
-                    BannerButton(R.string.products_discard, onClick = { onIntent(ProductsIntent.DiscardClicked) })
+                    BannerButton(R.string.products_discard, onClick = { onIntent(ProductsIntent.DiscardRequested) })
                     BannerButton(R.string.products_try_again, onClick = { onIntent(ProductsIntent.TryAgainClicked) })
                 }
             }

@@ -29,6 +29,8 @@ internal sealed interface ProductsDialog {
     ) : ProductsDialog
 
     data object ConfirmLeave : ProductsDialog
+
+    data object ConfirmDiscard : ProductsDialog
 }
 
 /** The defaults are the first frame. */
@@ -90,6 +92,10 @@ internal sealed interface ProductsIntent {
 
     data object TryAgainClicked : ProductsIntent
 
+    /** Discard on the banner, which asks before anything is deleted. */
+    data object DiscardRequested : ProductsIntent
+
+    /** Discard in a dialog. */
     data object DiscardClicked : ProductsIntent
 
     data object BackClicked : ProductsIntent

@@ -136,7 +136,7 @@ internal class ProductsViewModel
                 ProductsIntent.RefreshRequested -> refresh()
                 ProductsIntent.FinishClicked -> finish()
                 ProductsIntent.FinishConfirmed, ProductsIntent.TryAgainClicked -> submit(intent)
-                ProductsIntent.DiscardClicked -> discard()
+                ProductsIntent.DiscardRequested, ProductsIntent.DiscardClicked -> discard(intent)
                 ProductsIntent.BackClicked, ProductsIntent.KeepAndLeaveClicked -> leave(intent)
                 is ProductsIntent.LanguageChanged -> input.update { it.copy(arabic = intent.arabic) }
             }
@@ -159,8 +159,11 @@ internal class ProductsViewModel
 
         /** Opens [number], or with null the only product the search left. */
         private fun open(number: Int?) {
+            if (input.value.isBusy) return
             viewModelScope.launch {
                 val visible = pickingRepository.products(routeNumber).first().visible(input.value)
+                // A submit or discard may have started while the products were read.
+                if (input.value.isBusy) return@launch
                 val target = number ?: visible.singleOrNull()?.number ?: return@launch
                 visibleOrder[routeNumber] = visible.map { it.number }
                 sendEffect(ProductsEffect.OpenPick(target))
@@ -206,8 +209,13 @@ internal class ProductsViewModel
             }
         }
 
-        private fun discard() {
+        /** The picks are deleted for good, so a request from the banner only asks. */
+        private fun discard(intent: ProductsIntent) {
             if (input.value.isBusy) return
+            if (intent == ProductsIntent.DiscardRequested) {
+                input.update { it.copy(dialog = ProductsDialog.ConfirmDiscard) }
+                return
+            }
             input.update { it.copy(isBusy = true, dialog = null) }
             viewModelScope.launch {
                 // The local picks are gone either way, only releasing the lock can fail.
