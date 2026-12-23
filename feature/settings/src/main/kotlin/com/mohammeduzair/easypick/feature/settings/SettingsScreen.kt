@@ -42,7 +42,12 @@ internal fun SettingsRoute(
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
     val version =
-        remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
+        remember(context) {
+            context.packageManager
+                .getPackageInfo(context.packageName, 0)
+                .versionName
+                .orEmpty()
+        }
     val language = languageOf(AppCompatDelegate.getApplicationLocales().toLanguageTags())
     LaunchedEffect(language) { viewModel.onIntent(SettingsIntent.LanguageShown(language)) }
     CollectEffects(viewModel.effects) { effect ->
