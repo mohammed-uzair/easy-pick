@@ -61,6 +61,9 @@ internal fun Project.configureAndroid(extension: CommonExtension) {
     }
     // Gradle 9 fails a test task that finds no tests; modules without tests would break `testDebugUnitTest`.
     configureTestTasks()
+    // Only raises the version where Robolectric already brings the library; a constraint adds nothing by itself.
+    // On implementation so it reaches every classpath, including :core:testing, which exports Robolectric.
+    dependencies.constraints.add("implementation", catalog.lib("bouncycastle-provider"))
     // Registered by AGP's built-in Kotlin; no org.jetbrains.kotlin.android plugin.
     extensions.configure<KotlinAndroidProjectExtension> {
         jvmToolchain(catalog.int("jvmToolchain"))
