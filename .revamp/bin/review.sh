@@ -10,7 +10,7 @@
 #   review.sh check batch <name> [task-id]        without a task: every task approved and every changed file belongs to one
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"; . "$ROOT/.revamp/config.sh"; ROOT="$REVAMP_ROOT"
-usage() { sed -n '2,11p' "$0"; exit 64; }
+usage() { sed -n '2,10p' "$0"; exit 64; }
 [ $# -ge 2 ] || usage
 DIR="$ROOT/.revamp/state/reviews"; mkdir -p "$DIR"
 if [ "$2" = batch ]; then WT="$ROOT"; else WT="$("$ROOT/.revamp/bin/worktree.sh" path "$2")"; fi
