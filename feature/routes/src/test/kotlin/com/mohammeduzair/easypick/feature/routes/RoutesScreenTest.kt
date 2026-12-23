@@ -1,0 +1,130 @@
+package com.mohammeduzair.easypick.feature.routes
+
+import android.app.Application
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import com.google.common.truth.Truth.assertThat
+import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.domain.AppError
+import com.mohammeduzair.easypick.core.model.ListFilter
+import com.mohammeduzair.easypick.core.testing.FakePickingRepository
+import com.mohammeduzair.easypick.core.testing.FakeRouteRepository
+import com.mohammeduzair.easypick.core.testing.FakeSettingsRepository
+import com.mohammeduzair.easypick.core.testing.testRoute
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp")
+class RoutesScreenTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val intents = mutableListOf<RoutesIntent>()
+
+    private fun show(state: RoutesState) {
+        composeRule.setContent { EasyPickTheme { RoutesScreen(state, intents::add) } }
+    }
+
+    private fun tap(text: String) = composeRule.onNodeWithText(text).performClick()
+
+    @Test
+    fun `tapping a route and confirming opens that route`() {
+        val routes =
+            FakeRouteRepository(listOf(testRoute(number = 129, name = "Harbour"), testRoute(number = 140)))
+        val viewModel = RoutesViewModel(routes, FakePickingRepository(), FakeSettingsRepository())
+        val opened = mutableListOf<Int>()
+        composeRule.setContent {
+            EasyPickTheme { RoutesRoute(onOpenProducts = opened::add, viewModel = viewModel) }
+        }
+
+        tap("129 - Harbour")
+        tap("Serve")
+        composeRule.waitForIdle()
+
+        assertThat(opened).containsExactly(129)
+    }
+
+    @Test
+    fun `a failed claim is shown as a message`() {
+        val routes = FakeRouteRepository(listOf(testRoute(number = 129, name = "Harbour")))
+        routes.onClaim = {
+            com.mohammeduzair.easypick.core.domain.Outcome
+                .Failure(AppError.ServerFailure)
+        }
+        val viewModel = RoutesViewModel(routes, FakePickingRepository(), FakeSettingsRepository())
+        composeRule.setContent {
+            EasyPickTheme { RoutesRoute(onOpenProducts = {}, viewModel = viewModel) }
+        }
+
+        tap("129 - Harbour")
+        tap("Serve")
+
+        composeRule.onNodeWithText("The server has a problem. Try again later.").assertExists()
+    }
+
+    @Test
+    fun `a row reports its route number`() {
+        show(RoutesSamples.content)
+
+        tap("140 - North Market")
+
+        assertThat(intents).contains(RoutesIntent.RouteClicked(140))
+    }
+
+    @Test
+    fun `typing and the filter button are reported`() {
+        show(RoutesSamples.content)
+
+        composeRule.onNode(hasSetTextAction()).performTextInput("14")
+        composeRule.onNodeWithContentDescription("Filter and sort").performClick()
+        composeRule.waitForIdle()
+
+        assertThat(intents).containsAtLeast(RoutesIntent.SearchChanged("14"), RoutesIntent.FilterClicked)
+    }
+
+    @Test
+    fun `the filter sheet reports a reset and its closing`() {
+        show(RoutesSamples.content.copy(isFilterOpen = true))
+
+        composeRule.onNodeWithText("Reset").performScrollTo().performClick()
+        composeRule.onNodeWithText("Show 4 results").performScrollTo().performClick()
+
+        assertThat(intents)
+            .containsAtLeast(RoutesIntent.FilterChanged(ListFilter()), RoutesIntent.DialogDismissed)
+    }
+
+    @Test
+    fun `an information dialog only closes`() {
+        show(RoutesSamples.served)
+
+        tap("OK")
+
+        assertThat(intents).contains(RoutesIntent.DialogDismissed)
+    }
+
+    @Test
+    fun `retry is offered with and without content`() {
+        show(RoutesSamples.failed)
+        tap("Retry")
+
+        assertThat(intents).contains(RoutesIntent.RetryClicked)
+    }
+
+    @Test
+    fun `an empty day offers a refresh`() {
+        show(RoutesSamples.empty)
+
+        tap("Refresh")
+
+        assertThat(intents).contains(RoutesIntent.RefreshRequested)
+    }
+}

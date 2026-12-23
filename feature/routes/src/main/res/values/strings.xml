@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="routes_title">Routes</string>
+    <string name="routes_served">Served</string>
+    <string name="routes_serving">Serving</string>
+    <string name="routes_search">Search number or name</string>
+    <string name="routes_filter">Filter and sort</string>
+    <string name="routes_row">%1$s - %2$s</string>
+    <string name="routes_waiting_to_sync">Waiting to sync</string>
+    <string name="routes_sync_failed">Not sent</string>
+    <string name="routes_claiming">Opening the route</string>
+    <string name="routes_loading">Loading routes</string>
+    <string name="routes_failed_title">Routes could not be loaded</string>
+    <string name="routes_retry">Retry</string>
+    <string name="routes_empty_title">No routes</string>
+    <string name="routes_empty_message">There are no routes for this depot and day.</string>
+    <string name="routes_refresh">Refresh</string>
+    <string name="routes_no_match_title">No matching routes</string>
+    <string name="routes_no_match_message">Change the search or the filter.</string>
+    <string name="routes_claim_title">Serve route</string>
+    <string name="routes_claim_message">Do you want to serve route %1$s?</string>
+    <string name="routes_claim_confirm">Serve</string>
+    <string name="routes_cancel">Cancel</string>
+    <string name="routes_served_title">Route served</string>
+    <string name="routes_served_message">Route %1$s has already been served. Choose another route.</string>
+    <string name="routes_locked_title">Route not available</string>
+    <string name="routes_locked_message">Someone else is working on route %1$s. Choose another route.</string>
+    <string name="routes_ok">OK</string>
+</resources>

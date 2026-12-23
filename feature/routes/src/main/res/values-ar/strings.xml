@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="routes_title">المسارات</string>
+    <string name="routes_served">المكتملة</string>
+    <string name="routes_serving">قيد الخدمة</string>
+    <string name="routes_search">ابحث بالرقم أو الاسم</string>
+    <string name="routes_filter">التصفية والترتيب</string>
+    <string name="routes_row">%1$s - %2$s</string>
+    <string name="routes_waiting_to_sync">بانتظار المزامنة</string>
+    <string name="routes_sync_failed">لم يُرسل</string>
+    <string name="routes_claiming">جارٍ فتح المسار</string>
+    <string name="routes_loading">جارٍ تحميل المسارات</string>
+    <string name="routes_failed_title">تعذر تحميل المسارات</string>
+    <string name="routes_retry">إعادة المحاولة</string>
+    <string name="routes_empty_title">لا توجد مسارات</string>
+    <string name="routes_empty_message">لا توجد مسارات لهذا المستودع في هذا اليوم.</string>
+    <string name="routes_refresh">تحديث</string>
+    <string name="routes_no_match_title">لا توجد مسارات مطابقة</string>
+    <string name="routes_no_match_message">غيّر البحث أو التصفية.</string>
+    <string name="routes_claim_title">خدمة المسار</string>
+    <string name="routes_claim_message">هل تريد خدمة المسار %1$s؟</string>
+    <string name="routes_claim_confirm">ابدأ</string>
+    <string name="routes_cancel">إلغاء</string>
+    <string name="routes_served_title">تمت خدمة المسار</string>
+    <string name="routes_served_message">تمت خدمة المسار %1$s بالفعل. اختر مسارًا آخر.</string>
+    <string name="routes_locked_title">المسار غير متاح</string>
+    <string name="routes_locked_message">يعمل شخص آخر على المسار %1$s. اختر مسارًا آخر.</string>
+    <string name="routes_ok">حسنًا</string>
+</resources>
