@@ -20,6 +20,12 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 
+private data class Vector(
+    val typed: Quantity,
+    val unitsPerCrate: Int,
+    val saved: Quantity,
+)
+
 class PickViewModelTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
@@ -79,28 +85,28 @@ class PickViewModelTest {
     @Test
     fun `every crates and pieces vector is saved as specified`() =
         runTest {
-            // crates, pieces, units per crate, saved crates, saved pieces
             val vectors =
                 listOf(
-                    listOf(2, 5, 12, 2, 5),
-                    listOf(2, 30, 12, 4, 6),
-                    listOf(0, 12, 12, 1, 0),
-                    listOf(3, 4, 1, 7, 0),
-                    listOf(0, 0, 24, 0, 0),
+                    Vector(Quantity(2, 5), unitsPerCrate = 12, saved = Quantity(2, 5)),
+                    Vector(Quantity(2, 30), unitsPerCrate = 12, saved = Quantity(4, 6)),
+                    Vector(Quantity(0, 12), unitsPerCrate = 12, saved = Quantity(1, 0)),
+                    Vector(Quantity(3, 4), unitsPerCrate = 1, saved = Quantity(7, 0)),
+                    Vector(Quantity(0, 0), unitsPerCrate = 24, saved = Quantity(0, 0)),
                     // No usable crate size: kept as typed.
-                    listOf(5, 5, 0, 5, 5),
-                    listOf(2, 95, 40, 4, 15),
-                    listOf(0, 40, 40, 1, 0),
-                    listOf(3, 0, 12, 3, 0),
+                    Vector(Quantity(5, 5), unitsPerCrate = 0, saved = Quantity(5, 5)),
+                    Vector(Quantity(2, 95), unitsPerCrate = 40, saved = Quantity(4, 15)),
+                    Vector(Quantity(0, 40), unitsPerCrate = 40, saved = Quantity(1, 0)),
+                    Vector(Quantity(3, 0), unitsPerCrate = 12, saved = Quantity(3, 0)),
                 )
-            vectors.forEach { (crates, pieces, unitsPerCrate, savedCrates, savedPieces) ->
-                picking.emit(140, listOf(testProduct(number = 1, unitsPerCrate = unitsPerCrate)))
+            vectors.forEach { vector ->
+                picking.emit(140, listOf(testProduct(number = 1, unitsPerCrate = vector.unitsPerCrate)))
+                val typed = vector.typed
 
                 PickViewModel(140, 1, picking, order, feedback, SavedStateHandle())
-                    .onIntent(PickIntent.ConfirmClicked(1, "$crates", "$pieces"))
+                    .onIntent(PickIntent.ConfirmClicked(1, "${typed.crates}", "${typed.pieces}"))
                 runCurrent()
 
-                assertThat(picking.savedPicks.last()).isEqualTo(saved(1, savedCrates, savedPieces))
+                assertThat(picking.savedPicks.last()).isEqualTo(SavedPick(140, 1, vector.saved))
             }
             assertThat(picking.savedPicks).hasSize(vectors.size)
         }
