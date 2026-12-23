@@ -45,15 +45,15 @@ Depends: P4-02, P4-03, P4-05, P4-06. Skills: build-feature. Tests: own.
 ### P5-04 English and Arabic
 Depends: P5-02, P5-03, P4-05, P4-06. Skills: build-feature. Tests: own.
 **Goal** English is the default, Arabic is complete and works right to left. No other language.
-**Owns** `**/res/values/strings.xml`, `**/res/values-ar/strings.xml`, `app/src/main/res/xml/**`, `app/build.gradle.kts` (locale config only), `core/network-fake/src/main/assets/seed/**` (`nameArabic` only)
+**Owns** `**/res/values/strings.xml`, `**/res/values-ar/strings.xml`, `app/src/main/res/xml/**`, `app/build.gradle.kts` (locale config only)
 **Read first** FS 11.
 **Steps**
 1. Collect the English texts. Same wording for the same action everywhere. Plurals for all counts.
 2. Write a glossary first and use it for every text: crate, piece, route, depot, fresh load, pick. Then translate every key to Arabic, with all six Arabic plural forms. Don't reuse the old Arabic file: it has wrong words.
-3. Fill `nameArabic` for every seed route and product. The app shows it when the app language is Arabic, else the English name.
+3. Every route and product in `mock-api/` already has `nameArabic`. The app shows it when the app language is Arabic, else the English name.
 4. Generated locale config with `en` and `ar`, and the per-app language setting.
 5. Numbers and dates through the locale.
-**Tests** Lint `MissingTranslation` and `ExtraTranslation` are errors. Screenshots of Routes, Products and Pick in Arabic. Every seed item has an Arabic name.
+**Tests** Lint `MissingTranslation` and `ExtraTranslation` are errors. Screenshots of Routes, Products and Pick in Arabic.
 **Done when** Only `values` and `values-ar` exist. No key is missing. Changing the language keeps the current screen and its input.
 
 ### P5-05 Accessibility pass

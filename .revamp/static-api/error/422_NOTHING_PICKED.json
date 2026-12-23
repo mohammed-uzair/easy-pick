@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Nothing picked",
+  "status": 422,
+  "code": "NOTHING_PICKED",
+  "detail": "All picks are zero.",
+  "traceId": "b1f0c7d2"
+}

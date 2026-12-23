@@ -61,10 +61,10 @@ Depends: P0-03. Skills: none. Tests: none.
    | plugin `firebase-crashlytics` | `com.google.firebase.crashlytics` | 3.0.8 |
 
    Check: `grep -cE '^junit4 = \{' gradle/libs.versions.toml` prints `1`, and that line names `junit:junit`.
-5. `settings.gradle.kts`: `rootProject.name = "easy-pick"` and exactly these modules: `:app`, `:baselineprofile`, `:core:analytics`, `:core:common`, `:core:data`, `:core:database`, `:core:datastore`, `:core:designsystem`, `:core:domain`, `:core:model`, `:core:mvi`, `:core:navigation`, `:core:network`, `:core:network-fake`, `:core:scanner`, `:core:testing`, `:core:ui`, `:feature:home`, `:feature:onboarding`, `:feature:picking`, `:feature:routes`, `:feature:settings`, `:feature:statistics`, `:feature:tickets`.
+5. `settings.gradle.kts`: `rootProject.name = "easy-pick"` and exactly these modules: `:app`, `:baselineprofile`, `:core:analytics`, `:core:common`, `:core:data`, `:core:database`, `:core:datastore`, `:core:designsystem`, `:core:domain`, `:core:model`, `:core:mvi`, `:core:navigation`, `:core:network`, `:core:scanner`, `:core:testing`, `:core:ui`, `:feature:home`, `:feature:onboarding`, `:feature:picking`, `:feature:routes`, `:feature:settings`, `:feature:statistics`, `:feature:tickets`.
 6. Root `build.gradle.kts`: add the plugins `google-services` and `firebase-crashlytics` with `apply false`.
 7. Convention plugin `android.feature`: add `:core:common`, `:core:ui` and `:core:analytics` to its `implementation` modules.
-8. One `build.gradle.kts` per module. Where RB has the module, copy its file and make it match this table. Namespaces follow the module path, `:core:network-fake` is `com.mohammeduzair.easypick.core.network.fake`. Libraries need no manifest.
+8. One `build.gradle.kts` per module. Where RB has the module, copy its file and make it match this table. Namespaces follow the module path. Libraries need no manifest.
 
    | Module | Plugins (`easypick.` left out) | Modules | Libraries |
    |---|---|---|---|
@@ -76,7 +76,6 @@ Depends: P0-03. Skills: none. Tests: none.
    | `:core:designsystem` | `android.library`, `android.compose`, roborazzi | - | test: `unit-test`, `robolectric-test` |
    | `:core:ui` | `android.library`, `android.compose`, `hilt`, roborazzi | `model`, `domain`, `designsystem` | collections-immutable; test: `:core:testing`, `unit-test`, `robolectric-test` |
    | `:core:network` | `android.library`, `hilt`, serialization | api `domain`; `model`, `common` | as in RB; test: `unit-test`, mockwebserver-junit4 |
-   | `:core:network-fake` | `android.library`, `hilt`, serialization | `network`, `model`, `domain`, `common` | `network` bundle; test: `unit-test`, `robolectric-test` |
    | `:core:database` | `android.library`, `android.room`, `hilt` | `model`, `domain`, `common` | test: as in RB |
    | `:core:datastore` | `android.library`, `hilt`, serialization | `model`, `domain`, `common` | androidx-datastore, serialization-json, timber; test: `unit-test` |
    | `:core:analytics` | `android.library`, `hilt` | `model`, `common` | firebase-bom, firebase-analytics, firebase-crashlytics, mixpanel-android, timber; test: `unit-test`, `robolectric-test` |
@@ -89,13 +88,13 @@ Depends: P0-03. Skills: none. Tests: none.
    | also `:feature:settings` | | | appcompat |
 
    A module with the roborazzi plugin writes its images to `src/test/screenshots`, like the feature plugin does.
-9. `app/build.gradle.kts`: start from RB. It depends on all core modules except `testing`, on all features, and on `:core:network-fake` only through `demoImplementation`. `versionCode = 20000`, `versionName = "2.0.0"`. Apply `com.google.gms.google-services` and `com.google.firebase.crashlytics` only inside `if (file("google-services.json").exists())`.
+9. `app/build.gradle.kts`: start from RB. It depends on all core modules except `testing`, and on all features. No product flavors, only `debug` and `release`: leave the flavors out of the convention plugins too, and the quality tasks use the `debug` variant names. `versionCode = 20000`, `versionName = "2.0.0"`. Apply `com.google.gms.google-services` and `com.google.firebase.crashlytics` only inside `if (file("google-services.json").exists())`.
 10. `app/src`: the RB application class with `Timber.DebugTree` planted only when `BuildConfig.DEBUG` (turn on `buildConfig`), and a `MainActivity` that shows the text "Easy Pick" from `strings.xml`. Remove the camera permission from the manifest (P5-01 adds it) and the deep link code. Keep the locale service and the removed WorkManager initializer. Keep only the string `app_name`, also in `values-ar`.
 11. Commit in two steps: `Remove the 2020 app and its build`, then `Add the new multi-module build`.
 **Tests** None. The build itself is the test.
 **Done when**
-- `verify.sh gradle projects` is green and `grep -cE "Project ':(core|feature):|Project ':(app|baselineprofile)'" build/verify.log` prints `24`.
-- `verify.sh gradle :app:assembleDemoDebug :app:assembleLiveDebug :baselineprofile:assemble` ends with BUILD SUCCESSFUL.
+- `verify.sh gradle projects` is green and `grep -cE "Project ':(core|feature):|Project ':(app|baselineprofile)'" build/verify.log` prints `23`.
+- `verify.sh gradle :app:assembleDebug :app:assembleRelease :baselineprofile:assemble` ends with BUILD SUCCESSFUL.
 - `verify.sh full` is green.
 - `git ls-files | grep -iE '^\.idea/|keystore|google-services|\.(jks|iml)$'` prints nothing.
 
@@ -138,12 +137,13 @@ Depends: P1-01. Skills: write-tests. Tests: own.
 **Steps**
 1. `:core:model`: the models of DS 13.1, plus `productCount: Int` on `Route` and `barcode: String?` on `Product`. Dates are `java.time`. Then:
    - `ListFilter` with `SortField`, `Category`, `ProductType` exactly as in FS 6.6.
-   - `AppSettings` with the fields and defaults listed in P2-04, `ThemeSetting { SYSTEM, LIGHT, DARK }`, `ServerAddress(host: String, port: Int)`.
+   - `AppSettings` with the fields and defaults listed in P2-04, `ThemeSetting { SYSTEM, LIGHT, DARK }`.
+   - `Pick` also has `sent: Boolean`: true when it was already submitted (architecture 7).
    - `TicketType` (DS 14.2), `NewTicket(type, description, attachments: List<String>)` where an attachment is a content address as text, `@JvmInline value class TicketNumber(val value: String)`.
+   - `sealed interface StatisticsRange { LastDays(days: Int); Between(from: LocalDate, to: LocalDate) }`.
 2. `:core:domain`: copy `Outcome`, `map` and `AppError` from RB. `ApiErrorCode` has every code of DS 14.1 plus `UNKNOWN`. `PendingSubmission(routeNumber, state, errorCode: ApiErrorCode?)` with `SubmissionState { PENDING, FAILED }`.
-3. The repository interfaces of DS 15.4. `SettingsRepository` has one suspend function per setting and `suspend fun setWorkDay(depotCode: String, salesDate: LocalDate?, discardPicks: Boolean = false): WorkDayResult` with `WorkDayResult { CHANGED, PICKS_WAITING }`.
-4. Two optional contracts, bound later by one flavor each: `DemoOptions { val mode: StateFlow<DemoMode>; fun setMode(mode: DemoMode) }` with `DemoMode { NORMAL, OFFLINE, SERVER_ERROR }`, and `ServerSettings { suspend fun testConnection(address: ServerAddress): Outcome<Unit> }`.
-5. Rules as pure functions:
+3. The repository interfaces of DS 15.4, except that `StatisticsRepository` is `suspend fun papersSaved(range: StatisticsRange): Outcome<PapersSaved>`. `SettingsRepository` has one suspend function per setting and `suspend fun setWorkDay(depotCode: String, salesDate: LocalDate?, discardPicks: Boolean = false): WorkDayResult` with `WorkDayResult { CHANGED, PICKS_WAITING }`.
+4. Rules as pure functions:
    ```kotlin
    fun Quantity.normalised(unitsPerCrate: Int): NormalisedQuantity          // Valid(quantity, units) or InvalidUnitsPerCrate(quantity)
    fun pickStatus(picked: Quantity, freshLoad: Quantity, unitsPerCrate: Int): PickStatus
@@ -153,7 +153,7 @@ Depends: P1-01. Skills: write-tests. Tests: own.
    fun List<Product>.matching(query: String, filter: ListFilter, arabic: Boolean): List<Product>
    ```
    Negative input fails `require`. Units per crate of 0 or less gives `InvalidUnitsPerCrate` and keeps the input; a pick on such a product is `PICKED` when any amount was entered. Search and filter follow the "Rule" lines of FS 6.1 to 6.3, not the old behaviour. Search uses the Arabic name when `arabic` is true and a name exists.
-6. `:core:common`: qualifiers `@IoDispatcher`, `@DefaultDispatcher`, `@ApplicationScope`; `suspendRunCatching`, which rethrows `CancellationException`; a Hilt module that provides both dispatchers, an application scope with a `SupervisorJob`, and `Clock.systemDefaultZone()`.
+5. `:core:common`: qualifiers `@IoDispatcher`, `@DefaultDispatcher`, `@ApplicationScope`; `suspendRunCatching`, which rethrows `CancellationException`; a Hilt module that provides both dispatchers, an application scope with a `SupervisorJob`, and `Clock.systemDefaultZone()`.
 **Tests** Every vector of DS 12.1 and FS 6.4 (with units per crate 0 as described above). Every row of both status tables in DS 13.2. Search in upper and lower case, by number, by Arabic name. OR inside a facet, AND between facets. A sort alone keeps all items (bug B16). Ties sort by number. `suspendRunCatching` lets a cancellation through.
 **Done when** `verify.sh quick :core:model :core:domain :core:common` is green. `grep -rn "import android" core/model core/domain` prints nothing.
 
@@ -163,7 +163,7 @@ Depends: P1-01. Skills: build-feature. Tests: own.
 **Owns** `core/designsystem/**`
 **Read first** Architecture 9; FS 4.2 to 4.5, 9.3 to 9.5; VG 9; `EasyPickTheme.kt` in RB.
 **Steps**
-1. Copy the theme from RB. Fill both colour schemes from FS 9.3. Roles that table leaves out:
+1. Copy the theme from RB and remove its dynamic colour (the `dynamicColor` parameter and the `dynamic*ColorScheme` calls). Fill both colour schemes from FS 9.3. Roles that table leaves out:
 
    | Role | Light | Dark |
    |---|---|---|
@@ -195,7 +195,7 @@ Depends: P1-01. Skills: build-feature. Tests: own.
 ### P1-06 MVI base, navigation and app shell
 Depends: P1-05. Skills: build-feature. Tests: own.
 **Goal** The app starts, shows four tabs and can open every destination of the plan.
-**Owns** `core/mvi/**`, `core/navigation/**`, `app/src/**`
+**Owns** `core/mvi/**`, `core/navigation/**`, `app/src/**`, `app/build.gradle.kts (test dependencies only)`
 **Read first** Architecture 4, 5, 8; VG 8.4 to 8.10, 12; the same modules in RB.
 **Steps**
 1. Copy `:core:mvi` and `:core:navigation` from RB. Remove the sample keys.
@@ -205,7 +205,7 @@ Depends: P1-05. Skills: build-feature. Tests: own.
 5. `PlaceholderEntry.kt`: the `fallback` parameter of `entryProvider` shows a `MessageState` with the text "This screen is not built yet". P5-03 deletes it when all screens exist.
 6. Launcher icon: adaptive, background #59AB61, white crate as a vector foreground, monochrome layer. Splash screen with the same icon.
 **Tests** `Navigator`: a tab switch keeps the other back stacks, back on a tab returns to Home, back on Home leaves the app. Every key survives serialisation. Robolectric: the shell shows four tabs, the bar is gone on `ProductsKey`.
-**After integration, main session** Needs an emulator image; none is installed. Install `system-images;android-36.1;google_apis_playstore;x86_64` in Android Studio's device manager and create the device `easypick`. Then write the skill `$H/.claude/skills/run-app/SKILL.md`: start the emulator, install `demoDebug`, open the app, tap by text, take a screenshot, read the log of the app's process. Try every command before it is written down. Move its row in `skills-register.md` to "Active".
+**After integration, main session** Needs an emulator image; none is installed. Install `system-images;android-36.1;google_apis_playstore;x86_64` in Android Studio's device manager and create the device `easypick`. Then write the skill `$H/.claude/skills/run-app/SKILL.md`: start the emulator, install `debug`, open the app, tap by text, take a screenshot, read the log of the app's process. Try every command before it is written down. Move its row in `skills-register.md` to "Active".
 **Done when** `verify.sh quick :core:mvi :core:navigation :app` is green. On the emulator the app starts and all four tabs open. `$H/.revamp/bin/skill-check.py run-app` prints `ok`.
 
 ### P1-07 Test kit
@@ -222,7 +222,7 @@ Depends: P1-04, P1-05. Skills: write-tests. Tests: own.
 **Done when** `verify.sh quick :core:testing` is green and `verify.sh gradle checkModuleDependencies` is green: only test configurations use this module.
 
 ### P1-08 Replace the history with one clean commit
-Depends: P1-01, P1-02, P1-03, P1-04, P1-05, P1-06, P1-07. Skills: none. Tests: none. Run by: orchestrator.
+Depends: P1-01, P1-02, P1-03, P1-04, P1-05, P1-06, P1-07, P1-09, P1-10, P1-11. Skills: none. Tests: none. Run by: orchestrator.
 **Goal** `mohammed-uzair/easy-pick` is kept, and its branch history is one clean commit with today's files.
 **Owns** the history of `main`, other branches and tags on GitHub, the folder `$H/../EasyPick-history-backup`
 The owner approved exactly this on 2026-12-23, one time. It approves no other force push.
@@ -239,6 +239,53 @@ The owner approved exactly this on 2026-12-23, one time. It approves no other fo
 7. Verify: `gh api repos/mohammed-uzair/easy-pick/contributors --jq '.[].login'` lists only the owner (GitHub may take a day to recount), and `gh run list --branch main --limit 1` shows success for `NEW`.
 8. Tell the owner: the pages of old pull requests still show old commits, and only GitHub Support can purge them.
 **Done when** `main` on GitHub has one commit whose tree equals the one before, CI is green, contributors were checked and the owner was told.
+
+### P1-09 Update the test-only Bouncy Castle
+Depends: P1-01. Skills: none. Tests: none.
+**Goal** Unit tests run on a Bouncy Castle without the known vulnerabilities of 1.86.
+**Owns** `gradle/libs.versions.toml`, `build-logic/convention/src/main/kotlin/Extensions.kt`
+**Read first** `Extensions.kt`; the `robolectric` entries of the version catalog.
+**Steps**
+1. Add version `bouncycastle = "1.87"` and library `bouncycastle-provider` (`org.bouncycastle:bcprov-jdk18on`) to the catalog.
+2. In `configureAndroid`, add it as a dependency constraint of `implementation`, with a comment that Robolectric asks for an older version. `:core:testing` exports Robolectric from its main source set, so `testImplementation` alone would miss it. A constraint raises the version only where the library is already resolved and ships nothing.
+3. Check: `verify.sh gradle :core:testing:dependencyInsight --configuration debugUnitTestRuntimeClasspath --dependency bcprov` shows 1.87; the same for every other module with Robolectric tests.
+4. Check: `:app:dependencyInsight --configuration releaseRuntimeClasspath --dependency bcprov` finds nothing.
+**Tests** None; the existing tests run on the new version.
+**Done when** Every module classpath that has `bcprov-jdk18on` through Robolectric resolves 1.87 or newer (the Android lint tool brings its own and is not part of this card), no runtime classpath of the app has it, and `verify.sh full` is green.
+
+### P1-10 Describe the project without history in the README
+Depends: P1-02. Skills: none. Tests: none.
+**Goal** The README describes the app as it is. No public text mentions an earlier version, a revamp or a rebuild (owner decision).
+**Owns** `README.md`
+**Read first** `README.md`; `state/decisions.md`, "Public wording".
+**Steps**
+1. Delete the paragraph about the first version and the rebuild.
+2. Start the status paragraph with "**Status.** In development." and keep its facts.
+3. Check: `git grep -niE 'rebuil|revamp|2020|first version|legacy' -- . ':!.claude' ':!.revamp' ':!.gitignore'` prints nothing.
+**Tests** None.
+**Done when** The check is empty and the status still says what is not built yet.
+
+### P1-11 Lock dependency versions
+Depends: P1-03, P1-06, P1-07, P1-09. Skills: none. Tests: none.
+**Goal** Every resolved version is in a committed lock file, a stale file fails CI, and one command rewrites them all.
+**Owns** `build.gradle.kts`, `settings.gradle.kts`, `build-logic/settings.gradle.kts`, `build-logic/convention/build.gradle.kts`, `build-logic/convention/src/**`, `config/check-locks.sh`, `.github/workflows/ci.yml`, `README.md` (Development section), every `*.lockfile`, `.revamp/bin/verify.sh`, `.claude/CLAUDE.md`, `.claude/skills/{update-dependencies,build-feature,build-data-layer,write-tests,run-wave}/SKILL.md`
+**Read first** https://docs.gradle.org/current/userguide/dependency_locking.html; `QualityConventionPlugin.kt`; `ci.yml`; `verify.sh`.
+The harness files under `.claude/` and `.revamp/` are edited in `$H` by the main session, not in the worktree.
+**Steps**
+1. Lock every project configuration: `dependencyLocking { lockAllConfigurations() }` for all projects of the app build and of `build-logic`.
+2. Lock the plugin classpaths, which step 1 does not cover: `buildscript { configurations.classpath { resolutionStrategy.activateDependencyLocking() } }` at the top of the root build file (writes `buildscript-gradle.lockfile`), of `build-logic/convention/build.gradle.kts`, and in both settings files (expected `settings-gradle.lockfile`; the Gradle page does not describe it, so check that it appears and report if it does not).
+   Approved change after review: no `buildscript` block in the two settings files. The version catalog's resolution replaces that classpath in `settings-gradle.lockfile` (Gradle 9.9.4), so the blocks locked nothing; the file is still written without them.
+3. Register a task `resolveAndLockAll` in every project: not compatible with the configuration cache, resolves `incoming.resolutionResult.allDependencies` of every resolvable configuration, and fails on any unresolved dependency. Register a root task `lockDependencies` that depends on all of them, `build-logic` included (`gradle.includedBuild("build-logic")`).
+4. Generate: `verify.sh gradle lockDependencies --write-locks`. Commit every lock file. Check: each module with dependencies and `build-logic/convention` has a `gradle.lockfile`, the root has `buildscript-gradle.lockfile`.
+5. `config/check-locks.sh`: record the content of all `*.lockfile` files (tracked or not), run `./gradlew lockDependencies --write-locks`, and exit 1 with the changed file names and the regenerate command if anything differs.
+6. CI: run the script after `qualityFull`. `permissions` stays `contents: read`; CI never commits. `verify.sh full` runs the same script.
+7. Proofs, each undone afterwards, failing lines pasted into the final message: change a version in the catalog; add a dependency to one module; remove one; change a dependency of `build-logic`. The script fails each time.
+8. Check that a run without `google-services.json` and one with it give the same lock files. A difference would fail CI on forks and Dependabot: report it.
+9. README, Development: the regenerate command `./gradlew lockDependencies --write-locks`.
+10. `.claude/CLAUDE.md`: a code rule "A change of dependencies or versions ends with `verify.sh gradle lockDependencies --write-locks`; the changed lock files are committed with it and count as owned by the card. After a rebase conflict in a lock file, regenerate it; never merge by hand." Add one line that says the same to `build-feature`, `build-data-layer` and `write-tests`. In `run-wave`: lock files do not count as overlapping "Owns" lists.
+11. `update-dependencies`: after the check-out, if `config/check-locks.sh` fails, commit the rewritten files on the pull request branch as `Refresh dependency lock files` and push. Say why: Dependabot rewrites only `gradle.lockfile` files, not the `buildscript` and `settings` ones or those of `build-logic` when the catalog changes, and it keeps the old file without failing when its Gradle run fails.
+**Tests** The proofs of step 7.
+**Done when** `verify.sh full` is green, running the script twice on a clean checkout changes nothing, and CI is green. If `guard.sh tree` blocks a lock file line, stop and report it.
 
 ### Demo check for wave 1
 1. The app starts from a cold start with the splash screen and no crash.

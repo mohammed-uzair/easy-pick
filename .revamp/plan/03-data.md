@@ -1,36 +1,23 @@
 # Wave 2 - Data layer
 
-Spec: `$H/.revamp/research/03-data-backend-spec.md`, part B ("DS" below). Batches: A = P2-01, P2-03, P2-04. B = P2-02, P2-06. C = P2-05. Nothing new can be seen in the app, so there is no demo check.
+Spec: `$H/.revamp/research/03-data-backend-spec.md`, part B ("DS" below). Batches: A = P2-01, P2-03, P2-04. B = P2-06. C = P2-05. There is no P2-02. Nothing new can be seen in the app, so there is no demo check.
 Needs the owner: nothing.
 
 ### P2-01 API client
 Depends: P1-04, P1-08. Skills: build-data-layer, write-tests. Tests: own.
-**Goal** Typed access to the v1 API with one error model.
+**Goal** Typed access to the v1 API, read from GitHub, with writes answered on the device and one error model.
 **Owns** `core/network/**`
-**Read first** DS 13.3, 14.1, 14.2, 14.3 (binding part), 15.4 (`AppError`).
+**Read first** Architecture 7 (binding, it wins over the data spec); DS 13.3, 14.1, 14.2, 15.4 (`AppError`); `mock-api/`.
 **Steps**
 1. DTOs for every endpoint of DS 14.2 in `dto/`, `internal`, `@Serializable`. Enums are DTO enums with `@SerialName` and an `UNKNOWN` fallback.
-2. Retrofit interfaces `RoutesApi`, `PicksApi`, `StatisticsApi`, `TicketsApi`. Suspend functions that return the body.
+2. Retrofit interfaces `RoutesApi`, `PicksApi`, `StatisticsApi`, `TicketsApi` with the relative paths of architecture 7. Suspend functions that return the body.
 3. `ProblemDto` for problem+json and `safeApiCall { }`: 5xx to `AppError.ServerFailure`, 4xx to `AppError.Api(code)`, `SocketTimeoutException` to `Timeout` (check before `IOException`), `IOException` to `Offline`, the rest to `Unexpected`. `CancellationException` is rethrown.
-4. Interceptors: `HeadersInterceptor` (`X-Device-Id`, `X-App-Version`, `Accept-Language`) and `HostInterceptor` (rewrites scheme, host, port from an injected `ServerAddressProvider`; does nothing when it returns null). Neither blocks a thread: both read values already in memory. Declare `ServerAddressProvider` and `ClientInfoProvider { fun deviceId(): String? }` here; P2-05 implements them. Signatures, order and the upload call: skill `build-data-layer`, `references/client-and-settings.md`.
-5. Hilt module: one `Json`, one `OkHttpClient`, one `Retrofit` with base URL `https://demo.invalid/`. Optional `@FakeBackend` interceptor added last, as in DS 14.3. HTTP logging: headers only, debug builds only.
-6. Public surface: `RemoteDataSource` interfaces per area that return `Outcome` of domain models. DTO mapping stays inside the module. Calls take `depotCode` and `date: LocalDate` (routes also `group`) as arguments. The ticket call takes `List<TicketFile>`; `:core:data` reads the content addresses into it.
-**Tests** MockWebServer, per endpoint: success, problem+json, malformed error body, malformed success body, timeout. Every enum value survives a round trip. `HostInterceptor`: a changed address affects the very next request and all later ones.
+4. `HeadersInterceptor` (`X-App-Version`, `Accept-Language`; no device id), reading values already in memory. Signatures, order and the upload call: skill `build-data-layer`, `references/client-and-settings.md`.
+5. `LocalWriteInterceptor` as the table in architecture 7, with an injected `Clock`.
+6. Hilt: one `Json`, one `OkHttpClient` without a cache, one `Retrofit`. The base URL is a `@BaseUrl String` from its own public module `BaseUrlModule`, so tests can replace it. HTTP logging: headers only, debug builds only. The manifest of this module declares `INTERNET`.
+7. Public surface: `RemoteDataSource` interfaces per area that return `Outcome` of domain models. DTO mapping stays inside the module. Calls take `depotCode` and `date: LocalDate` (routes also `group`) as arguments. The ticket call takes `List<TicketFile>`; `:core:data` reads the content addresses into it.
+**Tests** MockWebServer, per endpoint: success, problem+json, malformed error body, malformed success body, timeout. Every enum value survives a round trip. Every GET path equals a file of `mock-api/v1/` and that file parses. Writes: each row of the table in architecture 7, no write request reaches the server, an unreachable server gives `Offline`, a failing read is passed on.
 **Done when** No DTO is public. All rows of the error table in DS 14.1 have a test.
-
-### P2-02 Fake backend
-Depends: P2-01, P1-08. Skills: build-data-layer, write-tests. Tests: own.
-**Goal** The demo app behaves like it has a server, in process.
-**Owns** `core/network-fake/**`
-**Read first** DS 13.2, 13.5, 14.2, 14.3; feature spec 14 (suggested content).
-**Steps**
-1. `src/main/assets/seed/routes.json` and `products.json` in the exact v1 JSON format: the 12 routes of DS 13.5, a pool of 60 products (extend the 12 starter rows with invented names), 40 products per route. Each product has a unique valid EAN-13 `barcode`. One product name is longer than 60 characters. Route 196 has no products.
-2. `FakeBackendStore`: state behind a `Mutex`, injected `Clock`. Implements lock, unlock, submit with the replay rule, statuses, statistics with `Random(date.toEpochDay())`, tickets.
-3. `FakeBackendInterceptor`: routes method and path to the store, returns real JSON and problem+json with the right codes. An unknown path returns 404 and logs it.
-4. `DemoBackendController`: implements `DemoOptions` of `:core:domain` and is bound to it; plus an artificial delay (300 to 800 ms, 0 in tests).
-5. Hilt module that supplies the `@FakeBackend` interceptor and `DemoOptions`.
-**Tests** Through the real Retrofit services: claim, second claim by another device, submit all, submit some, submit nothing, replayed submit, discard restores the earlier status, offline mode, unknown product.
-**Done when** Every error code of DS 14.1 can be produced by a test. Route 114 is held by another device.
 
 ### P2-03 Database
 Depends: P1-04, P1-08. Skills: build-data-layer, write-tests. Tests: own.
@@ -38,11 +25,11 @@ Depends: P1-04, P1-08. Skills: build-data-layer, write-tests. Tests: own.
 **Owns** `core/database/**`
 **Read first** DS 15.1 to 15.3.
 **Steps**
-1. Entities, converters and DAOs of DS 15.2 and 15.3, plus `barcode: String?` on products. `@Upsert`, never `REPLACE`. Imports are `androidx.room3`; every DAO function is `suspend` or returns a `Flow`.
+1. Entities, converters and DAOs of DS 15.2 and 15.3, plus `barcode: String?` on products and the tables `route_overrides`, `submitted_picks` and `saved_papers` of architecture 7. Route reads join `route_overrides`; product reads join `picks` and `submitted_picks` and say which of the two answered. `@Upsert`, never `REPLACE`. Imports are `androidx.room3`; every DAO function is `suspend` or returns a `Flow`.
 2. `EasyPickDatabase` version 1, schema export on, schema file committed.
-3. DAO functions for the transactions of DS 15.5: submit (insert pending), worker success (status, picks, pending row), discard, clear for a new depot or date. Also the reads P2-05 needs: one route, one pending row, the number of stored products of a route, and the route numbers that have picks, a pending row or `HELD_BY_ME`.
+3. DAO functions for the transactions of DS 15.5 and architecture 7: submit (insert pending), worker success (override, sent picks to `submitted_picks`, delete `picks` and the pending row, `saved_papers`), discard (restore the override), clear for a new depot or date (all but `saved_papers`), delete overrides and submitted picks of another depot or date. Also the reads P2-05 needs: one route, one pending row, the number of stored products of a route, and the route numbers that have picks, a pending row or `HELD_BY_ME`.
 4. Hilt module for the database, with `BundledSQLiteDriver`, and for each DAO.
-**Tests** In-memory database under Robolectric with `AndroidSQLiteDriver` (the bundled driver has no Intel Mac library for unit tests; don't use `sqlite-bundled-jvm`): a refresh keeps picks; `replaceAll` keeps products of kept routes and removes those of missing routes; an empty list clears; `insertIfAbsent` keeps the local pick; each transaction is all or nothing.
+**Tests** In-memory database under Robolectric with `AndroidSQLiteDriver` (the bundled driver has no Intel Mac library for unit tests; don't use `sqlite-bundled-jvm`): a refresh keeps picks; `replaceAll` keeps products of kept routes and removes those of missing routes; an empty list clears; `insertIfAbsent` keeps the local pick; a refresh after a claim or a submit keeps status, lock, sent picks and saved papers; discard restores the status before the claim; each transaction is all or nothing.
 **Done when** `core/database/schemas/**/1.json` is committed. No entity is used outside `:core:database` and `:core:data`.
 
 ### P2-04 Settings store
@@ -51,33 +38,32 @@ Depends: P1-04, P1-08. Skills: build-data-layer, write-tests. Tests: own.
 **Owns** `core/datastore/**`
 **Read first** DS 6.1 (target column), feature spec 5.6 (FIX rules), 5.12.
 **Steps**
-1. An internal `@Serializable` `StoredSettings` in a typed JSON DataStore, mapped to `AppSettings` of `:core:model`: `deviceId`, `depotCode = "101"`, `salesDate: LocalDate?` (null means today), `routeGroup: ProductGroup?`, `theme` (System, Light, Dark), `dynamicColor = false`, `soundsEnabled = true`, `onboardingCompleted = false`, `analyticsConsent = false`, `serverAddress: ServerAddress?`, `routeFilter`, `productFilter`.
-2. `deviceId` is a random UUID created once, atomically.
-3. A corrupted file falls back to defaults and is logged. Serializer, factory and `updateData` signatures: skill `build-data-layer`, `references/client-and-settings.md`. `salesDate` is stored as ISO text.
-4. Hilt module and `SettingsDataSource` with a `Flow<AppSettings>` and one suspend function per change.
-**Tests** Defaults, each setter, two parallel first reads give the same `deviceId`, corruption fallback, a sales date of every month round-trips.
+1. An internal `@Serializable` `StoredSettings` in a typed JSON DataStore, mapped to `AppSettings` of `:core:model`: `depotCode = "101"`, `salesDate: LocalDate?` (null means today), `routeGroup: ProductGroup?`, `theme` (System, Light, Dark), `soundsEnabled = true`, `onboardingCompleted = false`, `analyticsConsent = false`, `routeFilter`, `productFilter`.
+2. A corrupted file falls back to defaults and is logged. Serializer, factory and `updateData` signatures: skill `build-data-layer`, `references/client-and-settings.md`. `salesDate` is stored as ISO text.
+3. Hilt module and `SettingsDataSource` with a `Flow<AppSettings>` and one suspend function per change.
+**Tests** Defaults, each setter, corruption fallback, a sales date of every month round-trips.
 **Done when** No setter takes the whole `AppSettings`.
 
 ### P2-05 Repositories and sync
-Depends: P1-07, P2-01, P2-02, P2-03, P2-04, P2-06, P1-08. Skills: build-data-layer, write-tests. Tests: own.
+Depends: P1-07, P2-01, P2-03, P2-04, P2-06, P1-08. Skills: build-data-layer, write-tests. Tests: own.
 **Goal** Offline-first repositories and reliable submission.
 **Owns** `core/data/**`
-**Read first** DS 15.4, 15.5 and the regression list in DS 16.
+**Read first** Architecture 7 (binding); DS 15.4, 15.5 and the regression list in DS 16.
 **Steps**
 1. Mapping functions between entities and domain models, one file per area.
 2. `OfflineFirstRouteRepository`, `OfflineFirstPickingRepository`, `DefaultStatisticsRepository`, `DefaultTicketRepository`, `DefaultSettingsRepository`, all `internal`, bound with `@Binds`.
-3. Behaviour as the table in DS 15.5. Status refresh is a function; the timing belongs to the ViewModel. Fixed points (`decisions.md`):
+3. Behaviour as the table in DS 15.5, with the local tables of architecture 7 (refresh, claim, submit, discard, papers saved, route group, new day). Status refresh is a function; the timing belongs to the ViewModel. Fixed points (`decisions.md`):
    - Repository functions take no depot or date. Each call awaits `settings.filterNotNull().first()` and uses `salesDate ?: LocalDate.now(clock)` (null means today). `submit` stores both in the outbox row, and the worker sends the row's values.
    - `claim`: on `Offline` or `Timeout` it succeeds when the local row is `HELD_BY_ME` and the route's products are stored. On success it writes `SERVING` and `HELD_BY_ME`. On 409 it refreshes statuses and returns the failure.
-   - `submit`: with no picks it returns `Api(NOTHING_PICKED)` and writes nothing. When the route's row is `FAILED` with `LOCK_REQUIRED`, it claims the lock first; if that fails it returns the failure and the row stays `FAILED`. Then it writes `PENDING` and enqueues.
-   - `discard`: cancels the work, deletes picks and the pending row, then deletes the lock and returns that result, so `Offline` tells the screen the lock stays.
+   - `submit`: with nothing picked in `picks` and `submitted_picks` together it returns `Api(NOTHING_PICKED)` and writes nothing. When the route's row is `FAILED` with `LOCK_REQUIRED`, it claims the lock first; if that fails it returns the failure and the row stays `FAILED`. Then it writes `PENDING` and enqueues.
+   - `discard`: cancels the work, deletes picks and the pending row, restores the route override, then deletes the lock and returns that result, so `Offline` tells the screen the lock stays.
    - `refreshStatuses` skips routes with a pending submission.
-4. `setWorkDay` with the same depot and date returns `CHANGED` and clears nothing. Otherwise: picks are waiting when any pick or pending row (`PENDING` or `FAILED`) is stored, for any route; then with `discardPicks = false` it changes nothing and returns `PICKS_WAITING`. Else, for each route with picks, a pending row or `HELD_BY_ME`, cancel its work and try to delete the lock under the old depot and date, ignoring a failure; then clear picks, pending rows and server tables, and save the settings.
+4. `setWorkDay` with the same depot and date returns `CHANGED` and clears nothing. Otherwise: picks are waiting when any pick or pending row (`PENDING` or `FAILED`) is stored, for any route; then with `discardPicks = false` it changes nothing and returns `PICKS_WAITING`. Else, for each route with picks, a pending row or `HELD_BY_ME`, cancel its work and try to delete the lock under the old depot and date, ignoring a failure; then clear every table except `saved_papers`, and save the settings.
 5. `SubmitPicksWorker` as `@HiltWorker` with the result table of DS 15.5. Unique work per route.
 6. `internal interface SubmissionScheduler { fun schedule(routeNumber: Int); fun cancel(routeNumber: Int) }` hides WorkManager. The work is named `submit-picks-<routeNumber>`; `cancel` calls `cancelUniqueWork` with that name.
-7. Settings in memory: one application-scoped `StateFlow<AppSettings?>`. From it implement `ServerAddressProvider` and the device id source of `:core:network`, and `AnalyticsConsent` of `:core:analytics`. Before settings are read, the address and the device id are null. Every network call, the worker's too, awaits the settings first, so no request leaves without them.
-**Tests** Turbine for flows; a real in-memory database with a fake remote source. Refresh failure keeps data. Local picks win. Submit, retry, 4xx to `FAILED`, discard while offline doesn't throw. Worker tests for 200, 500 and 409.
-**Done when** These lines of the regression list in DS 16 have a test with a matching name: all, some and none picked; saving picks keeps a product's groups and names; an empty route list from the server clears the stored routes; discarding offline does not crash; the sales date reaches the server call unchanged (null sends today); a changed server address applies to the next request. The other lines belong to P1-04, P2-01, P2-04 and P3-02.
+7. Settings in memory: one application-scoped `StateFlow<AppSettings?>`. From it implement `AnalyticsConsent` of `:core:analytics`. Every network call, the worker's too, awaits the settings first.
+**Tests** Turbine for flows; a real in-memory database with a fake remote source. Refresh failure keeps data. Local picks win. A refresh that answers the old status after a submit changes nothing on screen. Papers saved: local sheets add to server days; 7, 30 and 90 days end on the newest date of both, also when that date is a local one only; a range over month and year ends; a custom range keeps its dates; no data at all gives an empty result. Submit, retry, 4xx to `FAILED`, discard while offline doesn't throw. Worker tests for 200, 500 and 409.
+**Done when** These lines of the regression list in DS 16 have a test with a matching name: all, some and none picked; saving picks keeps a product's groups and names; an empty route list from the server clears the stored routes; discarding offline does not crash; the sales date reaches the server call unchanged (null sends today). The line about a changed server address no longer applies. The other lines belong to P1-04, P2-01, P2-04 and P3-02.
 
 ### P2-06 Analytics
 Depends: P1-04, P1-08. Skills: write-tests. Tests: own.

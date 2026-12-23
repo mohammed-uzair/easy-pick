@@ -9,8 +9,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"; . "$ROOT/.revamp/con
 [ $# -ge 2 ] || { sed -n '2,7p' "$0"; exit 64; }
 WT="$("$ROOT/.revamp/bin/worktree.sh" path "$2")"; DIR="$ROOT/.revamp/state/reviews"; mkdir -p "$DIR"
 base() { git -C "$WT" merge-base "$BASE_BRANCH" HEAD; }
-# patch-id ignores line numbers and parents, so a clean rebase keeps the approval and a real edit voids it.
-fingerprint() { git -C "$WT" diff --binary "$(base)" HEAD | git patch-id --stable | cut -d' ' -f1; }
+# Hashes modes, old and new blob ids and paths: any change to a reviewed file, whitespace and binary included, voids it.
+# No parents or line numbers, so it survives a rebase unless the base touched the same files (then review again).
+fingerprint() { git -C "$WT" diff-tree -r -z --no-renames --no-abbrev --ignore-submodules=none "$(base)" HEAD | git hash-object --stdin; }
 clean() { [ -z "$(git -C "$WT" status --porcelain)" ] || { echo "uncommitted changes in $WT; commit first" >&2; exit 1; }; }
 case "$1" in
   id) clean; fingerprint ;;

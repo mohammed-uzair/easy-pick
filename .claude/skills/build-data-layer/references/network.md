@@ -5,7 +5,7 @@
 - safeApiCall
 - API, DTO, data source
 - Hilt module
-- Fake backend
+- Local writes
 
 ## Errors
 `core/domain/src/main/kotlin/com/mohammeduzair/easypick/core/domain/Outcome.kt` (excerpt)
@@ -164,21 +164,24 @@ internal class RetrofitDepotDataSource
 ```
 
 ## Hilt module
-The fake backend is optional: only the flavor that ships it binds it. `createRetrofit` is top level so tests can point it at MockWebServer.
+The base URL has its own public module, so tests can replace it. `createRetrofit` is top level so tests can point it at MockWebServer. The excerpt is adapted from the reference and not compiled in this form.
 
 `core/network/src/main/kotlin/com/mohammeduzair/easypick/core/network/di/NetworkModule.kt` (excerpt)
 ```kotlin
-/** Bound by the demo flavor only. It answers every request, so nothing leaves the device. */
 @Qualifier
-annotation class FakeBackend
+annotation class BaseUrl
+
+@Module
+@InstallIn(SingletonComponent::class)
+object BaseUrlModule {
+    @Provides
+    @BaseUrl
+    fun baseUrl(): String = "https://raw.githubusercontent.com/mohammed-uzair/easy-pick/main/mock-api/v1/"
+}
 
 @Module
 @InstallIn(SingletonComponent::class)
 internal interface NetworkModule {
-    @BindsOptionalOf
-    @FakeBackend
-    fun fakeBackend(): Interceptor
-
     @Binds
     fun depots(source: RetrofitDepotDataSource): DepotRemoteDataSource
 
@@ -193,20 +196,19 @@ internal interface NetworkModule {
 
         @Provides
         @Singleton
-        fun client(
-            @FakeBackend fakeBackend: Optional<Interceptor>,
-        ): OkHttpClient =
+        fun client(localWrites: LocalWriteInterceptor): OkHttpClient =
             OkHttpClient
                 .Builder()
-                .apply { fakeBackend.getOrNull()?.let(::addInterceptor) } // last, so real interceptors run first
+                .addInterceptor(localWrites) // last, so the other interceptors run first
                 .build()
 
         @Provides
         @Singleton
         fun retrofit(
+            @BaseUrl baseUrl: String,
             client: OkHttpClient,
             json: Json,
-        ): Retrofit = createRetrofit("https://demo.invalid/", client, json)
+        ): Retrofit = createRetrofit(baseUrl, client, json)
 
         @Provides
         fun depotsApi(retrofit: Retrofit): DepotsApi = retrofit.create()
@@ -226,37 +228,27 @@ internal fun createRetrofit(
         .build()
 ```
 
-## Fake backend
-`core/network-fake/src/main/kotlin/com/mohammeduzair/easypick/core/network/fake/FakeBackendInterceptor.kt` (excerpt)
+## Local writes
+The server is static files, so writes are answered here. The read through `chain.proceed` makes a write fail like any call when there is no network. Not compiled; the app's routing table is in architecture 7.
 ```kotlin
-/** Answers in process with real HTTP responses, so parsing and error handling run as in production. */
-internal class FakeBackendInterceptor
+internal class LocalWriteInterceptor
     @Inject
     constructor() : Interceptor {
         override fun intercept(chain: Interceptor.Chain): Response {
             val request = chain.request()
-            val (code, body) =
-                when (request.method to request.url.encodedPath) {
-                    "GET" to "/v1/depots" -> OK to """[{"code":"101","name":"North Gate"}]"""
-                    "PUT" to "/v1/depots/101/selection" -> OK to "{}"
-                    else -> NOT_FOUND to """{"code":"UNKNOWN"}"""
-                }
+            if (request.method == "GET") return chain.proceed(request)
+            val source = request.url.resolve("../../health.json") ?: throw IOException("No source")
+            val read = chain.proceed(request.newBuilder().url(source).get().build()) // IOException: offline
+            if (!read.isSuccessful) return read
+            read.close()
             return Response
                 .Builder()
                 .request(request)
                 .protocol(Protocol.HTTP_1_1)
-                .code(code)
+                .code(OK)
                 .message("")
-                .body(body.toResponseBody("application/json".toMediaType()))
+                .body("{}".toResponseBody("application/json".toMediaType()))
                 .build()
         }
     }
-
-@Module
-@InstallIn(SingletonComponent::class)
-internal interface FakeBackendModule {
-    @Binds
-    @FakeBackend
-    fun interceptor(interceptor: FakeBackendInterceptor): Interceptor
-}
 ```

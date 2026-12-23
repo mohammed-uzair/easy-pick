@@ -29,11 +29,13 @@ Do the steps in order. Don't start one until the check of the step before holds.
 5. **Screen** (`XScreen.kt`): Route, stateless Screen, private pieces, samples, previews. Add every string to `values/` and `values-ar/`.
    Check: there is a sample, and so a preview, for each state from step 1.
 6. **Navigation** (`XNavigation.kt`): one entry per key.
-   Check: `$H/.revamp/bin/verify.sh gradle :app:assembleDemoDebug` succeeds. A wrong Hilt or key setup only shows here.
+   Check: `$H/.revamp/bin/verify.sh gradle :app:assembleDebug` succeeds. A wrong Hilt or key setup only shows here.
 7. **UI and screenshot tests** (skill `write-tests`). Open every PNG and look at it.
    Check: no cut-off text, no left-aligned Arabic, dark images are dark.
 8. `$H/.revamp/bin/verify.sh gradle spotlessApply`, then `$H/.revamp/bin/verify.sh quick :feature:x`, then `$H/.revamp/bin/verify.sh gradle :feature:x:qualityFull` (lint and images).
    Check: all succeed. Fix the cause, never suppress.
+
+Changed a dependency or a version? End with `$H/.revamp/bin/verify.sh gradle lockDependencies --write-locks` and commit the changed lock files.
 
 ## Easy to get wrong
 | Do | Because |

@@ -1,0 +1,986 @@
+{
+  "routeNumber": 152,
+  "products": [
+    {
+      "number": 1701,
+      "name": "Fresh Milk Full Fat 1L",
+      "nameArabic": "حليب طازج كامل الدسم ١ لتر",
+      "groups": [
+        "DAIRY"
+      ],
+      "unitsPerCrate": 12,
+      "barcode": "2000000017013",
+      "truckStock": {
+        "crates": 2,
+        "pieces": 4
+      },
+      "freshLoad": {
+        "crates": 6,
+        "pieces": 0
+      },
+      "totalStock": {
+        "crates": 8,
+        "pieces": 4
+      },
+      "picked": {
+        "crates": 6,
+        "pieces": 0
+      }
+    },
+    {
+      "number": 1712,
+      "name": "Sliced White Bread",
+      "nameArabic": "خبز أبيض شرائح",
+      "groups": [
+        "BAKERY"
+      ],
+      "unitsPerCrate": 10,
+      "barcode": "2000000017129",
+      "truckStock": {
+        "crates": 0,
+        "pieces": 0
+      },
+      "freshLoad": {
+        "crates": 8,
+        "pieces": 0
+      },
+      "totalStock": {
+        "crates": 8,
+        "pieces": 0
+      },
+      "picked": {
+        "crates": 4,
+        "pieces": 0
+      }
+    },
+    {
+      "number": 1715,
+      "name": "Whole Chicken 1000g",
+      "nameArabic": "دجاج كامل ١٠٠٠ جم",
+      "groups": [
+        "POULTRY"
+      ],
+      "unitsPerCrate": 10,
+      "barcode": "2000000017150",
+      "truckStock": {
+        "crates": 1,
+        "pieces": 5
+      },
+      "freshLoad": {
+        "crates": 7,
+        "pieces": 0
+      },
+      "totalStock": {
+        "crates": 8,
+        "pieces": 5
+      },
+      "picked": null
+    },
+    {
+      "number": 1716,
+      "name": "Chicken Fillet 450g",
+      "nameArabic": "فيليه دجاج ٤٥٠ جم",
+      "groups": [
+        "POULTRY"
+      ],
+      "unitsPerCrate": 15,
+      "barcode": "2000000017167",
+      "truckStock": {
+        "crates": 0,
+        "pieces": 0
+      },
+      "freshLoad": {
+        "crates": 4,
+        "pieces": 5
+      },
+      "totalStock": {
+        "crates": 4,
+        "pieces": 5
+      },
+      "picked": null
+    },
+    {
+      "number": 1717,
+      "name": "Chocolate Milk 200ml",
+      "nameArabic": "حليب بالشوكولاتة ٢٠٠ مل",
+      "groups": [
+        "DAIRY",
+        "IPNC"
+      ],
+      "unitsPerCrate": 24,
+      "barcode": "2000000017174",
+      "truckStock": {
+        "crates": 2,
+        "pieces": 0
+      },
+      "freshLoad": {
+        "crates": 2,
+        "pieces": 12
+      },
+      "totalStock": {
+        "crates": 4,
+        "pieces": 12
+      },
+      "picked": {
+        "crates": 2,
+        "pieces": 12
+      }
+    },
+    {
+      "number": 1719,
+      "name": "Infant Formula 400g",
+      "nameArabic": "حليب أطفال ٤٠٠ جم",
+      "groups": [
+        "IPNC"
+      ],
+      "unitsPerCrate": 6,
+      "barcode": "2000000017198",
+      "truckStock": {
+        "crates": 0,
+        "pieces": 2
+      },
+      "freshLoad": {
+        "crates": 1,
+        "pieces": 3
+      },
+      "totalStock": {
+        "crates": 1,
+        "pieces": 5
+      },
+      "picked": {
+        "crates": 0,
+        "pieces": 4
+      }
+    },
+    {
+      "number": 1723,
+      "name": "Orange Juice 1.5L",
+      "nameArabic": "عصير برتقال ١٫٥ لتر",
+      "groups": [
+        "NON_IPNC"
+      ],
+      "unitsPerCrate": 6,
+      "barcode": "2000000017235",
+      "truckStock": {
+        "crates": 1,
+        "pieces": 0
+      },
+      "freshLoad": {
+        "crates": 3,
+        "pieces": 0
+      },
+      "totalStock": {
+        "crates": 4,
+        "pieces": 0
+      },
+      "picked": null
+    },
+    {
+      "number": 1724,
+      "name": "Gift Box Assorted",
+      "nameArabic": "صندوق هدايا متنوع",
+      "groups": [
+        "CUSTOMER"
+      ],
+      "unitsPerCrate": 1,
+      "barcode": "2000000017242",
+      "truckStock": {
+        "crates": 0,
+        "pieces": 0
+      },
+      "freshLoad": {
+        "crates": 5,
+        "pieces": 0
+      },
+      "totalStock": {
+        "crates": 5,
+        "pieces": 0
+      },
+      "picked": null
+    },
+    {
+      "number": 1725,
+      "name": "Burger Buns 4 Pack",
+      "nameArabic": "خبز برجر ٤ قطع",
+      "groups": [
+        "BAKERY"
+      ],
+      "unitsPerCrate": 8,
+      "barcode": "2000000017259",
+      "truckStock": {
+        "crates": 0,
+        "pieces": 6
+      },
+      "freshLoad": {
+        "crates": 6,
+        "pieces": 0
+      },
+      "totalStock": {
+        "crates": 6,
+        "pieces": 6
+      },
+      "picked": {
+        "crates": 6,
+        "pieces": 0
+      }
+    },
+    {
+      "number": 1727,
+      "name": "Skimmed Milk 500ml",
+      "nameArabic": "حليب خالي الدسم ٥٠٠ مل",
+      "groups": [
+        "DAIRY"
+      ],
+      "unitsPerCrate": 24,
+      "barcode": "2000000017273",
+      "truckStock": {
+        "crates": 1,
+        "pieces": 1
+      },
+      "freshLoad": {
+        "crates": 9,
+        "pieces": 6
+      },
+      "totalStock": {
+        "crates": 10,
+        "pieces": 7
+      },
+      "picked": {
+        "crates": 4,
+        "pieces": 15
+      }
+    },
+    {
+      "number": 1729,
+      "name": "Plain Yoghurt 1kg",
+      "nameArabic": "زبادي سادة ١ كجم",
+      "groups": [
+        "DAIRY"
+      ],
+      "unitsPerCrate": 6,
+      "barcode": "2000000017297",
+      "truckStock": {
+        "crates": 2,
+        "pieces": 1
+      },
+      "freshLoad": {
+        "crates": 6,
+        "pieces": 3
+      },
+      "totalStock": {
+        "crates": 8,
+        "pieces": 4
+      },
+      "picked": null
+    },
+    {
+      "number": 1732,
+      "name": "Cheddar Slices 200g",
+      "nameArabic": "شرائح جبن شيدر ٢٠٠ جم",
+      "groups": [
+        "DAIRY"
+      ],
+      "unitsPerCrate": 20,
+      "barcode": "2000000017327",
+      "truckStock": {
+        "crates": 0,
+        "pieces": 15
+      },
+      "freshLoad": {
+        "crates": 6,
+        "pieces": 7
+      },
+      "totalStock": {
+        "crates": 7,
+        "pieces": 2
+      },
+      "picked": null
+    },
+    {
+      "number": 1736,
+      "name": "Labneh 400g",
+      "nameArabic": "لبنة ٤٠٠ جم",
+      "groups": [
+        "DAIRY"
+      ],
+      "unitsPerCrate": 12,
+      "barcode": "2000000017365",
+      "truckStock": {
+        "crates": 1,
+        "pieces": 6
+      },
+      "freshLoad": {
+        "crates": 7,
+        "pieces": 3
+      },
+      "totalStock": {
+        "crates": 8,
+        "pieces": 9
+      },
+      "picked": {
+        "crates": 7,
+        "pieces": 3
+      }
+    },
+    {
+      "number": 1738,
+      "name": "Brown Sliced Bread",
+      "nameArabic": "خبز أسمر شرائح",
+      "groups": [
+        "BAKERY"
+      ],
+      "unitsPerCrate": 10,
+      "barcode": "2000000017389",
+      "truckStock": {
+        "crates": 0,
+        "pieces": 7
+      },
+      "freshLoad": {
+        "crates": 4,
+        "pieces": 8
+      },
+      "totalStock": {
+        "crates": 5,
+        "pieces": 5
+      },
+      "picked": {
+        "crates": 2,
+        "pieces": 4
+      }
+    },
+    {
+      "number": 1739,
+      "name": "Plain Croissant 4 Pack",
+      "nameArabic": "كرواسون سادة ٤ قطع",
+      "groups": [
+        "BAKERY"
+      ],
+      "unitsPerCrate": 8,
+      "barcode": "2000000017396",
+      "truckStock": {
+        "crates": 0,
+        "pieces": 5
+      },
+      "freshLoad": {
+        "crates": 1,
+        "pieces": 5
+      },
+      "totalStock": {
+        "crates": 2,
+        "pieces": 2
+      },
+      "picked": null
+    },
+    {
+      "number": 1740,
+      "name": "Sesame Bagels 5 Pack",
+      "nameArabic": "بيغل بالسمسم ٥ قطع",
+      "groups": [
+        "BAKERY"
+      ],
+      "unitsPerCrate": 10,
+      "barcode": "2000000017402",
+      "truckStock": {
+        "crates": 2,
+        "pieces": 5
+      },
+      "freshLoad": {
+        "crates": 1,
+        "pieces": 4
+      },
+      "totalStock": {
+        "crates": 3,
+        "pieces": 9
+      },
+      "picked": null
+    },
+    {
+      "number": 1741,
+      "name": "Pita Bread Large",
+      "nameArabic": "خبز عربي كبير",
+      "groups": [
+        "BAKERY"
+      ],
+      "unitsPerCrate": 15,
+      "barcode": "2000000017419",
+      "truckStock": {
+        "crates": 2,
+        "pieces": 13
+      },
+      "freshLoad": {
+        "crates": 3,
+        "pieces": 0
+      },
+      "totalStock": {
+        "crates": 5,
+        "pieces": 13
+      },
+      "picked": {
+        "crates": 3,
+        "pieces": 0
+      }
+    },
+    {
+      "number": 1743,
+      "name": "Chocolate Cake Slice",
+      "nameArabic": "شريحة كيك بالشوكولاتة",
+      "groups": [
+        "BAKERY"
+      ],
+      "unitsPerCrate": 24,
+      "barcode": "2000000017433",
+      "truckStock": {
+        "crates": 0,
+        "pieces": 12
+      },
+      "freshLoad": {
+        "crates": 6,
+        "pieces": 20
+      },
+      "totalStock": {
+        "crates": 7,
+        "pieces": 8
+      },
+      "picked": {
+        "crates": 3,
+        "pieces": 10
+      }
+    },
+    {
+      "number": 1745,
+      "name": "Hot Dog Rolls 6 Pack",
+      "nameArabic": "خبز النقانق ٦ قطع",
+      "groups": [
+        "BAKERY"
+      ],
+      "unitsPerCrate": 8,
+      "barcode": "2000000017457",
+      "truckStock": {
+        "crates": 2,
+        "pieces": 4
+      },
+      "freshLoad": {
+        "crates": 3,
+        "pieces": 0
+      },
+      "totalStock": {
+        "crates": 5,
+        "pieces": 4
+      },
+      "picked": null
+    },
+    {
+      "number": 1747,
+      "name": "Cinnamon Rolls 4 Pack",
+      "nameArabic": "لفائف القرفة ٤ قطع",
+      "groups": [
+        "BAKERY"
+      ],
+      "unitsPerCrate": 6,
+      "barcode": "2000000017471",
+      "truckStock": {
+        "crates": 1,
+        "pieces": 4
+      },
+      "freshLoad": {
+        "crates": 8,
+        "pieces": 0
+      },
+      "totalStock": {
+        "crates": 9,
+        "pieces": 4
+      },
+      "picked": null
+    },
+    {
+      "number": 1748,
+      "name": "Chicken Breast 900g",
+      "nameArabic": "صدور دجاج ٩٠٠ جم",
+      "groups": [
+        "POULTRY"
+      ],
+      "unitsPerCrate": 10,
+      "barcode": "2000000017488",
+      "truckStock": {
+        "crates": 2,
+        "pieces": 9
+      },
+      "freshLoad": {
+        "crates": 8,
+        "pieces": 2
+      },
+      "totalStock": {
+        "crates": 11,
+        "pieces": 1
+      },
+      "picked": {
+        "crates": 8,
+        "pieces": 2
+      }
+    },
+    {
+      "number": 1750,
+      "name": "Chicken Drumsticks 800g",
+      "nameArabic": "دبابيس دجاج ٨٠٠ جم",
+      "groups": [
+        "POULTRY"
+      ],
+      "unitsPerCrate": 12,
+      "barcode": "2000000017501",
+      "truckStock": {
+        "crates": 2,
+        "pieces": 7
+      },
+      "freshLoad": {
+        "crates": 3,
+        "pieces": 1
+      },
+      "totalStock": {
+        "crates": 5,
+        "pieces": 8
+      },
+      "picked": {
+        "crates": 1,
+        "pieces": 6
+      }
+    },
+    {
+      "number": 1752,
+      "name": "Minced Chicken 400g",
+      "nameArabic": "دجاج مفروم ٤٠٠ جم",
+      "groups": [
+        "POULTRY"
+      ],
+      "unitsPerCrate": 20,
+      "barcode": "2000000017525",
+      "truckStock": {
+        "crates": 0,
+        "pieces": 1
+      },
+      "freshLoad": {
+        "crates": 9,
+        "pieces": 17
+      },
+      "totalStock": {
+        "crates": 9,
+        "pieces": 18
+      },
+      "picked": null
+    },
+    {
+      "number": 1754,
+      "name": "Breaded Nuggets 750g",
+      "nameArabic": "ناجتس دجاج ٧٥٠ جم",
+      "groups": [
+        "POULTRY"
+      ],
+      "unitsPerCrate": 10,
+      "barcode": "2000000017549",
+      "truckStock": {
+        "crates": 0,
+        "pieces": 4
+      },
+      "freshLoad": {
+        "crates": 6,
+        "pieces": 1
+      },
+      "totalStock": {
+        "crates": 6,
+        "pieces": 5
+      },
+      "picked": null
+    },
+    {
+      "number": 1755,
+      "name": "Chicken Sausages 340g",
+      "nameArabic": "نقانق دجاج ٣٤٠ جم",
+      "groups": [
+        "POULTRY"
+      ],
+      "unitsPerCrate": 24,
+      "barcode": "2000000017556",
+      "truckStock": {
+        "crates": 1,
+        "pieces": 4
+      },
+      "freshLoad": {
+        "crates": 5,
+        "pieces": 14
+      },
+      "totalStock": {
+        "crates": 6,
+        "pieces": 18
+      },
+      "picked": {
+        "crates": 5,
+        "pieces": 14
+      }
+    },
+    {
+      "number": 1756,
+      "name": "Infant Cereal Rice 200g",
+      "nameArabic": "حبوب أطفال بالأرز ٢٠٠ جم",
+      "groups": [
+        "IPNC"
+      ],
+      "unitsPerCrate": 12,
+      "barcode": "2000000017563",
+      "truckStock": {
+        "crates": 0,
+        "pieces": 6
+      },
+      "freshLoad": {
+        "crates": 2,
+        "pieces": 8
+      },
+      "totalStock": {
+        "crates": 3,
+        "pieces": 2
+      },
+      "picked": {
+        "crates": 1,
+        "pieces": 4
+      }
+    },
+    {
+      "number": 1757,
+      "name": "Follow On Formula 800g",
+      "nameArabic": "حليب متابعة ٨٠٠ جم",
+      "groups": [
+        "IPNC"
+      ],
+      "unitsPerCrate": 6,
+      "barcode": "2000000017570",
+      "truckStock": {
+        "crates": 1,
+        "pieces": 1
+      },
+      "freshLoad": {
+        "crates": 2,
+        "pieces": 2
+      },
+      "totalStock": {
+        "crates": 3,
+        "pieces": 3
+      },
+      "picked": null
+    },
+    {
+      "number": 1760,
+      "name": "Nutrition Shake Vanilla 237ml",
+      "nameArabic": "مشروب غذائي بالفانيليا ٢٣٧ مل",
+      "groups": [
+        "IPNC"
+      ],
+      "unitsPerCrate": 24,
+      "barcode": "2000000017600",
+      "truckStock": {
+        "crates": 2,
+        "pieces": 1
+      },
+      "freshLoad": {
+        "crates": 6,
+        "pieces": 7
+      },
+      "totalStock": {
+        "crates": 8,
+        "pieces": 8
+      },
+      "picked": null
+    },
+    {
+      "number": 1761,
+      "name": "Teething Biscuits 180g",
+      "nameArabic": "بسكويت التسنين ١٨٠ جم",
+      "groups": [
+        "IPNC"
+      ],
+      "unitsPerCrate": 12,
+      "barcode": "2000000017617",
+      "truckStock": {
+        "crates": 1,
+        "pieces": 7
+      },
+      "freshLoad": {
+        "crates": 4,
+        "pieces": 8
+      },
+      "totalStock": {
+        "crates": 6,
+        "pieces": 3
+      },
+      "picked": {
+        "crates": 4,
+        "pieces": 8
+      }
+    },
+    {
+      "number": 1762,
+      "name": "Apple Juice 1L",
+      "nameArabic": "عصير تفاح ١ لتر",
+      "groups": [
+        "NON_IPNC"
+      ],
+      "unitsPerCrate": 12,
+      "barcode": "2000000017624",
+      "truckStock": {
+        "crates": 2,
+        "pieces": 8
+      },
+      "freshLoad": {
+        "crates": 6,
+        "pieces": 5
+      },
+      "totalStock": {
+        "crates": 9,
+        "pieces": 1
+      },
+      "picked": {
+        "crates": 3,
+        "pieces": 2
+      }
+    },
+    {
+      "number": 1763,
+      "name": "Mango Nectar 200ml",
+      "nameArabic": "نكتار المانجو ٢٠٠ مل",
+      "groups": [
+        "NON_IPNC"
+      ],
+      "unitsPerCrate": 24,
+      "barcode": "2000000017631",
+      "truckStock": {
+        "crates": 0,
+        "pieces": 4
+      },
+      "freshLoad": {
+        "crates": 5,
+        "pieces": 11
+      },
+      "totalStock": {
+        "crates": 5,
+        "pieces": 15
+      },
+      "picked": null
+    },
+    {
+      "number": 1764,
+      "name": "Mixed Fruit Drink 250ml",
+      "nameArabic": "مشروب فواكه مشكلة ٢٥٠ مل",
+      "groups": [
+        "NON_IPNC"
+      ],
+      "unitsPerCrate": 24,
+      "barcode": "2000000017648",
+      "truckStock": {
+        "crates": 2,
+        "pieces": 11
+      },
+      "freshLoad": {
+        "crates": 7,
+        "pieces": 12
+      },
+      "totalStock": {
+        "crates": 9,
+        "pieces": 23
+      },
+      "picked": null
+    },
+    {
+      "number": 1765,
+      "name": "Still Water 600ml",
+      "nameArabic": "ماء شرب ٦٠٠ مل",
+      "groups": [
+        "NON_IPNC"
+      ],
+      "unitsPerCrate": 24,
+      "barcode": "2000000017655",
+      "truckStock": {
+        "crates": 2,
+        "pieces": 1
+      },
+      "freshLoad": {
+        "crates": 4,
+        "pieces": 16
+      },
+      "totalStock": {
+        "crates": 6,
+        "pieces": 17
+      },
+      "picked": {
+        "crates": 4,
+        "pieces": 16
+      }
+    },
+    {
+      "number": 1766,
+      "name": "Iced Tea Lemon 330ml",
+      "nameArabic": "شاي مثلج بالليمون ٣٣٠ مل",
+      "groups": [
+        "NON_IPNC"
+      ],
+      "unitsPerCrate": 24,
+      "barcode": "2000000017662",
+      "truckStock": {
+        "crates": 0,
+        "pieces": 6
+      },
+      "freshLoad": {
+        "crates": 3,
+        "pieces": 21
+      },
+      "totalStock": {
+        "crates": 4,
+        "pieces": 3
+      },
+      "picked": {
+        "crates": 1,
+        "pieces": 22
+      }
+    },
+    {
+      "number": 1767,
+      "name": "Tomato Paste 135g",
+      "nameArabic": "معجون طماطم ١٣٥ جم",
+      "groups": [
+        "NON_IPNC"
+      ],
+      "unitsPerCrate": 72,
+      "barcode": "2000000017679",
+      "truckStock": {
+        "crates": 0,
+        "pieces": 18
+      },
+      "freshLoad": {
+        "crates": 6,
+        "pieces": 15
+      },
+      "totalStock": {
+        "crates": 6,
+        "pieces": 33
+      },
+      "picked": null
+    },
+    {
+      "number": 1768,
+      "name": "Family Value Assorted Fruit Juice Multipack With No Added Sugar 12 x 200ml",
+      "nameArabic": "عبوة عائلية متنوعة من عصير الفواكه دون سكر مضاف ١٢ × ٢٠٠ مل",
+      "groups": [
+        "NON_IPNC"
+      ],
+      "unitsPerCrate": 6,
+      "barcode": "2000000017686",
+      "truckStock": {
+        "crates": 1,
+        "pieces": 0
+      },
+      "freshLoad": {
+        "crates": 8,
+        "pieces": 5
+      },
+      "totalStock": {
+        "crates": 9,
+        "pieces": 5
+      },
+      "picked": null
+    },
+    {
+      "number": 1769,
+      "name": "Honey Jar 500g",
+      "nameArabic": "عسل ٥٠٠ جم",
+      "groups": [
+        "NON_IPNC"
+      ],
+      "unitsPerCrate": 12,
+      "barcode": "2000000017693",
+      "truckStock": {
+        "crates": 0,
+        "pieces": 10
+      },
+      "freshLoad": {
+        "crates": 6,
+        "pieces": 8
+      },
+      "totalStock": {
+        "crates": 7,
+        "pieces": 6
+      },
+      "picked": {
+        "crates": 6,
+        "pieces": 8
+      }
+    },
+    {
+      "number": 1770,
+      "name": "Seasonal Hamper Large",
+      "nameArabic": "سلة موسمية كبيرة",
+      "groups": [
+        "CUSTOMER"
+      ],
+      "unitsPerCrate": 1,
+      "barcode": "2000000017709",
+      "truckStock": {
+        "crates": 2,
+        "pieces": 0
+      },
+      "freshLoad": {
+        "crates": 3,
+        "pieces": 0
+      },
+      "totalStock": {
+        "crates": 5,
+        "pieces": 0
+      },
+      "picked": {
+        "crates": 1,
+        "pieces": 0
+      }
+    },
+    {
+      "number": 1772,
+      "name": "Reusable Crate Liner Pack",
+      "nameArabic": "عبوة بطانات صناديق",
+      "groups": [
+        "CUSTOMER"
+      ],
+      "unitsPerCrate": 12,
+      "barcode": "2000000017723",
+      "truckStock": {
+        "crates": 2,
+        "pieces": 4
+      },
+      "freshLoad": {
+        "crates": 4,
+        "pieces": 6
+      },
+      "totalStock": {
+        "crates": 6,
+        "pieces": 10
+      },
+      "picked": null
+    },
+    {
+      "number": 1773,
+      "name": "Sample Tasting Kit",
+      "nameArabic": "مجموعة عينات للتذوق",
+      "groups": [
+        "CUSTOMER"
+      ],
+      "unitsPerCrate": 6,
+      "barcode": "2000000017730",
+      "truckStock": {
+        "crates": 0,
+        "pieces": 3
+      },
+      "freshLoad": {
+        "crates": 5,
+        "pieces": 0
+      },
+      "totalStock": {
+        "crates": 5,
+        "pieces": 3
+      },
+      "picked": null
+    }
+  ]
+}

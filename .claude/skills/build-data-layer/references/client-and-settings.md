@@ -1,33 +1,20 @@
-# Interceptors, upload and settings store
+# Interceptor, upload and settings store
 
 Not part of the reference build. The calls below were compiled against the pinned library versions; names of app types (`TicketDto`, `StoredSettings`) are yours to complete.
 
-## Header and host interceptors
-Both read values already in memory and never block. `appVersion` is `context.packageManager.getPackageInfo(context.packageName, 0).versionName`.
+## Header interceptor
+It reads values already in memory and never blocks. `appVersion` is `context.packageManager.getPackageInfo(context.packageName, 0).versionName`.
 ```kotlin
-interface ClientInfoProvider { fun deviceId(): String? }      // null until settings are read
-interface ServerAddressProvider { fun current(): ServerAddress? }
-
-internal class HeadersInterceptor(private val client: ClientInfoProvider, private val appVersion: String) : Interceptor {
+internal class HeadersInterceptor(private val appVersion: String) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request().newBuilder()
             .header("X-App-Version", appVersion)
             .header("Accept-Language", Locale.getDefault().toLanguageTag())
-        client.deviceId()?.let { request.header("X-Device-Id", it) }
         return chain.proceed(request.build())
     }
 }
-
-internal class HostInterceptor(private val server: ServerAddressProvider) : Interceptor {
-    override fun intercept(chain: Interceptor.Chain): Response {
-        val request = chain.request()
-        val address = server.current() ?: return chain.proceed(request)
-        val url = request.url.newBuilder().scheme("http").host(address.host).port(address.port).build()
-        return chain.proceed(request.newBuilder().url(url).build())
-    }
-}
 ```
-Add them in this order: headers, host, logging, then the fake backend last.
+Add the interceptors in this order: headers, logging, then `LocalWriteInterceptor` last.
 
 ## Multipart upload
 The kotlinx converter writes the `ticket` part as JSON.
@@ -36,7 +23,7 @@ class TicketFile(val name: String, val mimeType: String, val bytes: ByteArray)  
 
 internal interface TicketsApi {
     @Multipart
-    @POST("api/v1/tickets")
+    @POST("tickets.post.json")
     suspend fun create(@Part("ticket") ticket: TicketDto, @Part files: List<MultipartBody.Part>): TicketNumberDto
 }
 
@@ -76,6 +63,7 @@ val store: DataStore<StoredSettings> =
 
 // read: store.data is a Flow<StoredSettings>
 // write: updateData returns the new value
-suspend fun deviceId(): String =
-    store.updateData { if (it.deviceId.isEmpty()) it.copy(deviceId = UUID.randomUUID().toString()) else it }.deviceId
+suspend fun setSoundsEnabled(enabled: Boolean) {
+    store.updateData { it.copy(soundsEnabled = enabled) }
+}
 ```

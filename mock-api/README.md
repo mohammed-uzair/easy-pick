@@ -1,8 +1,8 @@
 # Mock API
 
-Static JSON copies of the v1 responses, with invented data: depot `101`, sales date 2026-12-23. The app's demo build does not read them; it has its own in-process backend.
+Static JSON copies of the v1 responses, with invented data: depot `101`, sales date 2026-12-23. The app reads them from the main branch on GitHub, so a change pushed here changes what the app shows.
 
-Files under `v1/` follow the endpoint path after `/api/v1/`:
+Files under `v1/` follow the endpoint path:
 
 | Endpoint | File |
 |---|---|
@@ -17,4 +17,4 @@ Files under `v1/` follow the endpoint path after `/api/v1/`:
 | `POST /tickets` | `v1/tickets.post.json` |
 | Error `409 ROUTE_LOCKED` | `v1/errors/route-locked.json` |
 
-Static files cannot change state: writes return example responses only, query parameters are ignored and the status code is always 200.
+Static files cannot change state: the app answers writes on the device and the write files are examples only, query parameters are ignored and the status code is always 200.

@@ -15,7 +15,7 @@ Depends: P3-03. Skills: build-feature, write-tests. Tests: own.
 4. Header: route name, linear progress, "57 of 63 picked".
 5. Tap opens `PickKey(routeNumber, productNumber)`. Submitting a search with exactly one result opens that product.
 6. A route whose submission is `FAILED` shows "Try again" (calls `submit`, which claims again when the lock was lost) and "Discard". "Finish route": nothing picked shows an information dialog; open items ask "6 items are still open. Finish anyway?"; then `submit` and return to Routes with one message.
-7. Back with unsent picks asks: Keep picks and leave, Discard, Cancel. Discard works offline.
+7. Back with unsent picks (`Pick.sent` is false) asks: Keep picks and leave, Discard, Cancel. Discard works offline and leaves sent picks.
 8. The visible order of product numbers reaches the pick sheet through `VisibleProductOrder`, an `@ActivityRetainedScoped` class in this module that maps a route number to a list of product numbers. Not through navigation arguments.
 **Tests** ViewModel: counts, filter keeps picks, search single result, finish with none, some and all picked, back dialog, discard offline. Screenshots as in P3-02.
 **Done when** Bugs B4 and B10 to B14 and B16 each have a test.
@@ -43,29 +43,26 @@ Depends: P3-03. Skills: build-feature, write-tests. Tests: own.
 **Owns** `feature/statistics/**`
 **Read first** FS 5.11; DS 12.2, 14.2 (papers saved).
 **Steps**
-1. Range chips: 7, 30 (default), 90 days, Custom. Custom opens the Material date range picker; future days are disabled, at most 366 days.
+1. Range chips: 7, 30 (default), 90 days, Custom. Custom opens the Material date range picker; future days are disabled, at most 366 days. Chips send `StatisticsRange.LastDays`, which counts back from the newest date in the data (architecture 7); Custom sends `Between`.
 2. Header: total with the locale's grouping, label "Sheets of paper saved".
 3. `LineChart` on `Canvas`: smooth line, area fill, 4 date labels, 3 value labels, a marker with value and date on tap and drag. Colours from tokens. No chart library.
 4. For screen readers the chart is one node with a summary: total, highest day, lowest day.
 5. States: loading placeholder, empty, error with Retry. A new range keeps the old chart until data arrives.
-**Tests** Range calculation across month and year ends, chart scaling as pure functions (single day, all equal values, zero), ViewModel states, screenshots.
+**Tests** The range each chip and Custom sends, chart scaling as pure functions (single day, all equal values, zero), ViewModel states, screenshots.
 **Done when** Bug B15 has a test. Point positions are computed outside the draw scope.
 
 ### P4-04 Settings
 Depends: P3-03. Skills: build-feature, write-tests. Tests: own.
 **Goal** One place for work setup, appearance and information.
 **Owns** `feature/settings/**`
-**Read first** FS 5.5 and 5.6 (verdict and FIX rules), 5.12 (verdict); DS 14.3 (demo options).
+**Read first** FS 5.5 and 5.6 (verdict and FIX rules), 5.12 (verdict).
 **Steps**
-1. Work setup: sales date (today plus or minus 2 days, other days disabled), depot code (1 to 6 digits, error under the field), route group. Changing depot or date with unsent picks asks first.
-2. Appearance: theme, dynamic colour (hidden below Android 12), language (System, English, Arabic; applied with `AppCompatDelegate.setApplicationLocales`).
+1. Work setup: sales date (today plus or minus 2 days, other days disabled), depot code (1 to 6 digits, error under the field; only `101` has data), route group. Changing depot or date with unsent picks asks first.
+2. Appearance: theme (System by default, Light, Dark), language (System, English, Arabic; applied with `AppCompatDelegate.setApplicationLocales`).
 3. Behaviour: sounds, analytics consent with one sentence of explanation.
-4. Demo section, only when a `DemoOptions` binding exists: Normal, Offline, Server error. The interface is in `:core:domain` (P1-04), the implementation in `:core:network-fake` (P2-02).
-5. Server section, only when a `ServerSettings` binding exists: address with validation (host, port 1 to 65535) and "Test connection".
-   `DemoOptions` and `ServerSettings` are declared with `@BindsOptionalOf` in this module.
-6. About: version, link to the repository, "Report a problem" (opens `TicketKey`), licences (`LicencesKey`, a list written by hand from the version catalog), component catalogue (`ComponentCatalogueKey`).
-7. Every change applies at once and never leaves the screen.
-**Tests** Validation, date limits, warning with unsent picks, sections appear only with their binding.
+4. About: version, link to the repository, "Report a problem" (opens `TicketKey`), licences (`LicencesKey`, a list written by hand from the version catalog), component catalogue (`ComponentCatalogueKey`).
+5. Every change applies at once and never leaves the screen.
+**Tests** Validation, date limits, warning with unsent picks.
 **Done when** Theme changes without an activity restart.
 
 ### P4-05 Home and onboarding
@@ -76,7 +73,7 @@ Depends: P4-04, P3-03. Skills: build-feature, write-tests. Tests: own.
 **Steps**
 1. Onboarding: 4 pages (find routes fast, scan, pick offline, save paper) with indicator, Next, Skip, Done. Drawn with vector illustrations. Shown once, then removed from the back stack.
 2. Home: depot and date, progress of served routes, "Continue route 140" card when this device holds a lock, a "Waiting to sync" card when submissions are pending, shortcuts to Routes, Statistics, Settings.
-3. While onboarding is not completed, `EasyPickApp` shows a separate `NavDisplay` with only `OnboardingKey` instead of the shell. Completing it writes the setting, and the shell with Home takes its place. The splash screen stays until settings are read. The theme and dynamic colour settings are applied here too.
+3. While onboarding is not completed, `EasyPickApp` shows a separate `NavDisplay` with only `OnboardingKey` instead of the shell. Completing it writes the setting, and the shell with Home takes its place. The splash screen stays until settings are read. The theme setting is applied here too.
 **Tests** Start destination, continue card appears and disappears, back from Home leaves the app.
 **Done when** Bug B9 has a test.
 
@@ -95,6 +92,6 @@ Depends: P3-03. Skills: build-feature, write-tests. Tests: own.
 ### Demo check for wave 4
 1. First start shows onboarding once, then Home.
 2. Claim route 140, pick three products with Enter and digits only, finish it, see "Partially served".
-3. Settings, Offline: a finished route shows "Waiting to sync". Back to Normal: it syncs.
+3. Airplane mode: finishing a picked route shows "Waiting to sync". Back online: it syncs, and a refresh keeps the new status.
 4. Statistics shows 7, 30 and 90 days. The marker follows a drag.
 5. Theme and sounds change at once. A ticket with one picture shows its number.

@@ -8,7 +8,7 @@ Plan facts were read from both pricing pages on 2026-12-23. Check them again bef
 3. Leave session replay and autocapture off.
 4. Done 2026-12-23: token and server URL are in `$H/.revamp/secrets/mixpanel.properties` (untracked). The build reads `MIXPANEL_TOKEN` from a Gradle property or environment variable; locally export it from that file before a Gradle run: `set -a; . $H/.revamp/secrets/mixpanel.properties; set +a`. Never copy the token into another file.
 5. For CI, without the value appearing on screen or in another file: `sed -n 's/^MIXPANEL_TOKEN=//p' $H/.revamp/secrets/mixpanel.properties | tr -d '\n' | gh secret set MIXPANEL_TOKEN`.
-6. Confirm: install a demo debug build, switch analytics consent on in Settings, restart the app. `AppOpened` shows in the live view. Switch consent off, open a route: nothing arrives.
+6. Confirm: install a debug build, switch analytics consent on in Settings, restart the app. `AppOpened` shows in the live view. Switch consent off, open a route: nothing arrives.
 7. Record the date and "EU residency" in `decisions.md`. No token.
 
 ## Part B - Aikido (Developer plan: free, no card, 2 users, 10 repositories, a new scan every 3 days)

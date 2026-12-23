@@ -16,12 +16,20 @@
 | 2026-12-23 | Agent and skill runtime | Every agent and every skill runs on Sonnet 5.6 (`claude-sonnet-5-6`) at medium effort, including reviewer and planner (replaces the earlier choice of Opus for those two). `skill-check.py` enforces it. |
 | 2026-12-23 | Repository history | Keep the repository. After wave 1 is integrated and CI is green, replace its history with one clean commit by one force push (`plan/02-foundation.md`, card P1-08). Approved for exactly this, once; replaces the earlier "keep the history". The hook, `guard.sh` and permission settings are not changed for it. Old pull request pages (#1 to #6) keep showing old commits until GitHub Support purges them. |
 | 2026-12-23 | Branch | `main` only, no branch called `master`. Renamed on GitHub and locally; the GitHub ruleset \"No master branch\" blocks creating it. |
+| 2026-12-23 | Build variants | No product flavors, only `debug` and `release`. No fake backend module, no demo options, no server address setting. The server wave is dropped. |
+| 2026-12-23 | Backend | The app always reads `https://raw.githubusercontent.com/mohammed-uzair/easy-pick/main/mock-api/v1/`. Writes cannot reach GitHub and are answered on the device by an interceptor. Room is the source of truth (`plan/01-architecture.md`, section 7). No bundled data. Errors are tested with MockWebServer or fakes. |
+| 2026-12-23 | Research files | These decisions win over the research files. Overridden in `research/03-data-backend-spec.md`: the `/api/v1` prefix (there is none; paths end in `.json`), 14.3 (flavors, fake backend, server address), the server address line of 16, and in 15 what architecture 7 changes. `demo` and `live` mentioned in any research file or in `reference-build` do not apply. |
+| 2026-12-23 | Themes | Only light (default) and dark. No dynamic colour anywhere. The choice System, Light or Dark stays, System by default. Overrides feature spec 5.12 and 13 and the dynamic colour parts of `research/04-versions-and-guidance.md` and `reference-build`. |
+| 2026-12-23 | Public wording | The public project never mentions a revamp, a rebuild or the old 2020 version: not in the README, docs, code, commit messages or repository page. |
+| 2026-12-23 | Planning folder | All of `.revamp` is deleted from the repository and disk once the work is complete (`plan/07-release.md`, card P6-07). Local-only files are deleted only after the owner confirms. |
+| 2026-12-23 | Second history rewrite | After `.revamp` is removed, the history of `main` is replaced again by one clean commit, so no old account name, assistant name or revamp wording remains in it. The owner runs the force push from their own terminal; agents are blocked from it (`plan/07-release.md`, card P6-07). Adds to "Repository history". |
+| 2026-12-23 | Lock files | Gradle dependency lock files are committed for all modules, `build-logic` and the plugin classpaths. A stale file fails CI; CI gets no write access (`plan/02-foundation.md`, card P1-11). |
 
 ## Defaults taken by the plan (the owner can overrule any of them)
 
 | Topic | Default | Why |
 |---|---|---|
-| Backend | Firestore and Storage are dropped. `demo` flavor with a fake backend is the default; `live` flavor talks to a Ktor server (last wave, optional) | A reviewer can clone and run without a server or a Firebase project |
+| Backend | Firestore and Storage are dropped | A reviewer can clone and run without a server or a Firebase project |
 | Firebase | Analytics and Crashlytics only, behind an interface, only when the config file exists | Free, and the app still builds without it |
 | Mixpanel | A third tracker behind `AnalyticsTracker`, active only with a token. No automatic events, no session replay | Several trackers can run together, none is required |
 | Consent | Off by default, decides in every build type | One rule, and a debug build can check the connection |
@@ -40,7 +48,7 @@
 
 | Card | Topic | Decision |
 |---|---|---|
-| P2-01 | Headers and host | `ClientInfoProvider.deviceId()` and `ServerAddressProvider.current()` return null before settings are read; repositories await the settings before every network call. The live server is reached over `http` on the local network |
+| P2-01 | Headers | Owner decision: no `X-Device-Id`, no device id in settings, no `ClientInfoProvider`; only `X-App-Version` and `Accept-Language`. Overrides data spec 14.1 and 15 |
 | P2-01 | Upload | `:core:data` reads attachments into `TicketFile` (name, type, bytes) |
 | P2-05 | Depot and date | Not parameters of the repositories: read from settings at call time, null sales date = today. A submission keeps its own depot and date |
 | P2-05 | `PICKS_WAITING` | Any stored pick or pending or failed submission, on any route |
@@ -49,4 +57,9 @@
 | P2-05 | Lost lock | `PickingRepository.submit` claims again when the stored failure is `LOCK_REQUIRED`; the screen's "Try again" just calls `submit` |
 | P3-02 | Messages | Effects carry `UiText`; state keeps `AppError` |
 | P3-02 | Status polling | 15 s, doubled after a failure up to 2 min, part of the shared state flow |
-| P9 data | Static API data | Owner decision: all static JSON is also kept in the repository under `mock-api/v1/` (`plan/09-static-data.md`) |
+| P9 data | Static API data | Owner decision: all static JSON is kept in the repository under `mock-api/v1/`, and the app reads it (`plan/09-static-data.md`) |
+| P2-01 | Write paths | Named like the files: `lock.put.json`, `lock.delete.json`, `picks.put.json`, `tickets.post.json` |
+| P2-01 | Writes offline | The interceptor reads a file first, so a write without network fails and the outbox retries |
+| P2-03 | Local tables | `route_overrides`, `submitted_picks`, `saved_papers`, so a refresh of static values changes nothing the user did |
+| P2-05 | Papers saved | Owner decision: 1 sheet for each submitted route and sales date, added to the static days |
+| P2-05 | Statistics range | Owner decision: 7, 30 and 90 days count back from the newest date in the data (server days and local submissions), not from today. Custom uses the picked dates |

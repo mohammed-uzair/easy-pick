@@ -22,11 +22,10 @@ Owner decision: no skill sets `disable-model-invocation`; Claude picks skills by
 | `build-feature` | Navigation 3 and current Compose APIs are newer than the model's knowledge, so it invents them; every screen gets another shape | every screen | Its samples come from the reference build, which compiles and passes the gates |
 | `build-data-layer` | Refresh deletes picks, cancellation is swallowed, exceptions reach the screen | every data card | Its samples are a tested slice from API to repository in the reference build |
 | `write-tests` | Tests that check mocks and can't fail | every card with code | It shows tests that ran in the reference build and demands that each one is seen failing |
+| `run-app` | Each agent invents its own way to start an emulator and tap | every demo check and screen card | Every command was run on the emulator; tapping is a script |
 
 ## Planned
-| Skill | Goes wrong without it | Written when |
-|---|---|---|
-| `run-app` | Each agent invents its own way to start an emulator and tap | when the first screen exists (P1-06) |
+None.
 
 P3-03 replaces the samples of `build-feature`, `build-data-layer` and `write-tests` with code from the app.
 

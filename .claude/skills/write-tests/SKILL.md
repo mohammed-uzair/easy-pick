@@ -20,6 +20,8 @@ File paths above the code blocks in the reference files are relative to `$H/.rev
 | Does a tap or typing send the right intent? Does the Route handle effects? | Compose UI test | Robolectric |
 | Does each state look right, in light, dark, large text, Arabic? | Screenshot test | Robolectric |
 
+Changed a dependency or a version? End with `$H/.revamp/bin/verify.sh gradle lockDependencies --write-locks` and commit the changed lock files.
+
 ## Helpers in `:core:testing`
 | Helper | Use |
 |---|---|

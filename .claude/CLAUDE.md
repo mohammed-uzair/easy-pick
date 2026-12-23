@@ -34,6 +34,7 @@ Never call `./gradlew` directly: it picks the wrong JDK.
 8. Colours, type, shape and spacing come from the theme. No hex colours and no raw `dp` for spacing in features.
 9. Comments only for a reason the code can't show. No commented-out code, no TODO.
 10. No new dependency unless the card names it.
+11. A change of dependencies or versions ends with `verify.sh gradle lockDependencies --write-locks`; the changed lock files are committed with it and count as owned by the card. After a rebase conflict in a lock file, regenerate it; never merge by hand.
 
 ## Public repository rules
 - No name of an AI assistant, vendor or model, and no wording that suggests one, in app code, comments, docs, commits or branches. Only the harness files in `.claude/` and `.revamp/` may name them.

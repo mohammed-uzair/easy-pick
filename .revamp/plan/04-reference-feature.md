@@ -66,4 +66,4 @@ Depends: P3-02. Skills: none. Tests: none. Run by: planner.
 1. Routes shows 12 routes with status chips and both counts.
 2. Search "140" and a filter narrow the list; the counts stay the same.
 3. A served route, a route held by another device and a free route each react as in P3-02 step 4.
-4. Airplane mode does not matter in the demo flavor; a refresh keeps the list on screen.
+4. First launch in airplane mode shows the full-screen error with Retry, and Retry works once online. Later, a refresh in airplane mode keeps the list on screen under the offline banner.
