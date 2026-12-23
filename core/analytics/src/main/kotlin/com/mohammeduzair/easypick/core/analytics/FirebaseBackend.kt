@@ -11,6 +11,8 @@ internal class FirebaseBackend(
     override fun setEnabled(enabled: Boolean) {
         analytics.setAnalyticsCollectionEnabled(enabled)
         crashlytics.setCrashlyticsCollectionEnabled(enabled)
+        // Crashes are cached while collection is off and would be uploaded by a later consent.
+        if (!enabled) crashlytics.deleteUnsentReports()
     }
 
     override fun send(
