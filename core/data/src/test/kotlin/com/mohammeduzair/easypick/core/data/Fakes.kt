@@ -82,6 +82,7 @@ internal class FakePickRemote(
     var onSubmit: suspend () -> Unit = {}
     var onLock: suspend () -> Unit = {}
     var onProducts: suspend () -> Unit = {}
+    var onUnlock: suspend () -> Unit = {}
     val submitted = mutableListOf<Map<Int, Quantity>>()
 
     override suspend fun lock(
@@ -103,6 +104,7 @@ internal class FakePickRemote(
         routeNumber: Int,
     ): Outcome<Unit> {
         calls += Call("unlock", depotCode, date, routeNumber)
+        onUnlock()
         return unlockResult
     }
 

@@ -48,11 +48,16 @@ internal class DefaultSettingsRepository
                     withContext(NonCancellable) {
                         if (isNewDay) release(previous)
                         guard.change {
-                            if (isNewDay) work.clearWorkDay()
-                            save(depotCode, salesDate)
+                            // A pick can be saved while the locks are being freed, so it is asked again.
+                            if (isNewDay && !discardPicks && work.hasUnsentPicks()) {
+                                WorkDayResult.PICKS_WAITING
+                            } else {
+                                if (isNewDay) work.clearWorkDay()
+                                save(depotCode, salesDate)
+                                WorkDayResult.CHANGED
+                            }
                         }
                     }
-                    WorkDayResult.CHANGED
                 }
             }
 

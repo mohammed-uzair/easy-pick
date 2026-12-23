@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.domain.ApiErrorCode
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.domain.Outcome
+import com.mohammeduzair.easypick.core.domain.WorkDayResult
 import com.mohammeduzair.easypick.core.model.AppSettings
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.model.RouteLock
@@ -13,7 +14,9 @@ import com.mohammeduzair.easypick.core.network.RouteState
 import com.mohammeduzair.easypick.core.testing.testPick
 import com.mohammeduzair.easypick.core.testing.testProduct
 import com.mohammeduzair.easypick.core.testing.testRoute
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -138,6 +141,42 @@ class WorkDayChangeTest {
             save.join()
 
             assertThat(fixture.database.pickDao().forRoute(ROUTE)).isEmpty()
+        }
+
+    @Test
+    fun `a pick saved while the locks are freed keeps the work day`() =
+        runTest {
+            fixture.givenStored()
+            routes.claim(ROUTE)
+            fixture.remotePicks.onUnlock = { picking.savePick(ROUTE, 1001, Quantity(1, 0)) }
+
+            assertThat(fixture.settingsRepository.setWorkDay("101", tomorrow))
+                .isEqualTo(WorkDayResult.PICKS_WAITING)
+
+            assertThat(fixture.database.pickDao().forRoute(ROUTE)).hasSize(1)
+            assertThat(stored()).hasSize(1)
+            assertThat(
+                fixture.settingsRepository.settings
+                    .first()
+                    .salesDate,
+            ).isNull()
+        }
+
+    @Test
+    fun `a submit that waited for a change is not stored`() =
+        runTest {
+            fixture.givenStored()
+            picking.savePick(ROUTE, 1001, Quantity(1, 0))
+            lateinit var submit: Deferred<Outcome<Unit>>
+            fixture.guard.change {
+                submit = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { picking.submit(ROUTE) }
+                fixture.source.emit(AppSettings(salesDate = tomorrow))
+            }
+
+            assertThat(submit.await()).isEqualTo(notFound)
+
+            assertThat(fixture.database.pendingSubmissionDao().find(ROUTE)).isNull()
+            assertThat(fixture.scheduler.scheduled).isEmpty()
         }
 
     @Test

@@ -70,20 +70,24 @@ internal class OfflineFirstPickingRepository
                 if (claim is Outcome.Failure) return claim
             }
             // Stopping halfway would leave a submission waiting with nothing to send it.
-            withContext(NonCancellable) {
-                database.pendingSubmissionDao().upsert(
-                    PendingSubmissionEntity(
-                        routeNumber = routeNumber,
-                        depotCode = day.depotCode,
-                        salesDate = day.date,
-                        createdAt = clock.instant(),
-                        state = SubmissionState.PENDING,
-                        errorCode = null,
-                    ),
-                )
-                scheduler.schedule(routeNumber)
-            }
-            return Outcome.Success(Unit)
+            val stored =
+                withContext(NonCancellable) {
+                    guard.writeFor(day) {
+                        database.pendingSubmissionDao().upsert(
+                            PendingSubmissionEntity(
+                                routeNumber = routeNumber,
+                                depotCode = day.depotCode,
+                                salesDate = day.date,
+                                createdAt = clock.instant(),
+                                state = SubmissionState.PENDING,
+                                errorCode = null,
+                            ),
+                        )
+                        scheduler.schedule(routeNumber)
+                        Outcome.Success(Unit)
+                    }
+                }
+            return stored ?: Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_NOT_FOUND))
         }
 
         /** The products and what the server says was picked arrive together or not at all. */
