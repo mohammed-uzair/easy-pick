@@ -13,8 +13,8 @@ import kotlinx.collections.immutable.persistentListOf
 @Immutable
 internal data class ProductItem(
     val number: Int,
+    /** In the language the app is shown in. */
     val name: String,
-    val nameArabic: String?,
     val status: PickStatus,
     val truckStock: Quantity,
     val freshLoad: Quantity,
@@ -37,8 +37,8 @@ internal sealed interface ProductsDialog {
 @Immutable
 internal data class ProductsState(
     val routeNumber: Int = 0,
+    /** In the language the app is shown in. */
     val routeName: String = "",
-    val routeNameArabic: String? = null,
     /** A refresh is running and there is nothing to show yet. */
     val isLoading: Boolean = true,
     /** What the list shows: searched, filtered and sorted. */

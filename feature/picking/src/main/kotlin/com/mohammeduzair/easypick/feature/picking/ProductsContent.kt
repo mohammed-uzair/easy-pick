@@ -88,7 +88,7 @@ private fun ProgressHeader(
         verticalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.small),
     ) {
         Text(
-            text = displayedName(state.routeName, state.routeNameArabic),
+            text = state.routeName,
             modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleLarge,
         )
@@ -148,13 +148,12 @@ private fun ProductRow(
 ) {
     // dropUnlessResumed ignores a tap that arrives while the next screen is already sliding in.
     val onClick = dropUnlessResumed { onIntent(ProductsIntent.ProductClicked(product.number)) }
-    val name = displayedName(product.name, product.nameArabic)
     ListItem(
         onClick = onClick,
         modifier = modifier,
         supportingContent = { ProductDetails(product) },
     ) {
-        Text(stringResource(R.string.products_row, product.number.toString(), name))
+        Text(stringResource(R.string.products_row, product.number.toString(), product.name))
     }
 }
 
@@ -186,13 +185,4 @@ private fun LabelledQuantity(
         Text(label, style = MaterialTheme.typography.bodyMedium)
         QuantityText(quantity, style = MaterialTheme.typography.titleSmall)
     }
-}
-
-@Composable
-private fun displayedName(
-    name: String,
-    nameArabic: String?,
-): String {
-    val arabic = LocalConfiguration.current.locales[0].language == "ar"
-    return nameArabic?.takeIf { arabic && it.isNotBlank() } ?: name
 }

@@ -1,10 +1,13 @@
 package com.mohammeduzair.easypick.feature.picking
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.ReceiveTurbine
+import app.cash.turbine.test
 import app.cash.turbine.turbineScope
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.domain.Outcome
+import com.mohammeduzair.easypick.core.domain.PickingRepository
 import com.mohammeduzair.easypick.core.model.AppSettings
 import com.mohammeduzair.easypick.core.model.ListFilter
 import com.mohammeduzair.easypick.core.model.PickStatus
@@ -19,11 +22,14 @@ import com.mohammeduzair.easypick.core.testing.testRoute
 import com.mohammeduzair.easypick.core.ui.UiText
 import com.mohammeduzair.easypick.core.ui.toUiText
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 class ProductsViewModelTest {
     @get:Rule
@@ -37,7 +43,11 @@ class ProductsViewModelTest {
     private val settings = FakeSettingsRepository()
     private val order = VisibleProductOrder()
 
-    private fun viewModel(route: Int = 140) = ProductsViewModel(route, routes, picking, settings, order)
+    private fun viewModel(
+        route: Int = 140,
+        repository: PickingRepository = picking,
+        savedState: SavedStateHandle = SavedStateHandle(),
+    ) = ProductsViewModel(route, routes, repository, settings, order, savedState)
 
     private fun picked(vararg numbers: Int) {
         picking.emit(
@@ -325,5 +335,57 @@ class ProductsViewModelTest {
                 assertThat(shown.error).isEqualTo(AppError.ServerFailure)
                 state.cancelAndIgnoreRemainingEvents()
             }
+        }
+
+    @Test
+    fun `no empty list shows while the refreshed rows are still on their way`() =
+        runTest {
+            val stored = FakePickingRepository()
+            stored.onRefreshProducts = {
+                stored.emit(140, listOf(milk))
+                Outcome.Success(Unit)
+            }
+            // A database query answers a moment after the write that changed it has returned.
+            val slow =
+                object : PickingRepository by stored {
+                    override fun products(routeNumber: Int) =
+                        stored.products(routeNumber).onEach { delay(100.milliseconds) }
+                }
+
+            viewModel(repository = slow).state.test {
+                var shown = awaitItem()
+                while (shown.totalCount == 0) {
+                    assertThat(shown.isLoading).isTrue()
+                    shown = awaitItem()
+                }
+                assertThat(shown.isLoading).isFalse()
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `the search text survives process death`() =
+        runTest {
+            val savedState = SavedStateHandle()
+            viewModel(savedState = savedState).onIntent(ProductsIntent.SearchChanged("milk"))
+
+            turbineScope {
+                val state = viewModel(savedState = savedState).state.testIn(backgroundScope)
+
+                val shown = latest(state)
+                assertThat(shown.query).isEqualTo("milk")
+                assertThat(shown.products.map { it.number }).containsExactly(1)
+                state.cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `names are shown in the language of the app`() =
+        withScreen { viewModel, state, _ ->
+            picking.emit(140, listOf(milk.copy(nameArabic = "حليب")))
+
+            send(viewModel, ProductsIntent.LanguageChanged(arabic = true))
+
+            assertThat(latest(state).products.single().name).isEqualTo("حليب")
         }
 }

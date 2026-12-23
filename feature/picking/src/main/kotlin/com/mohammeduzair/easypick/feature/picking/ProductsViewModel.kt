@@ -1,5 +1,6 @@
 package com.mohammeduzair.easypick.feature.picking
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.domain.Outcome
@@ -8,6 +9,7 @@ import com.mohammeduzair.easypick.core.domain.PickingRepository
 import com.mohammeduzair.easypick.core.domain.RouteRepository
 import com.mohammeduzair.easypick.core.domain.SettingsRepository
 import com.mohammeduzair.easypick.core.domain.SubmissionState
+import com.mohammeduzair.easypick.core.domain.displayedName
 import com.mohammeduzair.easypick.core.domain.matching
 import com.mohammeduzair.easypick.core.model.ListFilter
 import com.mohammeduzair.easypick.core.model.PickStatus
@@ -21,12 +23,18 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+private const val KEY_QUERY = "query"
 
 /** Everything the user or a running call changed. The products themselves stay in the repository. */
 internal data class ProductsInput(
@@ -39,6 +47,8 @@ internal data class ProductsInput(
     val isRefreshing: Boolean = false,
     val error: AppError? = null,
     val isBusy: Boolean = false,
+    /** How many refreshes have stored their rows. */
+    val loads: Int = 0,
 )
 
 private val Product.status: PickStatus
@@ -63,8 +73,7 @@ internal fun productsState(
     val submission = pending.firstOrNull { it.routeNumber == routeNumber }
     return ProductsState(
         routeNumber = routeNumber,
-        routeName = route?.name.orEmpty(),
-        routeNameArabic = route?.nameArabic,
+        routeName = route?.let { displayedName(it.name, it.nameArabic, input.arabic) }.orEmpty(),
         isLoading = products.isEmpty() && input.isRefreshing,
         products =
             products
@@ -72,8 +81,7 @@ internal fun productsState(
                 .map {
                     ProductItem(
                         number = it.number,
-                        name = it.name,
-                        nameArabic = it.nameArabic,
+                        name = displayedName(it.name, it.nameArabic, input.arabic),
                         status = it.status,
                         truckStock = it.truckStock,
                         freshLoad = it.freshLoad,
@@ -95,6 +103,7 @@ internal fun productsState(
     )
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel(assistedFactory = ProductsViewModel.Factory::class)
 internal class ProductsViewModel
     @AssistedInject
@@ -104,17 +113,32 @@ internal class ProductsViewModel
         private val pickingRepository: PickingRepository,
         private val settingsRepository: SettingsRepository,
         private val visibleOrder: VisibleProductOrder,
+        private val savedState: SavedStateHandle,
     ) : MviViewModel<ProductsState, ProductsIntent, ProductsEffect>() {
-        private val input = MutableStateFlow(ProductsInput())
+        /** The search text survives process death, like the text in the field. */
+        private val input = MutableStateFlow(ProductsInput(query = savedState[KEY_QUERY] ?: ""))
+
+        /**
+         * The products, queried again after each refresh. A refresh returns before the running query has
+         * the new rows, so the rows say how many refreshes they include.
+         */
+        private val products =
+            input
+                .map { it.loads }
+                .distinctUntilChanged()
+                .flatMapLatest { loads -> pickingRepository.products(routeNumber).map { loads to it } }
 
         override val state: StateFlow<ProductsState> =
             combine(
                 routes.route(routeNumber),
-                pickingRepository.products(routeNumber),
+                products,
                 pickingRepository.pendingSubmissions,
                 input,
-            ) { route, products, pending, input -> productsState(routeNumber, route, products, pending, input) }
-                .asState(ProductsState(routeNumber = routeNumber))
+            ) { route, (loads, products), pending, input ->
+                // Until the rows of the last refresh are here, it still counts as running.
+                val refreshing = input.isRefreshing || loads < input.loads
+                productsState(routeNumber, route, products, pending, input.copy(isRefreshing = refreshing))
+            }.asState(ProductsState(routeNumber = routeNumber))
 
         init {
             refresh()
@@ -128,7 +152,7 @@ internal class ProductsViewModel
         override fun onIntent(intent: ProductsIntent) {
             when (intent) {
                 is ProductsIntent.ProductClicked -> open(intent.number)
-                is ProductsIntent.SearchChanged -> input.update { it.copy(query = intent.text) }
+                is ProductsIntent.SearchChanged -> search(intent.text)
                 ProductsIntent.SearchSubmitted -> open(number = null)
                 ProductsIntent.FilterClicked -> input.update { it.copy(isFilterOpen = true) }
                 is ProductsIntent.FilterChanged -> changeFilter(intent.filter)
@@ -147,9 +171,16 @@ internal class ProductsViewModel
             // Set before launching, so that no frame shows "there are no products" first.
             input.update { it.copy(isRefreshing = true, error = null) }
             viewModelScope.launch {
-                val outcome = pickingRepository.refreshProducts(routeNumber)
-                input.update { it.copy(isRefreshing = false, error = (outcome as? Outcome.Failure)?.error) }
+                when (val outcome = pickingRepository.refreshProducts(routeNumber)) {
+                    is Outcome.Success -> input.update { it.copy(isRefreshing = false, loads = it.loads + 1) }
+                    is Outcome.Failure -> input.update { it.copy(isRefreshing = false, error = outcome.error) }
+                }
             }
+        }
+
+        private fun search(query: String) {
+            savedState[KEY_QUERY] = query
+            input.update { it.copy(query = query) }
         }
 
         private fun changeFilter(filter: ListFilter) {

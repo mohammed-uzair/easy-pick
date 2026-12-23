@@ -7,6 +7,7 @@ import com.mohammeduzair.easypick.core.model.ListFilter
 import com.mohammeduzair.easypick.core.model.PickStatus
 import com.mohammeduzair.easypick.core.model.Quantity
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 /** One state per thing the screen can look like. Previews and screenshot tests both use them. */
 internal object ProductsSamples {
@@ -15,7 +16,6 @@ internal object ProductsSamples {
             ProductItem(
                 1001,
                 "Butter Croissant",
-                "كرواسون بالزبدة",
                 PickStatus.PICKED,
                 Quantity(2, 0),
                 Quantity(4, 15),
@@ -24,7 +24,6 @@ internal object ProductsSamples {
             ProductItem(
                 1002,
                 "Seeded Sourdough Loaf, Sliced, Family Size",
-                "خبز العجين المخمر بالبذور، حجم عائلي",
                 PickStatus.PARTIALLY_PICKED,
                 Quantity(0, 6),
                 Quantity(3, 0),
@@ -33,7 +32,6 @@ internal object ProductsSamples {
             ProductItem(
                 2001,
                 "Whole Milk",
-                "حليب كامل الدسم",
                 PickStatus.NOT_PICKED,
                 Quantity(1, 2),
                 Quantity(5, 0),
@@ -46,7 +44,6 @@ internal object ProductsSamples {
         ProductsState(
             routeNumber = 140,
             routeName = "North Market",
-            routeNameArabic = "سوق الشمال",
             isLoading = false,
             products = products,
             pickedCount = 1,
@@ -63,6 +60,16 @@ internal object ProductsSamples {
             submission = SubmissionState.FAILED,
             submissionError = AppError.Api(ApiErrorCode.LOCK_REQUIRED),
         )
+    /** [notSent] with the names the Arabic app shows. */
+    val arabicNotSent: ProductsState
+        get() {
+            val names = listOf("كرواسون بالزبدة", "خبز العجين المخمر بالبذور، حجم عائلي", "حليب كامل الدسم")
+            return notSent.copy(
+                routeName = "سوق الشمال",
+                products =
+                    products.mapIndexed { index, item -> item.copy(name = names[index]) }.toImmutableList(),
+            )
+        }
     val nothingPicked = content.copy(dialog = ProductsDialog.NothingPicked)
     val confirmFinish = content.copy(dialog = ProductsDialog.ConfirmFinish(openCount = 2))
     val confirmLeave = content.copy(dialog = ProductsDialog.ConfirmLeave)

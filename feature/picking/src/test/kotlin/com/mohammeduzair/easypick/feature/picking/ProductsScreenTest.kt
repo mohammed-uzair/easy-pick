@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.testing.FakePickingRepository
@@ -50,6 +51,7 @@ class ProductsScreenTest {
                 FakePickingRepository(mapOf(140 to products)),
                 FakeSettingsRepository(),
                 VisibleProductOrder(),
+                SavedStateHandle(),
             )
         composeRule.setContent {
             EasyPickTheme {

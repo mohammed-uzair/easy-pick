@@ -42,5 +42,5 @@ class ProductsScreenshotTest : ScreenshotTest() {
 
     @Test
     @Config(qualifiers = "+ar")
-    fun arabic() = products("content_arabic", ProductsSamples.notSent, layoutDirection = LayoutDirection.Rtl)
+    fun arabic() = products("content_arabic", ProductsSamples.arabicNotSent, layoutDirection = LayoutDirection.Rtl)
 }
