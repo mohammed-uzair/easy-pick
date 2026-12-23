@@ -1,10 +1,10 @@
 # Easy Pick
 
-An Android app for warehouse picking without paper. A picker claims a delivery route, picks its products by crates and pieces, and submits the result, with or without a network connection.
+An Android app for warehouse picking without paper. A picker claims a delivery route, picks its products by crates and pieces, and submits the result. Claiming a route needs a network connection, unless this device already holds it and has its products stored. Picking and submitting also work offline.
 
 The first version (2020) used Fragments, XML layouts and data binding. This is a complete rebuild on the current Android stack.
 
-**Status.** The rebuild is in progress. The build, the module structure and the quality gates are in place. The screens follow.
+**Status.** The rebuild is in progress. The build, the module structure and the quality gates are in place. The data layer and the screens are not built yet: today the app only shows "Easy Pick". The text below describes the target design.
 
 ## Try it
 
@@ -14,7 +14,7 @@ cd easy-pick
 ./gradlew :app:installDebug
 ```
 
-The app reads its sample data from the [`mock-api`](mock-api) folder of this repository on GitHub, so the first start needs a network. It needs no server, account or key.
+Once the data layer is built, the app will read its sample data from the [`mock-api`](mock-api) folder of this repository on GitHub, so the first start will need a network. Nothing reads that folder yet. No server, account or key is needed.
 
 ## Tech stack
 
@@ -50,7 +50,7 @@ feature  ──▶  core:domain  ◀──  core:data  ──▶  core:network
 | `core/data` | Repositories, sync | storage and network |
 | `build-logic` | Convention plugins and quality gates | - |
 
-The build fails when a module uses a dependency that this table doesn't allow.
+The build checks module dependencies against the rules in [`build-logic`](build-logic).
 
 **Offline first.** Screens read only from Room. Picks are stored at once in their own table, so a refresh can't overwrite them. Submissions wait in an outbox and are sent by WorkManager when the network returns.
 
@@ -70,7 +70,7 @@ You need a current Android Studio. Use the Gradle wrapper.
 ./gradlew spotlessApply                   # fix formatting
 ```
 
-**Firebase.** Put your own `google-services.json` into `app/` to send analytics. Without it, events are written to the log.
+**Firebase.** Put your own `google-services.json` into `app/` to send analytics. The file must register both `com.mohammeduzair.easypick` and `com.mohammeduzair.easypick.debug`, or the debug build fails. Without the file, events are written to the log.
 
 **Signing.** Release builds read the key from the `SIGNING_*` environment variables and fall back to the debug key, so anyone can build one.
 
