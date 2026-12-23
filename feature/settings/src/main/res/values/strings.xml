@@ -29,6 +29,7 @@
     <string name="settings_about">About</string>
     <string name="settings_version">Version</string>
     <string name="settings_repository">Source code</string>
+    <string name="settings_no_browser">No app on this device can open the link.</string>
     <string name="settings_report_problem">Report a problem</string>
     <string name="settings_licences">Licences</string>
     <string name="settings_components">Component catalogue</string>

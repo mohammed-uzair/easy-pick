@@ -42,6 +42,7 @@ private val LIBRARIES =
         Library("Coil"),
         Library("Timber"),
         Library("Mixpanel Android"),
+        Library("json-logic-java (used by Mixpanel)", "MIT License"),
         Library("Firebase Analytics and Crashlytics", "Apache License 2.0, Android SDK License"),
         Library("ML Kit barcode scanning", "ML Kit Terms of Service"),
     )

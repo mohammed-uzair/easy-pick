@@ -1,6 +1,7 @@
 package com.mohammeduzair.easypick.feature.settings
 
 import androidx.annotation.StringRes
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -81,7 +83,10 @@ private fun SalesDateRow(
     ) { Text(stringResource(R.string.settings_sales_date)) }
 }
 
-/** The code is taken when the keyboard's done key is pressed or the field is left, not while typing. */
+/**
+ * The code is taken when the keyboard's done key is pressed, or the field or the screen is left, not while
+ * typing.
+ */
 @Composable
 private fun DepotField(
     state: SettingsState,
@@ -91,6 +96,18 @@ private fun DepotField(
     val textState = rememberTextFieldState(state.depotText)
     val currentOnIntent by rememberUpdatedState(onIntent)
     var hadFocus by remember { mutableStateOf(false) }
+    val activity = LocalActivity.current
+    val storedCode by rememberUpdatedState(state.depotCode)
+    // Changing tabs removes the field without taking its focus first.
+    DisposableEffect(textState) {
+        onDispose {
+            val text = textState.text.toString()
+            // A rotation is not leaving: half a code must not become the depot.
+            if (activity?.isChangingConfigurations != true && text != storedCode) {
+                currentOnIntent(SettingsIntent.DepotEntered(text))
+            }
+        }
+    }
     LaunchedEffect(textState) {
         snapshotFlow { textState.text.toString() }.collect { currentOnIntent(SettingsIntent.DepotTyped(it)) }
     }
@@ -109,6 +126,7 @@ private fun DepotField(
                     }
                     hadFocus = focus.isFocused
                 },
+        readOnly = state.isSavingWorkDay,
         label = { Text(stringResource(R.string.settings_depot_code)) },
         supportingText = {
             val help = if (state.isDepotInvalid) R.string.settings_depot_error else R.string.settings_depot_help

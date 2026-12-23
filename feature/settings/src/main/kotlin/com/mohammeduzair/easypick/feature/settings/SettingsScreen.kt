@@ -9,13 +9,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -27,6 +32,7 @@ import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTopBar
 import com.mohammeduzair.easypick.core.designsystem.LoadingState
 import com.mohammeduzair.easypick.core.mvi.CollectEffects
+import kotlinx.coroutines.launch
 
 private const val REPOSITORY_URL = "https://github.com/mohammed-uzair/easy-pick"
 
@@ -41,6 +47,9 @@ internal fun SettingsRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val version =
         remember(context) {
             context.packageManager
@@ -59,7 +68,14 @@ internal fun SettingsRoute(
 
             is SettingsEffect.Open -> {
                 when (effect.item) {
-                    AboutItem.REPOSITORY -> uriHandler.openUri(REPOSITORY_URL)
+                    AboutItem.REPOSITORY -> {
+                        if (!uriHandler.tryOpen(REPOSITORY_URL)) {
+                            val message = resources.getString(R.string.settings_no_browser)
+                            // Launched: showSnackbar suspends, and the next effect must not wait.
+                            scope.launch { snackbarHostState.showSnackbar(message) }
+                        }
+                    }
+
                     AboutItem.REPORT_PROBLEM -> onReportProblem()
                     AboutItem.LICENCES -> onOpenLicences()
                     AboutItem.COMPONENTS -> onOpenComponents()
@@ -67,8 +83,17 @@ internal fun SettingsRoute(
             }
         }
     }
-    SettingsScreen(state, version, viewModel::onIntent, modifier)
+    SettingsScreen(state, version, viewModel::onIntent, modifier, snackbarHostState)
 }
+
+/** False when the device has nothing that can show the address. */
+private fun UriHandler.tryOpen(url: String): Boolean =
+    try {
+        openUri(url)
+        true
+    } catch (ignored: IllegalArgumentException) {
+        false
+    }
 
 @Composable
 internal fun SettingsScreen(
@@ -76,9 +101,11 @@ internal fun SettingsScreen(
     version: String,
     onIntent: (SettingsIntent) -> Unit,
     modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             EasyPickTopBar(title = stringResource(R.string.settings_title), onBack = null, backDescription = "")
         },
