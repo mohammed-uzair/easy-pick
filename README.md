@@ -2,9 +2,7 @@
 
 An Android app for warehouse picking without paper. A picker claims a delivery route, picks its products by crates and pieces, and submits the result. Claiming a route needs a network connection, unless this device already holds it and has its products stored. Picking and submitting also work offline.
 
-The first version (2020) used Fragments, XML layouts and data binding. This is a complete rebuild on the current Android stack.
-
-**Status.** The rebuild is in progress. The build, the module structure and the quality gates are in place. The data layer and the screens are not built yet: today the app only shows "Easy Pick". The text below describes the target design.
+**Status.** In development. The build, the module structure and the quality gates are in place. The data layer and the screens are not built yet: today the app only shows "Easy Pick". The text below describes the target design.
 
 ## Try it
 
