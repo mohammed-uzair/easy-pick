@@ -11,6 +11,9 @@ import org.gradle.kotlin.dsl.withType
 import org.gradle.work.DisableCachingByDefault
 
 private const val ANY = "*"
+
+/** Test helpers: no module may ship them, so only test configurations may name them. */
+private const val TEST_ONLY = ":core:testing"
 private val contracts = setOf(":core:model", ":core:domain", ":core:common")
 private val feature =
     contracts + setOf(":core:mvi", ":core:navigation", ":core:designsystem", ":core:ui", ":core:analytics")
@@ -27,15 +30,13 @@ private val rules: Map<String, Set<String>> =
         ":core:navigation" to setOf(":core:model", ":core:common"),
         ":core:designsystem" to setOf(":core:model", ":core:common"),
         ":core:analytics" to setOf(":core:model", ":core:common"),
-        ":core:scanner" to setOf(":core:model", ":core:common", ":core:designsystem"),
+        ":core:scanner" to setOf(":core:model", ":core:common", ":core:designsystem", ":core:navigation"),
         ":core:ui" to setOf(":core:model", ":core:domain", ":core:designsystem"),
         ":core:network" to contracts,
         ":core:database" to contracts,
         ":core:datastore" to contracts,
         ":core:data" to contracts + setOf(":core:network", ":core:database", ":core:datastore", ":core:analytics"),
-        ":core:testing" to setOf(ANY),
-        ":feature:picking" to feature + ":core:scanner",
-        ":feature:routes" to feature + ":core:scanner",
+        TEST_ONLY to setOf(":core:$ANY"),
     )
 
 private fun allowedFor(path: String): Set<String>? = rules[path] ?: feature.takeIf { path.startsWith(":feature:") }
@@ -53,13 +54,20 @@ abstract class CheckModuleDependencies : DefaultTask() {
     @TaskAction
     fun check() {
         if (!known.get()) throw GradleException("${module.get()} has no entry in ModuleRules.kt")
-        if (ANY in allowed.get()) return
-        val forbidden = declared.get() - allowed.get()
+        val forbidden = declared.get().filter { it == TEST_ONLY || !isAllowed(it) }
         if (forbidden.isNotEmpty()) {
             throw GradleException("${module.get()} must not depend on ${forbidden.sorted().joinToString()}")
         }
     }
+
+    /** An entry ending in [ANY] stands for every module path that starts with what precedes it. */
+    private fun isAllowed(dependency: String) =
+        allowed.get().any { entry ->
+            if (entry.endsWith(ANY)) dependency.startsWith(entry.removeSuffix(ANY)) else dependency == entry
+        }
 }
+
+private val shippedSuffixes = listOf("implementation", "api", "compileonly", "runtimeonly")
 
 internal fun Project.registerModuleRules() {
     val modulePath = path
@@ -68,7 +76,7 @@ internal fun Project.registerModuleRules() {
             configurations
                 .filter { config ->
                     val name = config.name.lowercase()
-                    "test" !in name && (name.endsWith("implementation") || name.endsWith("api"))
+                    "test" !in name && shippedSuffixes.any(name::endsWith)
                 }.flatMap { config -> config.dependencies.withType<ProjectDependency>().map { it.path } }
                 .toSet()
         }
