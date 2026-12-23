@@ -155,7 +155,11 @@ private fun ErrorBanner(
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = EasyPickTheme.spacing.medium),
+            modifier =
+                Modifier.padding(
+                    horizontal = EasyPickTheme.spacing.medium,
+                    vertical = EasyPickTheme.spacing.small,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
