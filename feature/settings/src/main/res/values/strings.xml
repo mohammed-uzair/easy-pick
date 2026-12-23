@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_loading">Loading settings</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_work_setup">Work setup</string>
+    <string name="settings_sales_date">Sales date</string>
+    <string name="settings_depot_code">Depot code</string>
+    <string name="settings_depot_help">Only depot 101 has data.</string>
+    <string name="settings_depot_error">Enter 1 to 6 digits.</string>
+    <string name="settings_route_group">Route group</string>
+    <string name="settings_group_none">No preference</string>
+    <string name="settings_group_bakery">Bakery</string>
+    <string name="settings_group_poultry">Poultry</string>
+    <string name="settings_group_dairy">Dairy</string>
+    <string name="settings_group_ipnc">IPNC</string>
+    <string name="settings_group_non_ipnc">Non-IPNC</string>
+    <string name="settings_group_customer">Customer</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_behaviour">Behaviour</string>
+    <string name="settings_sounds">Sounds</string>
+    <string name="settings_analytics">Share usage data</string>
+    <string name="settings_analytics_explanation">Sends anonymous usage events that help to improve the app.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_repository">Source code</string>
+    <string name="settings_report_problem">Report a problem</string>
+    <string name="settings_licences">Licences</string>
+    <string name="settings_components">Component catalogue</string>
+    <string name="settings_discard_title">Discard unsent picks?</string>
+    <string name="settings_discard_message">Some picks are not sent yet. Changing the depot or date deletes them.</string>
+    <string name="settings_discard_confirm">Discard and change</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_ok">OK</string>
+    <string name="settings_language_english" translatable="false">English</string>
+    <string name="settings_language_arabic" translatable="false">العربية</string>
+</resources>

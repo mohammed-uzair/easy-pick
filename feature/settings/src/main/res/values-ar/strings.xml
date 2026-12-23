@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_loading">جارٍ تحميل الإعدادات</string>
+    <string name="settings_back">رجوع</string>
+    <string name="settings_work_setup">إعداد العمل</string>
+    <string name="settings_sales_date">تاريخ البيع</string>
+    <string name="settings_depot_code">رمز المستودع</string>
+    <string name="settings_depot_help">المستودع 101 فقط يحتوي على بيانات.</string>
+    <string name="settings_depot_error">أدخل من 1 إلى 6 أرقام.</string>
+    <string name="settings_route_group">مجموعة المسارات</string>
+    <string name="settings_group_none">بلا تفضيل</string>
+    <string name="settings_group_bakery">مخبوزات</string>
+    <string name="settings_group_poultry">دواجن</string>
+    <string name="settings_group_dairy">ألبان</string>
+    <string name="settings_group_ipnc">IPNC</string>
+    <string name="settings_group_non_ipnc">غير IPNC</string>
+    <string name="settings_group_customer">عميل</string>
+    <string name="settings_appearance">المظهر</string>
+    <string name="settings_theme">السمة</string>
+    <string name="settings_system">النظام</string>
+    <string name="settings_theme_light">فاتح</string>
+    <string name="settings_theme_dark">داكن</string>
+    <string name="settings_language">اللغة</string>
+    <string name="settings_behaviour">السلوك</string>
+    <string name="settings_sounds">الأصوات</string>
+    <string name="settings_analytics">مشاركة بيانات الاستخدام</string>
+    <string name="settings_analytics_explanation">يرسل أحداث استخدام مجهولة الهوية تساعد على تحسين التطبيق.</string>
+    <string name="settings_about">حول التطبيق</string>
+    <string name="settings_version">الإصدار</string>
+    <string name="settings_repository">الشيفرة المصدرية</string>
+    <string name="settings_report_problem">الإبلاغ عن مشكلة</string>
+    <string name="settings_licences">التراخيص</string>
+    <string name="settings_components">دليل المكونات</string>
+    <string name="settings_discard_title">تجاهل الالتقاطات غير المرسلة؟</string>
+    <string name="settings_discard_message">لم تُرسل بعض الالتقاطات بعد. تغيير المستودع أو التاريخ يحذفها.</string>
+    <string name="settings_discard_confirm">تجاهل وتغيير</string>
+    <string name="settings_cancel">إلغاء</string>
+    <string name="settings_ok">موافق</string>
+</resources>
