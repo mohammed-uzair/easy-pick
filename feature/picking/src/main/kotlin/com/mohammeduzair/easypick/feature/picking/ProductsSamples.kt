@@ -60,6 +60,7 @@ internal object ProductsSamples {
             submission = SubmissionState.FAILED,
             submissionError = AppError.Api(ApiErrorCode.LOCK_REQUIRED),
         )
+
     /** [notSent] with the names the Arabic app shows. */
     val arabicNotSent: ProductsState
         get() {

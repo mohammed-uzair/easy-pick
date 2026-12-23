@@ -95,7 +95,10 @@ internal fun QuantityStepper(
             modifier = Modifier.weight(1f).focusRequester(field.focus).onEnter(onSubmit),
             enabled = enabled,
             label = { Text(field.label) },
-            textStyle = MaterialTheme.typography.headlineSmall.tabular().copy(textAlign = TextAlign.Center),
+            textStyle =
+                MaterialTheme.typography.headlineSmall
+                    .tabular()
+                    .copy(textAlign = TextAlign.Center),
             inputTransformation = digitsOnly,
             keyboardOptions =
                 KeyboardOptions(
