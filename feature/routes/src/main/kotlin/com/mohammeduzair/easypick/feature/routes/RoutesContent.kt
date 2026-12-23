@@ -17,7 +17,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -144,8 +143,6 @@ private fun RouteRow(
 ) {
     // dropUnlessResumed ignores a tap that arrives while the next screen is already sliding in.
     val onClick = dropUnlessResumed { onIntent(RoutesIntent.RouteClicked(route.number)) }
-    val arabic = LocalConfiguration.current.locales[0].language == "ar"
-    val name = route.nameArabic?.takeIf { arabic && it.isNotBlank() } ?: route.name
     val claiming = stringResource(R.string.routes_claiming)
     ListItem(
         onClick = onClick,
@@ -158,7 +155,7 @@ private fun RouteRow(
                 null
             },
     ) {
-        Text(stringResource(R.string.routes_row, route.number.toString(), name))
+        Text(stringResource(R.string.routes_row, route.number.toString(), route.name))
     }
 }
 

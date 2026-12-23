@@ -48,6 +48,17 @@ class RoutesStateTest {
     }
 
     @Test
+    fun `a route carries the name of the shown language`() {
+        val named = listOf(testRoute(number = 140, name = "Harbour").copy(nameArabic = "الميناء"))
+
+        val arabic = routesState(named, emptyList(), RoutesInput(arabic = true))
+        val english = routesState(named, emptyList(), RoutesInput())
+
+        assertThat(arabic.routes.single().name).isEqualTo("الميناء")
+        assertThat(english.routes.single().name).isEqualTo("Harbour")
+    }
+
+    @Test
     fun `a route with a waiting submission says so`() {
         val state = routesState(routes, listOf(testPendingSubmission(routeNumber = 141)), RoutesInput())
 

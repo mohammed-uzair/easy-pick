@@ -1,5 +1,6 @@
 package com.mohammeduzair.easypick.feature.routes
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import app.cash.turbine.turbineScope
@@ -7,6 +8,7 @@ import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.domain.ApiErrorCode
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.domain.Outcome
+import com.mohammeduzair.easypick.core.domain.RouteRepository
 import com.mohammeduzair.easypick.core.model.AppSettings
 import com.mohammeduzair.easypick.core.model.Category
 import com.mohammeduzair.easypick.core.model.ListFilter
@@ -21,7 +23,9 @@ import com.mohammeduzair.easypick.core.testing.testProduct
 import com.mohammeduzair.easypick.core.testing.testRoute
 import com.mohammeduzair.easypick.core.ui.toUiText
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -45,7 +49,10 @@ class RoutesViewModelTest {
     private val picking = FakePickingRepository()
     private val settings = FakeSettingsRepository()
 
-    private fun viewModel() = RoutesViewModel(routes, picking, settings)
+    private val savedState = SavedStateHandle()
+
+    private fun viewModel(repository: RouteRepository = routes) =
+        RoutesViewModel(repository, picking, settings, savedState)
 
     private fun TestScope.after(time: Duration) {
         advanceTimeBy(time)
@@ -78,7 +85,7 @@ class RoutesViewModelTest {
             val answer = CompletableDeferred<Outcome<Unit>>()
             val empty = FakeRouteRepository().apply { onRefreshRoutes = { answer.await() } }
 
-            RoutesViewModel(empty, picking, settings).state.test {
+            viewModel(empty).state.test {
                 assertThat(awaitItem().isLoading).isTrue()
                 runCurrent()
                 expectNoEvents()
@@ -102,6 +109,58 @@ class RoutesViewModelTest {
 
             assertThat(latest(state).error).isNull()
             assertThat(routes.refreshRoutesCount).isEqualTo(2)
+        }
+    }
+
+    @Test
+    fun `no empty list shows while the refreshed rows are still on their way`() =
+        runTest {
+            val stored = FakeRouteRepository()
+            stored.onRefreshRoutes = {
+                stored.emit(listOf(free))
+                Outcome.Success(Unit)
+            }
+            // A database query answers a moment after the write that changed it has returned.
+            val slow =
+                object : RouteRepository by stored {
+                    override val routes = stored.routes.onEach { delay(100.milliseconds) }
+                }
+
+            viewModel(slow).state.test {
+                var shown = awaitItem()
+                while (shown.totalCount == 0) {
+                    assertThat(shown.isLoading).isTrue()
+                    shown = awaitItem()
+                }
+                assertThat(shown.isLoading).isFalse()
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `the error goes once the server answers the polling again`() {
+        routes.onRefreshRoutes = { Outcome.Failure(AppError.Offline) }
+        routes.onRefreshStatuses = { Outcome.Failure(AppError.Offline) }
+        withScreen { _, state, _ ->
+            after(15.seconds)
+            assertThat(latest(state).error).isEqualTo(AppError.Offline)
+
+            routes.onRefreshRoutes = { Outcome.Success(Unit) }
+            routes.onRefreshStatuses = { Outcome.Success(Unit) }
+            after(30.seconds)
+
+            assertThat(latest(state).error).isNull()
+            assertThat(routes.refreshRoutesCount).isEqualTo(2)
+        }
+    }
+
+    @Test
+    fun `the search text survives process death`() {
+        withScreen { viewModel, _, _ -> viewModel.onIntent(RoutesIntent.SearchChanged("25")) }
+        withScreen { _, state, _ ->
+            val restored = latest(state)
+            assertThat(restored.query).isEqualTo("25")
+            assertThat(restored.routes.map { it.number }).containsExactly(250)
         }
     }
 

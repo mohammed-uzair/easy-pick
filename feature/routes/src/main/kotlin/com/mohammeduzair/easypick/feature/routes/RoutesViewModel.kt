@@ -1,5 +1,6 @@
 package com.mohammeduzair.easypick.feature.routes
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.mohammeduzair.easypick.core.domain.ApiErrorCode
 import com.mohammeduzair.easypick.core.domain.AppError
@@ -10,6 +11,7 @@ import com.mohammeduzair.easypick.core.domain.RouteAccess
 import com.mohammeduzair.easypick.core.domain.RouteRepository
 import com.mohammeduzair.easypick.core.domain.SettingsRepository
 import com.mohammeduzair.easypick.core.domain.access
+import com.mohammeduzair.easypick.core.domain.displayedName
 import com.mohammeduzair.easypick.core.domain.matching
 import com.mohammeduzair.easypick.core.model.ListFilter
 import com.mohammeduzair.easypick.core.model.Route
@@ -18,12 +20,16 @@ import com.mohammeduzair.easypick.core.mvi.MviViewModel
 import com.mohammeduzair.easypick.core.ui.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -32,6 +38,7 @@ import kotlin.time.Duration.Companion.seconds
 
 private val POLL_INTERVAL = 15.seconds
 private val LONGEST_POLL_INTERVAL = 2.minutes
+private const val KEY_QUERY = "query"
 
 /** Everything the user or a running call changed. The routes themselves stay in the repository. */
 internal data class RoutesInput(
@@ -44,6 +51,8 @@ internal data class RoutesInput(
     val isRefreshing: Boolean = false,
     val error: AppError? = null,
     val claimingRoute: Int? = null,
+    /** How many refreshes have stored their rows. */
+    val loads: Int = 0,
 )
 
 internal fun routesState(
@@ -59,7 +68,8 @@ internal fun routesState(
             routes
                 .matching(input.query, filter, input.arabic)
                 .map {
-                    RouteItem(it.number, it.name, it.nameArabic, it.status, it.lock, submissions[it.number])
+                    val name = displayedName(it.name, it.nameArabic, input.arabic)
+                    RouteItem(it.number, name, it.status, it.lock, submissions[it.number])
                 }.toImmutableList(),
         // The counts are about the whole day, whatever the list shows.
         servedCount = routes.count { it.status == RouteStatus.SERVED },
@@ -75,6 +85,7 @@ internal fun routesState(
     )
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 internal class RoutesViewModel
     @Inject
@@ -82,8 +93,20 @@ internal class RoutesViewModel
         private val routeRepository: RouteRepository,
         private val pickingRepository: PickingRepository,
         private val settingsRepository: SettingsRepository,
+        private val savedState: SavedStateHandle,
     ) : MviViewModel<RoutesState, RoutesIntent, RoutesEffect>() {
-        private val input = MutableStateFlow(RoutesInput())
+        /** The search text survives process death, like the text in the field. */
+        private val input = MutableStateFlow(RoutesInput(query = savedState[KEY_QUERY] ?: ""))
+
+        /**
+         * The routes, queried again after each refresh. A refresh returns before the running query has
+         * the new rows, so the rows say how many refreshes they include.
+         */
+        private val routes =
+            input
+                .map { it.loads }
+                .distinctUntilChanged()
+                .flatMapLatest { loads -> routeRepository.routes.map { loads to it } }
 
         /** Part of [state], so there is one loop and it runs only while the screen is looked at. */
         private val polling =
@@ -94,8 +117,14 @@ internal class RoutesViewModel
                     delay(wait)
                     wait =
                         when (routeRepository.refreshStatuses()) {
-                            is Outcome.Success -> POLL_INTERVAL
-                            is Outcome.Failure -> minOf(wait * 2, LONGEST_POLL_INTERVAL)
+                            is Outcome.Success -> {
+                                recover()
+                                POLL_INTERVAL
+                            }
+
+                            is Outcome.Failure -> {
+                                minOf(wait * 2, LONGEST_POLL_INTERVAL)
+                            }
                         }
                     emit(Unit)
                 }
@@ -103,12 +132,15 @@ internal class RoutesViewModel
 
         override val state: StateFlow<RoutesState> =
             combine(
-                routeRepository.routes,
+                routes,
                 pickingRepository.pendingSubmissions,
                 input,
                 polling,
-            ) { routes, pending, input, _ -> routesState(routes, pending, input) }
-                .asState(RoutesState())
+            ) { (loads, routes), pending, input, _ ->
+                // Until the rows of the last refresh are here, it still counts as running.
+                val refreshing = input.isRefreshing || loads < input.loads
+                routesState(routes, pending, input.copy(isRefreshing = refreshing))
+            }.asState(RoutesState())
 
         init {
             refresh()
@@ -124,7 +156,7 @@ internal class RoutesViewModel
                 is RoutesIntent.RouteClicked -> open(intent.number)
                 is RoutesIntent.ClaimConfirmed -> claim(intent.number)
                 RoutesIntent.DialogDismissed -> input.update { it.copy(dialog = null, isFilterOpen = false) }
-                is RoutesIntent.SearchChanged -> input.update { it.copy(query = intent.text) }
+                is RoutesIntent.SearchChanged -> search(intent.text)
                 RoutesIntent.FilterClicked -> input.update { it.copy(isFilterOpen = true) }
                 is RoutesIntent.FilterChanged -> changeFilter(intent.filter)
                 RoutesIntent.RefreshRequested, RoutesIntent.RetryClicked -> refresh()
@@ -137,9 +169,24 @@ internal class RoutesViewModel
             // Set before launching, so that no frame shows "there are no routes" first.
             input.update { it.copy(isRefreshing = true, error = null) }
             viewModelScope.launch {
-                val outcome = routeRepository.refreshRoutes()
-                input.update { it.copy(isRefreshing = false, error = (outcome as? Outcome.Failure)?.error) }
+                when (val outcome = routeRepository.refreshRoutes()) {
+                    is Outcome.Success -> input.update { it.copy(isRefreshing = false, loads = it.loads + 1) }
+                    is Outcome.Failure -> input.update { it.copy(isRefreshing = false, error = outcome.error) }
+                }
             }
+        }
+
+        /** The server answers again: loads what the failed refresh missed, without a spinner. */
+        private suspend fun recover() {
+            if (input.value.error == null || input.value.isRefreshing) return
+            if (routeRepository.refreshRoutes() is Outcome.Success) {
+                input.update { it.copy(error = null, loads = it.loads + 1) }
+            }
+        }
+
+        private fun search(query: String) {
+            savedState[KEY_QUERY] = query
+            input.update { it.copy(query = query) }
         }
 
         private fun changeFilter(filter: ListFilter) {

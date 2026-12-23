@@ -36,5 +36,5 @@ class RoutesScreenshotTest : ScreenshotTest() {
 
     @Test
     @Config(qualifiers = "+ar")
-    fun arabic() = routes("content_arabic", RoutesSamples.offline, layoutDirection = LayoutDirection.Rtl)
+    fun arabic() = routes("content_arabic", RoutesSamples.arabic, layoutDirection = LayoutDirection.Rtl)
 }

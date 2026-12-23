@@ -13,8 +13,8 @@ import kotlinx.collections.immutable.persistentListOf
 @Immutable
 internal data class RouteItem(
     val number: Int,
+    /** In the language the app is shown in. */
     val name: String,
-    val nameArabic: String?,
     val status: RouteStatus,
     val lock: RouteLock,
     /** Null unless picks of the route are still on their way to the server. */

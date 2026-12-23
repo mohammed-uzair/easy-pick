@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.domain.AppError
@@ -43,7 +44,7 @@ class RoutesScreenTest {
     fun `tapping a route and confirming opens that route`() {
         val routes =
             FakeRouteRepository(listOf(testRoute(number = 129, name = "Harbour"), testRoute(number = 140)))
-        val viewModel = RoutesViewModel(routes, FakePickingRepository(), FakeSettingsRepository())
+        val viewModel = RoutesViewModel(routes, FakePickingRepository(), FakeSettingsRepository(), SavedStateHandle())
         val opened = mutableListOf<Int>()
         composeRule.setContent {
             EasyPickTheme { RoutesRoute(onOpenProducts = opened::add, viewModel = viewModel) }
@@ -63,7 +64,7 @@ class RoutesScreenTest {
             com.mohammeduzair.easypick.core.domain.Outcome
                 .Failure(AppError.ServerFailure)
         }
-        val viewModel = RoutesViewModel(routes, FakePickingRepository(), FakeSettingsRepository())
+        val viewModel = RoutesViewModel(routes, FakePickingRepository(), FakeSettingsRepository(), SavedStateHandle())
         composeRule.setContent {
             EasyPickTheme { RoutesRoute(onOpenProducts = {}, viewModel = viewModel) }
         }

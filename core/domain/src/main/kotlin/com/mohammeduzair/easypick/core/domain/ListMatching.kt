@@ -62,7 +62,8 @@ private fun <T> List<T>.matching(
         .map { it.first }
 }
 
-private fun displayedName(
+/** The name a list shows, and so the one it searches and sorts by. */
+fun displayedName(
     name: String,
     nameArabic: String?,
     arabic: Boolean,
