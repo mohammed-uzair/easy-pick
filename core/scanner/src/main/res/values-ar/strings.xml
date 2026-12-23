@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scanner_title">مسح رمز</string>
+    <string name="scanner_close">إغلاق</string>
+    <string name="scanner_torch">المصباح</string>
+    <string name="scanner_hint">ضع الرمز داخل الإطار</string>
+    <string name="scanner_explain_title">الوصول إلى الكاميرا</string>
+    <string name="scanner_explain_message">تقرأ الكاميرا الرموز الشريطية ورموز QR. لا تُحفظ أي صورة ولا تُرسل.</string>
+    <string name="scanner_explain_action">متابعة</string>
+    <string name="scanner_ask_title">الكاميرا مطلوبة</string>
+    <string name="scanner_ask_message">لا يمكن للتطبيق المسح بدون الكاميرا. لا يزال بإمكانك البحث بالكتابة.</string>
+    <string name="scanner_ask_action">السماح بالكاميرا</string>
+    <string name="scanner_denied_title">الوصول إلى الكاميرا متوقف</string>
+    <string name="scanner_denied_message">فعّل إذن الكاميرا لتطبيق Easy Pick من إعدادات النظام.</string>
+    <string name="scanner_denied_action">فتح الإعدادات</string>
+    <string name="scanner_no_camera_title">لا توجد كاميرا متاحة</string>
+    <string name="scanner_no_camera_message">لا يحتوي هذا الجهاز على كاميرا يمكنها المسح. ابحث بالكتابة بدلاً من ذلك.</string>
+</resources>

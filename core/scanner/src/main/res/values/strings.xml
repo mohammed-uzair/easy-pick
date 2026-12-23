@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scanner_title">Scan a code</string>
+    <string name="scanner_close">Close</string>
+    <string name="scanner_torch">Torch</string>
+    <string name="scanner_hint">Fit the code inside the frame</string>
+    <string name="scanner_explain_title">Camera access</string>
+    <string name="scanner_explain_message">The camera reads barcodes and QR codes. No picture is stored or sent.</string>
+    <string name="scanner_explain_action">Continue</string>
+    <string name="scanner_ask_title">The camera is needed</string>
+    <string name="scanner_ask_message">Without the camera the app can\'t scan. You can still search by typing.</string>
+    <string name="scanner_ask_action">Allow camera</string>
+    <string name="scanner_denied_title">Camera access is off</string>
+    <string name="scanner_denied_message">Turn on the camera permission for Easy Pick in the system settings.</string>
+    <string name="scanner_denied_action">Open settings</string>
+    <string name="scanner_no_camera_title">No camera available</string>
+    <string name="scanner_no_camera_message">This device has no camera that can scan. Search by typing instead.</string>
+</resources>
