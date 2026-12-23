@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -77,10 +78,18 @@ internal fun SwitchRow(
     modifier: Modifier = Modifier,
     @StringRes explanation: Int? = null,
 ) {
+    // The switch already shows the state, so a row that is on looks like any other.
+    val plain = ListItemDefaults.colors()
     ListItem(
         checked = checked,
         onCheckedChange = onCheckedChange,
         modifier = modifier,
+        colors =
+            ListItemDefaults.colors(
+                selectedContainerColor = plain.containerColor,
+                selectedContentColor = plain.contentColor,
+                selectedSupportingContentColor = plain.supportingContentColor,
+            ),
         supportingContent = explanation?.let { { Text(stringResource(it)) } },
         // The row is the control, so the switch only shows its state.
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
