@@ -1,0 +1,78 @@
+package com.mohammeduzair.easypick.core.analytics.di
+
+import android.content.Context
+import com.google.firebase.FirebaseApp
+import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.crashlytics.FirebaseCrashlytics
+import com.mixpanel.android.mpmetrics.MixpanelAPI
+import com.mixpanel.android.mpmetrics.MixpanelOptions
+import com.mohammeduzair.easypick.core.analytics.AnalyticsConsent
+import com.mohammeduzair.easypick.core.analytics.AnalyticsTracker
+import com.mohammeduzair.easypick.core.analytics.BuildConfig
+import com.mohammeduzair.easypick.core.analytics.CrashReporter
+import com.mohammeduzair.easypick.core.analytics.DefaultAnalyticsTracker
+import com.mohammeduzair.easypick.core.analytics.DefaultCrashReporter
+import com.mohammeduzair.easypick.core.analytics.FirebaseBackend
+import com.mohammeduzair.easypick.core.analytics.MixpanelBackend
+import com.mohammeduzair.easypick.core.analytics.activeBackends
+import com.mohammeduzair.easypick.core.common.ApplicationScope
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import javax.inject.Singleton
+
+private const val MIXPANEL_EU_URL = "https://api-eu.mixpanel.com"
+
+@Module
+@InstallIn(SingletonComponent::class)
+internal object AnalyticsModule {
+    @Provides
+    @Singleton
+    fun defaultTracker(
+        @ApplicationContext context: Context,
+        consent: AnalyticsConsent,
+        @ApplicationScope scope: CoroutineScope,
+    ): DefaultAnalyticsTracker {
+        val backends =
+            activeBackends(
+                firebaseConfigured = context.isFirebaseConfigured(),
+                mixpanelToken = BuildConfig.MIXPANEL_TOKEN,
+                firebase = {
+                    FirebaseBackend(FirebaseAnalytics.getInstance(context), FirebaseCrashlytics.getInstance())
+                },
+                mixpanel = { token -> MixpanelBackend { createMixpanel(context, token) } },
+            )
+        return DefaultAnalyticsTracker(backends, consent, scope)
+    }
+
+    @Provides
+    fun analyticsTracker(tracker: DefaultAnalyticsTracker): AnalyticsTracker = tracker
+
+    // Takes the tracker because that is what switches crash collection on and off.
+    @Provides
+    @Singleton
+    fun crashReporter(
+        @ApplicationContext context: Context,
+        tracker: DefaultAnalyticsTracker,
+    ): CrashReporter =
+        DefaultCrashReporter(
+            remote =
+                if (context.isFirebaseConfigured()) {
+                    FirebaseCrashlytics.getInstance()::recordException
+                } else {
+                    null
+                },
+            consentGiven = tracker::consentGiven,
+        )
+
+    private fun Context.isFirebaseConfigured() = FirebaseApp.getApps(this).isNotEmpty()
+
+    // The third argument switches automatic events off.
+    private fun createMixpanel(
+        context: Context,
+        token: String,
+    ) = MixpanelAPI.getInstance(context, token, false, MixpanelOptions.Builder().serverURL(MIXPANEL_EU_URL).build())
+}

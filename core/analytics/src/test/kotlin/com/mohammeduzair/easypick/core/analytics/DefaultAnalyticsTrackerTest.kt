@@ -1,0 +1,103 @@
+package com.mohammeduzair.easypick.core.analytics
+
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import timber.log.Timber
+
+class DefaultAnalyticsTrackerTest {
+    private val choice = MutableSharedFlow<Boolean>(replay = 1)
+    private val consent =
+        object : AnalyticsConsent {
+            override val granted: Flow<Boolean> = choice
+        }
+    private val log = RecordingTree()
+    private val first = FakeBackend()
+    private val second = FakeBackend()
+
+    @Before
+    fun plantLog() = Timber.plant(log)
+
+    @After
+    fun uprootLog() = Timber.uproot(log)
+
+    private fun TestScope.tracker(vararg others: TrackerBackend) =
+        DefaultAnalyticsTracker(
+            listOf(LogBackend(), *others),
+            consent,
+            CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
+        )
+
+    @Test
+    fun `nothing leaves the device while the choice is unknown`() =
+        runTest {
+            val tracker = tracker(first)
+
+            tracker.track(AnalyticsEvent.AppOpened)
+
+            assertThat(first.sent).isEmpty()
+            assertThat(log.messages).containsExactly("Event app_opened {}")
+        }
+
+    @Test
+    fun `nothing leaves the device without consent`() =
+        runTest {
+            val tracker = tracker(first)
+            choice.emit(false)
+
+            tracker.track(AnalyticsEvent.AppOpened)
+
+            assertThat(first.enabled).isFalse()
+            assertThat(first.sent).isEmpty()
+            assertThat(log.messages).hasSize(1)
+        }
+
+    @Test
+    fun `with consent every backend gets the event`() =
+        runTest {
+            val tracker = tracker(first, second)
+            choice.emit(true)
+
+            tracker.track(AnalyticsEvent.AppOpened)
+
+            assertThat(first.enabled).isTrue()
+            assertThat(second.enabled).isTrue()
+            assertThat(first.sent).containsExactly("app_opened")
+            assertThat(second.sent).containsExactly("app_opened")
+            assertThat(log.messages).hasSize(1)
+        }
+
+    @Test
+    fun `withdrawn consent stops every remote backend`() =
+        runTest {
+            val tracker = tracker(first, second)
+            choice.emit(true)
+            choice.emit(false)
+
+            tracker.track(AnalyticsEvent.AppOpened)
+
+            assertThat(first.enabled).isFalse()
+            assertThat(second.enabled).isFalse()
+            assertThat(first.sent).isEmpty()
+            assertThat(second.sent).isEmpty()
+            assertThat(log.messages).hasSize(1)
+        }
+
+    @Test
+    fun `the log works alone`() =
+        runTest {
+            val tracker = tracker()
+            choice.emit(true)
+
+            tracker.track(AnalyticsEvent.RouteOpened(3))
+
+            assertThat(log.messages).containsExactly("Event route_opened {route_number=3}")
+        }
+}

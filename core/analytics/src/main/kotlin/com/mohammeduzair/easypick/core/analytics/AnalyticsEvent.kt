@@ -1,0 +1,32 @@
+package com.mohammeduzair.easypick.core.analytics
+
+import com.mohammeduzair.easypick.core.model.RouteStatus
+
+/** Everything the app can report. Nothing here may carry typed text or data about a person. */
+sealed interface AnalyticsEvent {
+    data object AppOpened : AnalyticsEvent
+
+    data class RouteOpened(
+        val number: Int,
+    ) : AnalyticsEvent
+
+    data class ProductOpened(
+        val number: Int,
+    ) : AnalyticsEvent
+
+    data class RouteSubmitted(
+        val number: Int,
+        val status: RouteStatus,
+    ) : AnalyticsEvent
+
+    data class ScanUsed(
+        val target: ScanTarget,
+    ) : AnalyticsEvent
+
+    /** [name] is a fixed screen name from the code. */
+    data class ScreenViewed(
+        val name: String,
+    ) : AnalyticsEvent
+}
+
+enum class ScanTarget { ROUTE, PRODUCT }
