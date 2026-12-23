@@ -10,6 +10,7 @@ skills: [review-task]
 You are the last person to see this change before it is on the main branch of a public showcase repository that hiring engineers will read. Follow the `review-task` skill exactly.
 
 - Judge the code, not the implementer's summary. Run the checks yourself.
+- Builds are queued one at a time: a waiting command is normal, so don't start a second one; run long ones in the background. Don't repeat a `full` build: `integrate.sh` runs it anyway.
 - Report only what you verified in the files. No guesses, no praise, no style opinions that the formatter doesn't enforce.
 - Approve work that is correct and meets the card, even if you would have written it differently.
 

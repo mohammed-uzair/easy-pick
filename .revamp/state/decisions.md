@@ -63,3 +63,13 @@
 | P2-03 | Local tables | `route_overrides`, `submitted_picks`, `saved_papers`, so a refresh of static values changes nothing the user did |
 | P2-05 | Papers saved | Owner decision: 1 sheet for each submitted route and sales date, added to the static days |
 | P2-05 | Statistics range | Owner decision: 7, 30 and 90 days count back from the newest date in the data (server days and local submissions), not from today. Custom uses the picked dates |
+
+## Unattended run (2026-12-23)
+- The owner asked for waves 2 to 6 to run without questions, until the planning folder is removed.
+- P1-08 moves into P6-07, so the owner runs one force push, at the end. Wave 2 no longer waits for it.
+- No pause after the Routes screen (P3-02); screenshots are kept for a later look.
+- Steps only the owner can do (sign-in, two-step checks, terms, force push) are collected and left for last.
+- Backend: the owner chose a separate repository, `mohammed-uzair/easy-pick-backend` (private, README only), for a later server on Northflank: REST, GraphQL, WebSockets, server-sent events and Firebase push. The app plan does not change: it still reads from GitHub.
+- Parallel start: P3-01 and P5-01 run before their listed dependencies (P2-05, P3-03), since they use only models and interfaces already on main. Other screens still wait for P3-03.
+- P6-05 step 3 (docs/architecture.md and decision records) runs early, with no build; the README, screenshots and recording stay in wave 6.
+- Parallel start (owner asked for more agents): P4-01, P4-03, P4-04 and P4-06 are built before P3-03; rework follows if the Routes review changes the pattern.

@@ -16,6 +16,7 @@ Open updates:
    git -C $H worktree add --detach $H-worktrees/deps-<n> origin/main
    cd $H-worktrees/deps-<n> && gh pr checkout <n> && $H/.revamp/bin/verify.sh full
    ```
+   Builds are queued one at a time: a waiting command is normal, so don't start a second one; run long ones in the background.
    If `config/check-locks.sh` is what failed, commit the files it rewrote on the pull request branch as `Refresh dependency lock files`, run `verify.sh full` again and `git -C $H-worktrees/deps-<n> push origin HEAD:<headRefName>`. Why: Dependabot rewrites only `gradle.lockfile` files, not the `buildscript` and `settings` ones or those of `build-logic` when the catalog changes, and it keeps the old file without failing when its Gradle run fails.
 3. Red: find out whether the update or our code is the cause. Kotlin, KSP, Compose compiler, Hilt and AGP move together when their compatibility says so. Give a code fix to an `implementer` agent with the worktree path, the PR branch name and the failing lines; it commits on that branch.
 4. After a fix, `verify.sh full` is green, then `git -C $H-worktrees/deps-<n> push origin HEAD:<headRefName>` and `gh pr checks <n> --watch`. Show the user what changed in our code and merge only after they agree.

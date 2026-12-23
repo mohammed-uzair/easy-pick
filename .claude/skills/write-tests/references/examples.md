@@ -2,204 +2,160 @@
 
 ## Contents
 - State function
-- ViewModel
+- ViewModel with state and effects
 - Double tap and held calls
+- Virtual time
+- Late database rows
 - UI test
 - Effects in the Route
 - Screenshot test
+- Dialog screenshots
 
 ## State function
-`feature/depots/src/test/kotlin/com/mohammeduzair/easypick/feature/depots/DepotsStateTest.kt`
+`feature/routes/src/test/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesStateTest.kt`
 ```kotlin
-class DepotsStateTest {
-    private val north = Depot("101", "North Gate")
-    private val harbour = Depot("210", "Harbour")
+fun `served and serving counts count the full list, not the shown one`() {
+    val state = routesState(routes, emptyList(), RoutesInput(query = "250", filter = dairyOnly))
 
-    @Test
-    fun `a refresh without content is loading, not refreshing`() {
-        val state = depotsState(emptyList(), DepotsInput(isRefreshing = true))
-
-        assertThat(state.isLoading).isTrue()
-        assertThat(state.isRefreshing).isFalse()
-    }
-
-    @Test
-    fun `a refresh behind content keeps the content`() {
-        val state = depotsState(listOf(north), DepotsInput(isRefreshing = true))
-
-        assertThat(state.isLoading).isFalse()
-        assertThat(state.isRefreshing).isTrue()
-        assertThat(state.depots).containsExactly(north)
-    }
+    assertThat(state.servedCount).isEqualTo(1)
+    assertThat(state.servingCount).isEqualTo(1)
+    assertThat(state.totalCount).isEqualTo(3)
+}
 ```
 
-## ViewModel
-`feature/depots/src/test/kotlin/com/mohammeduzair/easypick/feature/depots/DepotsViewModelTest.kt`
+## ViewModel with state and effects
+`withScreen` collects both, as a screen would.
+
+`feature/routes/src/test/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesViewModelTest.kt`
 ```kotlin
-class DepotsViewModelTest {
-    @get:Rule
-    val mainDispatcher = MainDispatcherRule()
-
-    private val north = Depot("101", "North Gate")
-    private val harbour = Depot("210", "Harbour")
-    private val repository = FakeDepotRepository(listOf(north, harbour))
-
-    @Test
-    fun `loading lasts until the first refresh answers`() =
-        runTest {
-            val answer = CompletableDeferred<Outcome<Unit>>()
-            val empty = FakeDepotRepository().apply { onRefresh = { answer.await() } }
-
-            DepotsViewModel(empty).state.test {
-                assertThat(awaitItem().isLoading).isTrue()
-                runCurrent()
-                expectNoEvents()
-
-                answer.complete(Outcome.Success(Unit))
-
-                assertThat(awaitItem().isLoading).isFalse()
-            }
-        }
+private fun withScreen(
+    block: suspend TestScope.(RoutesViewModel, ReceiveTurbine<RoutesState>, ReceiveTurbine<RoutesEffect>) -> Unit,
+) = runTest {
+    val viewModel = viewModel()
+    turbineScope {
+        val state = viewModel.state.testIn(backgroundScope)
+        val effects = viewModel.effects.testIn(backgroundScope)
+        runCurrent()
+        block(viewModel, state, effects)
+        state.cancelAndIgnoreRemainingEvents()
+        effects.cancelAndIgnoreRemainingEvents()
+    }
+}
 ```
 
 ## Double tap and held calls
-`feature/depots/src/test/kotlin/com/mohammeduzair/easypick/feature/depots/DepotsViewModelTest.kt`
+`feature/routes/src/test/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesViewModelTest.kt`
 ```kotlin
-@Test
-fun `a clicked depot is selected before it opens`() =
-    runTest {
-        val answer = CompletableDeferred<Outcome<Unit>>()
-        repository.onSelect = { answer.await() }
-        val viewModel = DepotsViewModel(repository)
+fun `a double tap claims once and opens once`() =
+    withScreen { viewModel, _, effects ->
+        viewModel.onIntent(RoutesIntent.ClaimConfirmed(140))
+        viewModel.onIntent(RoutesIntent.ClaimConfirmed(140))
+        runCurrent()
 
-        viewModel.effects.test {
-            viewModel.onIntent(DepotsIntent.DepotClicked("210"))
-            runCurrent()
-            expectNoEvents()
-
-            answer.complete(Outcome.Success(Unit))
-
-            assertThat(awaitItem()).isEqualTo(DepotsEffect.OpenDetail("210"))
-            assertThat(repository.selectedCodes).containsExactly("210")
-        }
+        assertThat(effects.awaitItem()).isEqualTo(RoutesEffect.OpenProducts(140))
+        effects.expectNoEvents()
+        assertThat(routes.claimedNumbers).containsExactly(140)
     }
+```
 
-@Test
-fun `a double tap selects once and opens once`() =
-    runTest {
-        val viewModel = DepotsViewModel(repository)
+`feature/routes/src/test/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesViewModelTest.kt`
+```kotlin
+fun `no route can be tapped while one is being claimed`() {
+    routes.onClaim = { CompletableDeferred<Outcome<Unit>>().await() }
+    withScreen { viewModel, state, _ ->
+        viewModel.onIntent(RoutesIntent.ClaimConfirmed(140))
+        viewModel.onIntent(RoutesIntent.RouteClicked(250))
 
-        viewModel.effects.test {
-            viewModel.onIntent(DepotsIntent.DepotClicked("210"))
-            viewModel.onIntent(DepotsIntent.DepotClicked("210"))
-            runCurrent()
+        val shown = latest(state)
+```
 
-            assertThat(awaitItem()).isEqualTo(DepotsEffect.OpenDetail("210"))
-            expectNoEvents()
-            assertThat(repository.selectedCodes).containsExactly("210")
-        }
-    }
+## Virtual time
+`feature/routes/src/test/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesViewModelTest.kt`
+```kotlin
+after(15.seconds - 1.milliseconds)
+assertThat(routes.refreshStatusesCount).isEqualTo(0)
+after(1.milliseconds)
+assertThat(routes.refreshStatusesCount).isEqualTo(1)
+after(15.seconds)
+assertThat(routes.refreshStatusesCount).isEqualTo(2)
+```
 
-@Test
-fun `a failed selection shows a message and allows another try`() =
-    runTest {
-        repository.onSelect = { Outcome.Failure(AppError.ServerFailure) }
-        val viewModel = DepotsViewModel(repository)
+## Late database rows
+A fake answers at once; delay it to test what shows in between.
 
-        turbineScope {
-            val state = viewModel.state.testIn(backgroundScope)
-            val effects = viewModel.effects.testIn(backgroundScope)
-            viewModel.onIntent(DepotsIntent.DepotClicked("210"))
-            runCurrent()
-
-            assertThat(effects.awaitItem()).isEqualTo(DepotsEffect.ShowMessage(AppError.ServerFailure))
-            assertThat(state.expectMostRecentItem().selectingCode).isNull()
-
-            viewModel.onIntent(DepotsIntent.DepotClicked("101"))
-            runCurrent()
-            assertThat(effects.awaitItem()).isEqualTo(DepotsEffect.ShowMessage(AppError.ServerFailure))
-            assertThat(repository.selectedCodes).containsExactly("210", "101").inOrder()
-            state.cancelAndIgnoreRemainingEvents()
-        }
+`feature/routes/src/test/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesViewModelTest.kt`
+```kotlin
+// A database query answers a moment after the write that changed it has returned.
+val slow =
+    object : RouteRepository by stored {
+        override val routes = stored.routes.onEach { delay(100.milliseconds) }
     }
 ```
 
 ## UI test
-`feature/depots/src/test/kotlin/com/mohammeduzair/easypick/feature/depots/DepotsScreenTest.kt`
+`feature/routes/src/test/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesScreenTest.kt`
 ```kotlin
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class)
-class DepotsScreenTest {
+@Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp")
+class RoutesScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val intents = mutableListOf<DepotsIntent>()
+    private val intents = mutableListOf<RoutesIntent>()
 
-    private fun show(state: DepotsState) {
-        composeRule.setContent { EasyPickTheme { DepotsScreen(state, intents::add) } }
-    }
-
-    @Test
-    fun `tapping a depot reports its code`() {
-        show(DepotsSamples.content)
-
-        composeRule.onNodeWithText("Harbour").performClick()
-
-        assertThat(intents).contains(DepotsIntent.DepotClicked("210"))
+    private fun show(state: RoutesState) {
+        composeRule.setContent { EasyPickTheme { RoutesScreen(state, intents::add) } }
     }
 ```
 
 ## Effects in the Route
-Passing a ViewModel built on a fake tests the Route without Hilt.
+A ViewModel built on fakes tests the Route without Hilt.
 
-`feature/depots/src/test/kotlin/com/mohammeduzair/easypick/feature/depots/DepotsScreenTest.kt`
+`feature/routes/src/test/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesScreenTest.kt`
 ```kotlin
-    @Test
-    fun `a message on screen does not hold back the next effect`() {
-        val repository = FakeDepotRepository(listOf(Depot("101", "North Gate"), Depot("210", "Harbour")))
-        repository.onSelect = { code ->
-            if (code == "101") Outcome.Failure(AppError.Offline) else Outcome.Success(Unit)
-        }
-        val viewModel = DepotsViewModel(repository)
-        val opened = mutableListOf<String>()
-        composeRule.setContent {
-            EasyPickTheme { DepotsRoute(onOpenDetail = opened::add, viewModel = viewModel) }
-        }
-        // The snackbar stays while the clock stands still.
-        composeRule.mainClock.autoAdvance = false
-
-        composeRule.onNodeWithText("North Gate").performClick()
-        composeRule.mainClock.advanceTimeBy(500)
-        composeRule.onNodeWithText("You are offline. Check the connection.").assertExists()
-        composeRule.onNodeWithText("Harbour").performClick()
-        composeRule.mainClock.advanceTimeBy(500)
-
-        composeRule.onNodeWithText("You are offline. Check the connection.").assertExists()
-        assertThat(opened).containsExactly("210")
-    }
+val viewModel = RoutesViewModel(routes, FakePickingRepository(), FakeSettingsRepository(), SavedStateHandle())
+val opened = mutableListOf<Int>()
+composeRule.setContent {
+    EasyPickTheme { RoutesRoute(onOpenProducts = opened::add, viewModel = viewModel) }
 }
+
+tap("129 - Harbour")
+tap("Serve")
+composeRule.waitForIdle()
 ```
 
 ## Screenshot test
 Arabic needs both the qualifier (strings) and the layout direction.
 
-`feature/depots/src/test/kotlin/com/mohammeduzair/easypick/feature/depots/DepotsScreenshotTest.kt`
+`feature/routes/src/test/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesScreenshotTest.kt`
 ```kotlin
-class DepotsScreenshotTest : ScreenshotTest() {
-    private fun list(
-        name: String,
-        state: DepotsState,
-        fontScale: Float = 1f,
-        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
-    ) = capture(name, fontScale, layoutDirection) { DepotsScreen(state, onIntent = {}) }
+private fun routes(
+    name: String,
+    state: RoutesState,
+    fontScale: Float = 1f,
+    layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+) = capture(name, fontScale, layoutDirection) { RoutesScreen(state, onIntent = {}) }
 ```
 
-`feature/depots/src/test/kotlin/com/mohammeduzair/easypick/feature/depots/DepotsScreenshotTest.kt`
+`feature/routes/src/test/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesScreenshotTest.kt`
 ```kotlin
-@Test
-fun `large text`() = list("content_large_text", DepotsSamples.staleContent, fontScale = 1.5f)
+fun largeText() = routes("content_large_text", RoutesSamples.offline, fontScale = 1.5f)
 
 @Test
 @Config(qualifiers = "+ar")
-fun arabic() = list("content_arabic", DepotsSamples.staleContent, layoutDirection = LayoutDirection.Rtl)
+fun arabic() = routes("content_arabic", RoutesSamples.arabic, layoutDirection = LayoutDirection.Rtl)
+```
+
+## Dialog screenshots
+A dialog has its own window: capture `isDialog()`.
+
+`feature/routes/src/test/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesDialogScreenshotTest.kt`
+```kotlin
+    composeRule.setContent {
+        EasyPickTheme(darkTheme = theme == "dark") { RoutesScreen(state, onIntent = {}) }
+    }
+    val options =
+        RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = CHANGE_THRESHOLD))
+    composeRule.onNode(isDialog()).captureRoboImage("${name}_$theme.png", options)
+}
 ```

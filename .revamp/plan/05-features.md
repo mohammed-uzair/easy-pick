@@ -21,10 +21,14 @@ Depends: P3-03. Skills: build-feature, write-tests. Tests: own.
 **Done when** Bugs B4 and B10 to B14 and B16 each have a test.
 
 ### P4-02 Pick sheet
+**Found while building P2-05** (handle and test in P4-02)
+- The pick sheet never passes negative crates or pieces: `savePick` rejects them.
+
 Depends: P4-01. Skills: build-feature, write-tests. Tests: own.
 **Goal** The fastest possible entry of crates and pieces, by touch, keyboard or scanner gun. This is the showcase of the app.
 **Owns** `feature/picking/**/pick/**`
 **Read first** FS 5.9 (all), 6.4; DS 12.1 (test vectors), 13.2.
+**Names in the code** `Quantity.normalised(unitsPerCrate)` returns `NormalisedQuantity` (`Valid` or `InvalidUnitsPerCrate`); `PickingRepository.products(routeNumber)` and `savePick(routeNumber, productNumber, quantity)`; `FeedbackPlayer.positive()`; `VisibleProductOrder` (`visibleOrder[routeNumber]`, empty after process death); `BottomSheetSceneStrategy.bottomSheet()`; assisted injection as in `ProductsNavigation.kt`. `QuantityStepper` does not exist yet.
 **Steps**
 1. Bottom sheet destination for `PickKey`, installed by its own `PickNavigation.kt`. It shows number, name, status, units per crate, truck and fresh values, target.
 2. `QuantityStepper` for crates and pieces: minus, digits field (at most 4 digits), plus, 56 dp targets, long press repeats.
@@ -70,6 +74,7 @@ Depends: P4-04, P3-03. Skills: build-feature, write-tests. Tests: own.
 **Goal** A calm start: what is my day, and continue where I left off.
 **Owns** `feature/home/**`, `feature/onboarding/**`, `app/src/main/kotlin/**/{MainActivity,EasyPickApp}.kt`, `app/src/test/**`
 **Read first** FS 5.1, 5.2, 5.4 (verdicts), 3.2.
+**Names in the code** `HomeKey`, `OnboardingKey`; `AppSettings.onboardingCompleted` and `SettingsRepository.setOnboardingCompleted`; `RouteLock.HELD_BY_ME`; `PickingRepository.pendingSubmissions`; `placeholderEntry` in `:app` stands in for destinations without a feature.
 **Steps**
 1. Onboarding: 4 pages (find routes fast, scan, pick offline, save paper) with indicator, Next, Skip, Done. Drawn with vector illustrations. Shown once, then removed from the back stack.
 2. Home: depot and date, progress of served routes, "Continue route 140" card when this device holds a lock, a "Waiting to sync" card when submissions are pending, shortcuts to Routes, Statistics, Settings.

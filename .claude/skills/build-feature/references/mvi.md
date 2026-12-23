@@ -4,173 +4,177 @@
 - State
 - Intents and effects
 - State function
-- ViewModel
+- Input and saved state
+- Rows after a refresh
+- Busy flags and double taps
+- Work while the screen is visible
 - Collecting effects
 
 ## State
-One `@Immutable` data class. Lists are `ImmutableList`. Content, refresh and error are separate fields, so a failed refresh keeps the content. Keep what is needed to tell the states apart: here `totalCount` separates "nothing matches" from "nothing there".
+One `@Immutable` data class with `ImmutableList` lists. Content, refresh and error are separate fields, so a failed refresh keeps the content. Text that depends on data and language (a name) is chosen here, not in a composable.
 
-`feature/depots/src/main/kotlin/com/mohammeduzair/easypick/feature/depots/DepotsContract.kt`
+`feature/routes/src/main/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesContract.kt`
 ```kotlin
 /** The defaults are the first frame. */
 @Immutable
-internal data class DepotsState(
-    /** What the list shows: the depots that match [query]. */
-    val depots: ImmutableList<Depot> = persistentListOf(),
-    /** All depots, so that "nothing matches" differs from "there are none". */
-    val totalCount: Int = 0,
-    val query: String = "",
+internal data class RoutesState(
     /** A refresh is running and there is nothing to show yet. */
     val isLoading: Boolean = true,
+    /** What the list shows: searched, filtered and sorted. */
+    val routes: ImmutableList<RouteItem> = persistentListOf(),
+    val servedCount: Int = 0,
+    val servingCount: Int = 0,
+    /** All routes, so that "nothing matches" differs from "there are none". */
+    val totalCount: Int = 0,
+    val query: String = "",
+    val filter: ListFilter = ListFilter(),
+    val isFilterOpen: Boolean = false,
     /** A refresh is running behind content. */
-    val isRefreshing: Boolean = false,
-    /** The last refresh failed. */
-    val error: AppError? = null,
-    val selectingCode: String? = null,
-)
 ```
 
 ## Intents and effects
-Intents say what the user did, not what should happen. Effects are only for what can't be state: navigation and snackbars. An effect carries data (`AppError`), never a finished sentence.
+Intents say what the user did. Effects are only for navigation and messages; a message travels as `UiText`, while the state keeps `error: AppError?`.
 
-`feature/depots/src/main/kotlin/com/mohammeduzair/easypick/feature/depots/DepotsContract.kt`
+`feature/routes/src/main/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesContract.kt`
 ```kotlin
-internal sealed interface DepotsIntent {
-    data class SearchChanged(
-        val text: String,
-    ) : DepotsIntent
-
-    data class DepotClicked(
-        val code: String,
-    ) : DepotsIntent
-
-    data object RefreshRequested : DepotsIntent
-
-    data object RetryClicked : DepotsIntent
-}
-
-internal sealed interface DepotsEffect {
-    data class OpenDetail(
-        val code: String,
-    ) : DepotsEffect
+internal sealed interface RoutesEffect {
+    data class OpenProducts(
+        val number: Int,
+    ) : RoutesEffect
 
     data class ShowMessage(
-        val error: AppError,
-    ) : DepotsEffect
+        val message: UiText,
+    ) : RoutesEffect
 }
 ```
 
 ## State function
-A top-level pure function builds the whole state from the repository data and the input. All logic about what the screen shows goes here, where a test needs no ViewModel.
+A top-level pure function builds the whole state from repository data and input.
 
-`feature/depots/src/main/kotlin/com/mohammeduzair/easypick/feature/depots/DepotsViewModel.kt`
+`feature/routes/src/main/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesViewModel.kt`
 ```kotlin
-/** Everything the user or a running call changed. The depots themselves stay in the repository. */
-internal data class DepotsInput(
-    val query: String = "",
-    val isRefreshing: Boolean = false,
-    val error: AppError? = null,
-    val selectingCode: String? = null,
-)
-
-internal fun depotsState(
-    depots: List<Depot>,
-    input: DepotsInput,
-) = DepotsState(
-    depots = depots.matching(input.query).toImmutableList(),
-    totalCount = depots.size,
-    query = input.query,
-    isLoading = depots.isEmpty() && input.isRefreshing,
-    isRefreshing = depots.isNotEmpty() && input.isRefreshing,
-    error = input.error,
-    selectingCode = input.selectingCode,
-)
+return RoutesState(
+    isLoading = routes.isEmpty() && input.isRefreshing,
+    routes =
+        routes
+            .matching(input.query, filter, input.arabic)
+            .map {
+                val name = displayedName(it.name, it.nameArabic, input.arabic)
+                RouteItem(it.number, name, it.status, it.lock, submissions[it.number])
+            }.toImmutableList(),
 ```
 
-## ViewModel
-`MviViewModel` (in `:core:mvi`) provides `effects`, `sendEffect` and `asState`. Declare `input` above `state`, and `state` above `init`: they are initialised in that order.
+## Input and saved state
+The ViewModel keeps only what the user or a running call changed. Typed text goes into `SavedStateHandle` too: the text field restores its own, and the two must agree after process death.
 
-Repositories return `Outcome` and don't throw, so there is no `try` here.
-
-`feature/depots/src/main/kotlin/com/mohammeduzair/easypick/feature/depots/DepotsViewModel.kt`
+`feature/routes/src/main/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesViewModel.kt`
 ```kotlin
-@HiltViewModel
-internal class DepotsViewModel
-    @Inject
-    constructor(
-        private val repository: DepotRepository,
-    ) : MviViewModel<DepotsState, DepotsIntent, DepotsEffect>() {
-        private val input = MutableStateFlow(DepotsInput())
+/** The search text survives process death, like the text in the field. */
+private val input = MutableStateFlow(RoutesInput(query = savedState[KEY_QUERY] ?: ""))
+```
 
-        override val state: StateFlow<DepotsState> =
-            combine(repository.depots, input, ::depotsState).asState(DepotsState())
+`feature/routes/src/main/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesViewModel.kt`
+```kotlin
+private fun search(query: String) {
+    savedState[KEY_QUERY] = query
+    input.update { it.copy(query = query) }
+}
+```
 
-        init {
-            refresh()
+## Rows after a refresh
+A refresh returns before the running database query has the new rows. Without this, one frame says the list is empty.
+
+`feature/routes/src/main/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesViewModel.kt`
+```kotlin
+private val routes =
+    input
+        .map { it.loads }
+        .distinctUntilChanged()
+        .flatMapLatest { loads -> routeRepository.routes.map { loads to it } }
+```
+
+`feature/routes/src/main/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesViewModel.kt`
+```kotlin
+) { (loads, routes), pending, input, _ ->
+    // Until the rows of the last refresh are here, it still counts as running.
+    val refreshing = input.isRefreshing || loads < input.loads
+    routesState(routes, pending, input.copy(isRefreshing = refreshing))
+}.asState(RoutesState())
+```
+
+## Busy flags and double taps
+Set the flag before `launch`.
+
+`feature/routes/src/main/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesViewModel.kt`
+```kotlin
+private fun claim(number: Int) {
+    if (input.value.claimingRoute != null) return
+    // Set before launching: a second tap arrives before the coroutine has run.
+    input.update { it.copy(claimingRoute = number, dialog = null) }
+    viewModelScope.launch {
+        when (val outcome = routeRepository.claim(number)) {
+            is Outcome.Success -> openProducts(number)
+            is Outcome.Failure -> refused(number, outcome.error)
         }
-
-        override fun onIntent(intent: DepotsIntent) {
-            when (intent) {
-                is DepotsIntent.SearchChanged -> input.update { it.copy(query = intent.text) }
-                is DepotsIntent.DepotClicked -> select(intent.code)
-                DepotsIntent.RefreshRequested, DepotsIntent.RetryClicked -> refresh()
-            }
-        }
-
-        private fun refresh() {
-            if (input.value.isRefreshing) return
-            // Set before launching, so that no frame shows "there are no depots" first.
-            input.update { it.copy(isRefreshing = true, error = null) }
-            viewModelScope.launch {
-                val outcome = repository.refresh()
-                input.update { it.copy(isRefreshing = false, error = (outcome as? Outcome.Failure)?.error) }
-            }
-        }
-
-        private fun select(code: String) {
-            if (input.value.selectingCode != null) return
-            // Set before launching: a second tap arrives before the coroutine has run.
-            input.update { it.copy(selectingCode = code) }
-            viewModelScope.launch {
-                when (val outcome = repository.select(code)) {
-                    is Outcome.Success -> sendEffect(DepotsEffect.OpenDetail(code))
-                    is Outcome.Failure -> sendEffect(DepotsEffect.ShowMessage(outcome.error))
-                }
-                input.update { it.copy(selectingCode = null) }
-            }
-        }
+        input.update { it.copy(claimingRoute = null) }
     }
 ```
 
-Work that should only run while the screen is visible (polling, for example) belongs in a flow inside `combine`, not in `init`.
+## Work while the screen is visible
+Polling is one more input of the `combine` behind `state`, not a job in `init`.
+
+`feature/routes/src/main/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesViewModel.kt`
+```kotlin
+private val polling =
+    flow {
+        var wait = POLL_INTERVAL
+        emit(Unit) // combine must not wait for the first refresh
+        while (true) {
+            delay(wait)
+            wait =
+                when (routeRepository.refreshStatuses()) {
+                    is Outcome.Success -> {
+                        recover()
+                        POLL_INTERVAL
+                    }
+
+                    is Outcome.Failure -> {
+                        minOf(wait * 2, LONGEST_POLL_INTERVAL)
+```
+
+When the server answers again, load what the failed refresh missed, without a spinner:
+
+`feature/routes/src/main/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesViewModel.kt`
+```kotlin
+private suspend fun recover() {
+    if (input.value.error == null || input.value.isRefreshing) return
+    if (routeRepository.refreshRoutes() is Outcome.Success) {
+        input.update { it.copy(error = null, loads = it.loads + 1) }
+    }
+}
+```
 
 ## Collecting effects
-`CollectEffects` delivers each effect once, only while the screen is started. Its callback doesn't suspend.
-
-`feature/depots/src/main/kotlin/com/mohammeduzair/easypick/feature/depots/DepotsScreen.kt`
+`feature/routes/src/main/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesScreen.kt`
 ```kotlin
-@Composable
-internal fun DepotsRoute(
-    onOpenDetail: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: DepotsViewModel = hiltViewModel(),
-) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val resources = LocalResources.current
-    CollectEffects(viewModel.effects) { effect ->
-        when (effect) {
-            is DepotsEffect.OpenDetail -> {
-                onOpenDetail(effect.code)
-            }
+CollectEffects(viewModel.effects) { effect ->
+    when (effect) {
+        is RoutesEffect.OpenProducts -> {
+            onOpenProducts(effect.number)
+        }
 
-            // Launched: showSnackbar suspends until the message is gone, and the next effect must not wait.
-            is DepotsEffect.ShowMessage -> {
-                scope.launch { snackbarHostState.showSnackbar(resources.getString(effect.error.messageRes())) }
-            }
+        // Launched: showSnackbar suspends until the message is gone, and the next effect must not wait.
+        is RoutesEffect.ShowMessage -> {
+            scope.launch { snackbarHostState.showSnackbar(effect.message.resolve(resources)) }
         }
     }
-    DepotsScreen(state, viewModel::onIntent, modifier, snackbarHostState)
 }
+```
+
+Report the language from a `SideEffect`:
+
+`feature/routes/src/main/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesScreen.kt`
+```kotlin
+val arabic = LocalConfiguration.current.locales[0].language == "ar"
+SideEffect(arabic) { viewModel.onIntent(RoutesIntent.LanguageChanged(arabic)) }
 ```

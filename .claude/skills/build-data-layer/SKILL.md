@@ -1,22 +1,14 @@
 ---
 name: build-data-layer
-description: Builds the Easy Pick data layer (Retrofit and safeApiCall, Room 3, offline-first repositories, WorkManager submission, settings store and their tests) by following compiled example code. Use when working on task cards P2-01 or P2-03 to P2-05, or when changing anything under core/network, core/database, core/datastore or core/data.
+description: Builds the Easy Pick data layer (Retrofit and safeApiCall, Room 3, offline-first repositories, WorkManager submission, settings store and their tests) by following the merged code. Use when working on task cards P2-01 or P2-03 to P2-05, or when changing anything under core/network, core/database, core/datastore or core/data.
 model: claude-sonnet-5-6
 effort: medium
 ---
 # Build the data layer
 
-The reference is a neutral "depots" example that compiles and passes its tests. Copy its shape, not its names. Where it differs from a task card or the data spec, the list under "Decisions that override older text" wins; report any other conflict.
+The reference is the merged data layer: routes are the pattern for server data, picks and submissions for user data. Where it differs from a task card or the data spec, the list under "Decisions that override older text" wins; report any other conflict.
 
-| Reference | Real code |
-|---|---|
-| `DepotsApi`, `DepotRemoteDataSource` | one API and one `RemoteDataSource` per area |
-| `DepotEntity`, `DepotDao.replaceAll` | routes and products |
-| `DepotSelectionEntity` | picks and pending submissions (user data) |
-| `OfflineFirstDepotRepository` | route and picking repositories |
-| `SelectionScheduler`, `SelectDepotWorker` | `SubmissionScheduler`, `SubmitPicksWorker` |
-
-File paths above the code blocks in the reference files are relative to `$H/.revamp/reference-build/`.
+File paths above the code blocks in the reference files are relative to `$H`.
 
 ## Read the reference file for the layer you are on
 | Layer | File |
@@ -30,6 +22,7 @@ File paths above the code blocks in the reference files are relative to `$H/.rev
 
 ## Workflow
 Do only the steps of your card, in this order. Run each check with `$H/.revamp/bin/verify.sh quick <module>` and fix it before the next step.
+Builds are queued one at a time: a waiting command is normal, so don't start a second one; run long ones in the background.
 
 1. Models and contracts (`:core:model`, `:core:domain`): domain types, repository interfaces, `AppError`. Check `:core:domain`.
 2. Network (P2-01): DTOs and APIs, `safeApiCall`, `RemoteDataSource`, Hilt module, one MockWebServer test per row of the error table. Check `:core:network`.
@@ -43,7 +36,7 @@ Changed a dependency or a version? End with `$H/.revamp/bin/verify.sh gradle loc
 
 ## Decisions that override older text
 - One app, no product flavors. Base URL, paths, the write interceptor and the local tables are fixed in `$H/.revamp/plan/01-architecture.md`, section 7. Read it first.
-- Retrofit paths are relative, have no `/api` prefix and end in `.json`. The `v1/depots` paths in the examples belong to the neutral example only.
+- Retrofit paths are relative, have no `/api` prefix and end in `.json`.
 - A refresh writes server tables only. Claims, route status, picks and papers saved live in local tables that reads merge in.
 - No device id and no `X-Device-Id` header.
 - Statistics ranges of 7, 30 and 90 days end on the newest date in the data (server days and `saved_papers`), not on today.

@@ -18,6 +18,11 @@ Depends: P3-03. Skills: build-feature, write-tests. Tests: own.
 **Done when** The manifest has `CAMERA` with `required="false"` for the feature.
 
 ### P5-02 Scan and voice in the lists
+**Found while building P5-01** (check on the emulator in P5-02, once the scanner can be opened)
+- Preview and overlay line up in portrait and landscape; the cut-out matches what counts; all four formats decode.
+- Permission ask, deny, settings and return; camera indicator off after close or background.
+- Torch after background needs a real phone: list it for the owner.
+- Later: a dismissed first permission dialog shows "denied"; a camera error reads as "no camera" with no retry.
 Depends: P5-01, P5-03, P4-02. Skills: build-feature, write-tests. Tests: own.
 **Goal** Find routes and products without typing.
 **Owns** `feature/routes/**`, `feature/picking/**`

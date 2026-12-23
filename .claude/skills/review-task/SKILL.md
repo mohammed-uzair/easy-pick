@@ -11,6 +11,7 @@ Task under review: $ARGUMENTS
 
 1. Read the task card. Then `$H/.revamp/bin/review.sh diff <id>`. Then open every changed file in full in the worktree.
 2. Run `$H/.revamp/bin/verify.sh quick <changed modules>` in the worktree. A red build is an automatic `CHANGES`.
+   Builds are queued one at a time: a waiting command is normal, so don't start a second one; run long ones in the background. Don't repeat a `full` build: `integrate.sh` runs it anyway.
 3. Check, in this order. A finding needs a file, a line and a concrete way it goes wrong.
    - **Card:** every acceptance line is met. Nothing outside the "Owns" list changed.
    - **Weakened checks:** read the diff for each of these; any one is `CHANGES` unless the card asks for it: a new `@Suppress` or `@SuppressLint` (the only allowed one is `TooGenericExceptionCaught` on `safeApiCall`), a new or grown baseline file or `baseline` setting, a deleted test or test file, `@Ignore`, a removed or loosened assertion, a lower coverage minimum, a higher screenshot `CHANGE_THRESHOLD`, a disabled lint or detekt rule, a golden image recorded again without a visible change the card asks for.

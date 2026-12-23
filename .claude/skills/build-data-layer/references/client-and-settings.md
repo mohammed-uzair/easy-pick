@@ -1,69 +1,66 @@
 # Interceptor, upload and settings store
 
-Not part of the reference build. The calls below were compiled against the pinned library versions; names of app types (`TicketDto`, `StoredSettings`) are yours to complete.
-
 ## Header interceptor
-It reads values already in memory and never blocks. `appVersion` is `context.packageManager.getPackageInfo(context.packageName, 0).versionName`.
+`core/network/src/main/kotlin/com/mohammeduzair/easypick/core/network/HeadersInterceptor.kt`
 ```kotlin
-internal class HeadersInterceptor(private val appVersion: String) : Interceptor {
+internal class HeadersInterceptor(
+    private val appVersion: String,
+) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        val request = chain.request().newBuilder()
-            .header("X-App-Version", appVersion)
-            .header("Accept-Language", Locale.getDefault().toLanguageTag())
+        val request =
+            chain
+                .request()
+                .newBuilder()
+                .header("X-App-Version", appVersion)
+                .header("Accept-Language", Locale.getDefault().toLanguageTag())
         return chain.proceed(request.build())
     }
 }
 ```
-Add the interceptors in this order: headers, logging, then `LocalWriteInterceptor` last.
 
 ## Multipart upload
-The kotlinx converter writes the `ticket` part as JSON.
+`core/network/src/main/kotlin/com/mohammeduzair/easypick/core/network/TicketsApi.kt`
 ```kotlin
-class TicketFile(val name: String, val mimeType: String, val bytes: ByteArray)   // public: :core:data fills it
-
 internal interface TicketsApi {
     @Multipart
     @POST("tickets.post.json")
-    suspend fun create(@Part("ticket") ticket: TicketDto, @Part files: List<MultipartBody.Part>): TicketNumberDto
+    suspend fun create(
+        @Part("ticket") ticket: TicketDto,
+        @Part files: List<MultipartBody.Part>,
+    ): TicketNumberDto
 }
+```
 
-internal fun TicketFile.toPart(): MultipartBody.Part =
+`core/network/src/main/kotlin/com/mohammeduzair/easypick/core/network/TicketRemoteDataSource.kt`
+```kotlin
+private fun TicketFile.toPart(): MultipartBody.Part =
     MultipartBody.Part.createFormData("files", name, bytes.toRequestBody(mimeType.toMediaTypeOrNull()))
 ```
-Imports: `okhttp3.RequestBody.Companion.toRequestBody`, `okhttp3.MediaType.Companion.toMediaTypeOrNull`.
 
 ## Settings store
-Typed DataStore (`libs.androidx.datastore`, not preferences). `java.time.LocalDate` has no built-in serializer: store ISO text.
+Typed DataStore with a corruption handler, one instance, one suspend setter per setting.
+
+`core/datastore/src/main/kotlin/com/mohammeduzair/easypick/core/datastore/StoredSettingsSerializer.kt`
 ```kotlin
-internal object StoredSettingsSerializer : Serializer<StoredSettings> {
-    override val defaultValue = StoredSettings()
-
-    override suspend fun readFrom(input: InputStream): StoredSettings =
-        try {
-            Json.decodeFromString<StoredSettings>(input.readBytes().decodeToString())
-        } catch (e: SerializationException) {
-            throw CorruptionException("Unreadable settings", e)
-        }
-
-    override suspend fun writeTo(t: StoredSettings, output: OutputStream) {
-        output.write(Json.encodeToString(t).encodeToByteArray())
-    }
-}
-
-val store: DataStore<StoredSettings> =
+internal fun createSettingsStore(
+    scope: CoroutineScope,
+    produceFile: () -> File,
+): DataStore<StoredSettings> =
     DataStoreFactory.create(
         serializer = StoredSettingsSerializer,
-        corruptionHandler = ReplaceFileCorruptionHandler { error ->
-            Timber.w(error)
-            StoredSettings()
-        },
-        scope = scope, // application-lived, on the injected IO dispatcher
-        produceFile = { context.dataStoreFile("settings.json") }, // androidx.datastore.dataStoreFile
+        corruptionHandler =
+            ReplaceFileCorruptionHandler { error ->
+                Timber.w(error)
+                StoredSettings()
+            },
+        scope = scope,
+        produceFile = produceFile,
     )
+```
 
-// read: store.data is a Flow<StoredSettings>
-// write: updateData returns the new value
-suspend fun setSoundsEnabled(enabled: Boolean) {
-    store.updateData { it.copy(soundsEnabled = enabled) }
+`core/datastore/src/main/kotlin/com/mohammeduzair/easypick/core/datastore/DataStoreSettingsDataSource.kt`
+```kotlin
+private suspend fun update(change: (StoredSettings) -> StoredSettings) {
+    store.updateData { change(it) }
 }
 ```

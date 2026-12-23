@@ -4,6 +4,7 @@
 #   verify.sh full                               what CI runs; required before integration
 #   verify.sh gradle <args...>                   any other Gradle call with the right JDK
 # Run it from inside the task worktree. Full log: build/verify.log
+# One build at a time across all worktrees: a later call waits its turn, first come, first served.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"; . "$ROOT/.revamp/config.sh"
 TOP="$(git rev-parse --show-toplevel)" && cd "$TOP" || exit 1
@@ -20,8 +21,58 @@ run() {
   else grep -E 'BUILD SUCCESSFUL|actionable' "$LOG"; fi
   return $rc
 }
+# The queue is one file per caller, t.<number>.<pid>, in the main checkout. The lowest live number builds.
+# There is no separate lock to take over: a ticket whose process is gone is simply deleted.
+QUEUE="$REVAMP_ROOT/.revamp/state/build-queue"; TICKET=""
+alive() {
+  local cmd; cmd="$(ps -ww -p "$1" -o command= 2>/dev/null)"
+  case "$cmd" in *verify.sh*) return 0 ;; '') kill -0 "$1" 2>/dev/null ;; *) return 1 ;; esac   # else the PID was reused
+}
+number() { local n="${1##*/t.}"; echo "${n%%.*}"; }
+acquire() {
+  local f max n mine clash ahead said=""
+  # Called from inside a run that already has its turn: waiting would deadlock.
+  if [ -n "${VERIFY_QUEUE_PID:-}" ]; then
+    for f in "$QUEUE"/t.*."$VERIFY_QUEUE_PID"; do [ -e "$f" ] && alive "$VERIFY_QUEUE_PID" && return 0; done
+  fi
+  mkdir -p "$QUEUE" || exit 1
+  [ -f "$QUEUE/.gitignore" ] || echo '*' > "$QUEUE/.gitignore"   # keeps the queue out of git status
+  trap '[ -z "$TICKET" ] || rm -f "$TICKET"' EXIT
+  trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
+  # Take max+1, then back off if anyone holds that number or a higher one, so nobody can slip in ahead.
+  while :; do
+    max=0
+    for f in "$QUEUE"/t.*; do [ -e "$f" ] || continue; n="$(number "$f")"; [ "$n" -le "$max" ] || max=$n; done
+    mine=$((max + 1)); TICKET="$QUEUE/t.$mine.$$"; : > "$TICKET" || exit 1
+    clash=0
+    for f in "$QUEUE"/t.*; do
+      [ -e "$f" ] && [ "$f" != "$TICKET" ] && [ "$(number "$f")" -ge "$mine" ] && clash=1
+    done
+    [ $clash = 1 ] || break
+    rm -f "$TICKET"; sleep "0.$((RANDOM % 9 + 1))"
+  done
+  while :; do
+    ahead=0
+    for f in "$QUEUE"/t.*; do
+      [ -e "$f" ] && [ "$(number "$f")" -lt "$mine" ] || continue
+      if alive "${f##*.}"; then ahead=$((ahead + 1)); else rm -f "$f"; fi
+    done
+    [ $ahead -gt 0 ] || break
+    if [ -z "$said" ] || [ $((SECONDS - said)) -ge "${VERIFY_QUEUE_NOTICE:-60}" ]; then
+      echo "QUEUED: $ahead build(s) ahead. Waiting is normal; don't start a second one."; said=$SECONDS
+    fi
+    sleep "${VERIFY_QUEUE_POLL:-5}"
+  done
+  export VERIFY_QUEUE_PID=$$
+}
 case "${1:-}" in
-  quick) shift; [ $# -gt 0 ] || { echo "name at least one module"; exit 64; }
+  quick) [ $# -gt 1 ] || { echo "name at least one module"; exit 64; } ;;
+  full|gradle) ;;
+  *) sed -n '2,8p' "$0"; exit 64 ;;
+esac
+acquire
+case "$1" in
+  quick) shift
     tasks=(spotlessCheck); for m in "$@"; do tasks+=("$m:qualityQuick"); done; run "${tasks[@]}" ;;
   full) run qualityFull || exit
     # A branch cut before lock files existed has no script; CI has its own step, so a removed one still fails there.
@@ -31,5 +82,4 @@ case "${1:-}" in
     fi
     "$ROOT/.revamp/bin/guard.sh" tree ;;
   gradle) shift; run "$@" ;;
-  *) sed -n '2,7p' "$0"; exit 64 ;;
 esac

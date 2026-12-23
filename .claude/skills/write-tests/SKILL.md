@@ -8,9 +8,9 @@ effort: medium
 
 Test behaviour through public results: state, effects, calls on a fake, intents sent. Use fakes, not mocks: a test that only checks which method was called passes while the app is broken.
 
-Compiled examples: `$H/.revamp/reference-build/feature/depots/src/test/`. The code to copy is in [references/examples.md](references/examples.md).
+Compiled examples: `$H/feature/routes/src/test/`. The code to copy is in [references/examples.md](references/examples.md).
 
-File paths above the code blocks in the reference files are relative to `$H/.revamp/reference-build/`.
+File paths above the code blocks in the reference files are relative to `$H`.
 
 ## Which test
 | Question | Test | Runs on |
@@ -26,7 +26,7 @@ Changed a dependency or a version? End with `$H/.revamp/bin/verify.sh gradle loc
 | Helper | Use |
 |---|---|
 | `MainDispatcherRule` | Every ViewModel test. New coroutines are queued: call `runCurrent()` to run them |
-| One fake per repository (`FakeDepotRepository` in the examples, `FakeRouteRepository` and so on in the app) | `emit(...)` changes the data; an `on<Call>` lambda (`onRefresh`, `onSelect`) fails a call or holds it open with a `CompletableDeferred`; recorded calls (`selectedCodes`, `refreshCount`) |
+| One fake per repository (`FakeRouteRepository`, `FakePickingRepository` and so on) | `emit(...)` changes the data; an `on<Call>` lambda (`onRefreshRoutes`, `onClaim`) fails a call or holds it open with a `CompletableDeferred`; recorded calls (`claimedNumbers`, `refreshRoutesCount`) |
 | `ScreenshotTest` | Base class; `capture(name, fontScale, layoutDirection) { }` writes the light and dark image |
 
 A new repository gets a fake of the same kind there, in a task that owns `core/testing/**`.
@@ -51,6 +51,8 @@ Goldens live in `src/test/screenshots/` of the module and are committed.
 1. Record: `$H/.revamp/bin/verify.sh gradle :feature:x:recordRoborazziDebug`
 2. Open every new or changed PNG. A recorded golden is accepted as correct, so a wrong one hides the bug.
 3. Check: `$H/.revamp/bin/verify.sh gradle :feature:x:verifyRoborazziDebug`
+
+Builds are queued one at a time: a waiting command is normal, so don't start a second one; run long ones in the background.
 
 `verify.sh quick` runs the tests without comparing images; only `verifyRoborazziDebug` and `qualityFull` compare. After a failure, look at the `_compare.png` under the module's `build/outputs/roborazzi/`. Record again only when the change is intended.
 

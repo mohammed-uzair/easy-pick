@@ -4,7 +4,7 @@ Spec: `$H/.revamp/research/03-data-backend-spec.md`, part B ("DS" below). Batche
 Needs the owner: nothing.
 
 ### P2-01 API client
-Depends: P1-04, P1-08. Skills: build-data-layer, write-tests. Tests: own.
+Depends: P1-04. Skills: build-data-layer, write-tests. Tests: own.
 **Goal** Typed access to the v1 API, read from GitHub, with writes answered on the device and one error model.
 **Owns** `core/network/**`
 **Read first** Architecture 7 (binding, it wins over the data spec); DS 13.3, 14.1, 14.2, 15.4 (`AppError`); `mock-api/`.
@@ -20,7 +20,7 @@ Depends: P1-04, P1-08. Skills: build-data-layer, write-tests. Tests: own.
 **Done when** No DTO is public. All rows of the error table in DS 14.1 have a test.
 
 ### P2-03 Database
-Depends: P1-04, P1-08. Skills: build-data-layer, write-tests. Tests: own.
+Depends: P1-04. Skills: build-data-layer, write-tests. Tests: own.
 **Goal** Room 3 is the single source the UI reads.
 **Owns** `core/database/**`
 **Read first** DS 15.1 to 15.3.
@@ -33,7 +33,7 @@ Depends: P1-04, P1-08. Skills: build-data-layer, write-tests. Tests: own.
 **Done when** `core/database/schemas/**/1.json` is committed. No entity is used outside `:core:database` and `:core:data`.
 
 ### P2-04 Settings store
-Depends: P1-04, P1-08. Skills: build-data-layer, write-tests. Tests: own.
+Depends: P1-04. Skills: build-data-layer, write-tests. Tests: own.
 **Goal** Typed settings with defaults, no string keys outside this module.
 **Owns** `core/datastore/**`
 **Read first** DS 6.1 (target column), feature spec 5.6 (FIX rules), 5.12.
@@ -45,7 +45,7 @@ Depends: P1-04, P1-08. Skills: build-data-layer, write-tests. Tests: own.
 **Done when** No setter takes the whole `AppSettings`.
 
 ### P2-05 Repositories and sync
-Depends: P1-07, P2-01, P2-03, P2-04, P2-06, P1-08. Skills: build-data-layer, write-tests. Tests: own.
+Depends: P1-07, P2-01, P2-03, P2-04, P2-06. Skills: build-data-layer, write-tests. Tests: own.
 **Goal** Offline-first repositories and reliable submission.
 **Owns** `core/data/**`
 **Read first** Architecture 7 (binding); DS 15.4, 15.5 and the regression list in DS 16.
@@ -62,11 +62,19 @@ Depends: P1-07, P2-01, P2-03, P2-04, P2-06, P1-08. Skills: build-data-layer, wri
 5. `SubmitPicksWorker` as `@HiltWorker` with the result table of DS 15.5. Unique work per route.
 6. `internal interface SubmissionScheduler { fun schedule(routeNumber: Int); fun cancel(routeNumber: Int) }` hides WorkManager. The work is named `submit-picks-<routeNumber>`; `cancel` calls `cancelUniqueWork` with that name.
 7. Settings in memory: one application-scoped `StateFlow<AppSettings?>`. From it implement `AnalyticsConsent` of `:core:analytics`. Every network call, the worker's too, awaits the settings first.
+**Found while building P2-01 to P2-04** (handle and test each)
+- Cancel a route's work before discard or clear, so a late completion can't write the old override or sent picks.
+- `completeSubmission` still writes the answered status and FREE when newer picks or a newer submission remain: the screen must not lose those.
+- Its pending row is matched by `createdAt`, stored to the millisecond: the worker passes the row read from the database.
+- A server product refresh is `replaceForRoute` plus `insertIfAbsent`: run both in one transaction.
+- Never claim a route shown as `HELD_BY_OTHER`: the local write answer would accept it.
+- Settings setters are on `SettingsDataSource`; work day is set with `setWorkDay(depotCode, salesDate)`.
+
 **Tests** Turbine for flows; a real in-memory database with a fake remote source. Refresh failure keeps data. Local picks win. A refresh that answers the old status after a submit changes nothing on screen. Papers saved: local sheets add to server days; 7, 30 and 90 days end on the newest date of both, also when that date is a local one only; a range over month and year ends; a custom range keeps its dates; no data at all gives an empty result. Submit, retry, 4xx to `FAILED`, discard while offline doesn't throw. Worker tests for 200, 500 and 409.
 **Done when** These lines of the regression list in DS 16 have a test with a matching name: all, some and none picked; saving picks keeps a product's groups and names; an empty route list from the server clears the stored routes; discarding offline does not crash; the sales date reaches the server call unchanged (null sends today). The line about a changed server address no longer applies. The other lines belong to P1-04, P2-01, P2-04 and P3-02.
 
 ### P2-06 Analytics
-Depends: P1-04, P1-08. Skills: write-tests. Tests: own.
+Depends: P1-04. Skills: write-tests. Tests: own.
 **Goal** Typed events that go to every configured tracker, and to none without consent.
 **Owns** `core/analytics/**`
 **Read first** Architecture 10; DS 14.4 (event list).

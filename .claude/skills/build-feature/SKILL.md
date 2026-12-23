@@ -6,9 +6,9 @@ effort: medium
 ---
 # Build a feature
 
-The reference feature is `$H/.revamp/reference-build/feature/depots/`: a small list, a detail and a bottom sheet that compile and pass their tests. Copy its shape. Its APIs (Navigation 3, Material 3, lifecycle) are newer than what you remember, so take signatures from it, never from memory.
+The reference feature is `$H/feature/routes/`: contract, ViewModel, screen, dialogs, filter, navigation and tests. Copy its shape. Its APIs (Navigation 3, Material 3, lifecycle) are newer than what you remember, so take signatures from the code, never from memory.
 
-File paths above the code blocks in the reference files are relative to `$H/.revamp/reference-build/`.
+File paths above the code blocks in the reference files are relative to `$H`.
 
 Read before writing:
 - [references/mvi.md](references/mvi.md): contract, ViewModel, state function, effects
@@ -33,6 +33,7 @@ Do the steps in order. Don't start one until the check of the step before holds.
 7. **UI and screenshot tests** (skill `write-tests`). Open every PNG and look at it.
    Check: no cut-off text, no left-aligned Arabic, dark images are dark.
 8. `$H/.revamp/bin/verify.sh gradle spotlessApply`, then `$H/.revamp/bin/verify.sh quick :feature:x`, then `$H/.revamp/bin/verify.sh gradle :feature:x:qualityFull` (lint and images).
+   Builds are queued one at a time: a waiting command is normal, so don't start a second one; run long ones in the background.
    Check: all succeed. Fix the cause, never suppress.
 
 Changed a dependency or a version? End with `$H/.revamp/bin/verify.sh gradle lockDependencies --write-locks` and commit the changed lock files.
@@ -42,17 +43,26 @@ Changed a dependency or a version? End with `$H/.revamp/bin/verify.sh gradle loc
 |---|---|
 | Keep only what the user or a running call changed in the ViewModel; combine it with the repository flow | A copied list goes stale when the database changes |
 | Set the busy flag before `viewModelScope.launch` | A double tap arrives before the coroutine runs |
+| Treat a refresh as running until the query started after it has answered | Otherwise one frame says the list is empty |
+| When polling succeeds again, load what failed and clear the error | The offline banner stays on a working connection |
+| Keep typed search text in `SavedStateHandle` | The field restores its text after process death, and the list would not match it |
+| Put the shown name in the UI model with `displayedName` | A second copy of the language rule drifts from search and sort |
 | Launch `showSnackbar` in a separate scope | It suspends, and the next effect would wait |
-| Let the text field own its text (`TextFieldState`) | Text fed back through a flow drops characters |
+| Use `SearchField` of the design system | Text fed back through a flow drops characters |
 | Wrap clicks that navigate in `dropUnlessResumed` | A tap during the transition opens the screen twice |
 | Use the `ListItem(onClick = ...)` overload | The `headlineContent` overload is deprecated |
 | Name the Hilt object like its file, `XNavigation` | ktlint rejects a file whose only declaration has another name |
 | Give a second destination its own `YScreen.kt` | detekt allows 11 functions per file, previews included |
 | Read strings in callbacks with `LocalResources.current` | Compose lint rejects `LocalContext.current.getString` |
-| Paint a status from `EasyPickTheme.status`, with icon and text | Colour alone is not a signal |
+| Paint a status with `StatusChip` | Colour alone is not a signal |
 | Depend on repository interfaces only | A feature can't see `:core:data`, network or database |
+
+## Rules from review
+- A test whose name says "with and without X" acts and asserts in both cases.
+- No `@field:` or other use-site target on a qualifier annotation unless the compiler needs it.
 
 ## When the reference doesn't show it
 - A confirmation or information dialog is state (`dialog: XDialog?`), drawn by the Screen, closed by an intent. A dialog that is its own destination uses `DialogSceneStrategy`, already installed in `:app`.
-- Error texts: if `:core:ui` has an `AppError` mapping, use it. The reference maps errors in the feature only because it has no `:core:ui`.
+- Error texts: `AppError.toUiText()` of `:core:ui`.
+- A destination with arguments or a bottom sheet: see the navigation reference.
 - Anything else: read the library's documentation or sources. If that doesn't settle it, stop and report.

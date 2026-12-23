@@ -35,6 +35,8 @@ Run inside the checkout you want to see.
 "$H/.revamp/bin/verify.sh" gradle :app:assembleDebug && adb install -r "$(git rev-parse --show-toplevel)/app/build/outputs/apk/debug/app-debug.apk"
 ```
 
+Builds are queued one at a time: a waiting command is normal, so don't start a second one; run long ones in the background.
+
 Expected: `BUILD SUCCESSFUL`, then `Success`.
 
 ## 3. Cold start

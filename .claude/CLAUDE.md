@@ -21,7 +21,7 @@ Old source: `$H-worktrees/legacy`. Read it to understand behaviour. Never copy c
 | Any other Gradle task | `$H/.revamp/bin/verify.sh gradle <task>` |
 | Fix formatting | `$H/.revamp/bin/verify.sh gradle spotlessApply` |
 
-Never call `./gradlew` directly: it picks the wrong JDK.
+Never call `./gradlew` directly: it picks the wrong JDK. Builds are queued, one at a time: a waiting command is normal, don't start a second one; run long ones in the background.
 
 ## Code rules
 1. Kotlin only, Compose only, Kotlin DSL only. No XML layouts, Fragments, LiveData, kapt, Gson, Moshi.

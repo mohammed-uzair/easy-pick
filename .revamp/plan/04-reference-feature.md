@@ -20,6 +20,9 @@ Depends: P1-05, P1-07, P2-05. Skills: build-feature. Tests: own.
 **Done when** The component catalogue function `ComponentCatalogue()` shows them all.
 
 ### P3-02 Routes
+**Found while building P2-05** (handle and test in P3-02)
+- At app start, reschedule `PENDING` submissions that have no work: the process can die between storing and scheduling.
+
 Depends: P3-01, P1-06, P1-07. Skills: build-feature, write-tests. Tests: own.
 **Goal** The picker sees all routes, finds one and claims it.
 **Owns** `feature/routes/**`

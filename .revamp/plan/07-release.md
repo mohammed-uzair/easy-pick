@@ -4,6 +4,12 @@ Batches: A = P6-01, P6-03. B = P6-02. C = P6-04, then P6-06. D = P6-05. E = P6-0
 Needs the owner: P6-04 (Google account), P6-06 (Aikido account; the Mixpanel account and project are done), a new signing key for P6-01, and a last look at the README.
 
 ### P6-01 Release build
+**Found while building P2-06** (handle in P6-01 and P6-04)
+- `AppOpened` sent before stored consent is read goes only to the log: whoever sends it waits for consent.
+- The `Application` injects the tracker, so the stored consent choice reaches the SDKs on every launch.
+- A withdrawn consent may stop automatic crash capture only from the next launch; consider `deleteUnsentReports` so cached reports are not sent after a later opt-in.
+- Check the merged release manifest for the AD_ID permission and remove it.
+
 Depends: P5-05. Skills: none. Tests: own.
 **Goal** A small, signed, minified release anyone can build.
 **Owns** `app/build.gradle.kts`, `app/*.pro`, `.github/workflows/release.yml`, `version.properties`
@@ -50,6 +56,27 @@ Depends: P1-01, P2-06, P6-04. Skills: none. Tests: none. Run by: main session fo
 2. Part B: Aikido on the free Developer plan. Only after the old code is out of the branch history (P1-08).
 3. Look at Aikido's first results. A real finding becomes a card in `99-manual.md`.
 **Done when** With consent, `AppOpened` shows in Mixpanel's live view; without consent nothing arrives. The Aikido scan of `easy-pick` has finished and its open findings are listed for the owner. A build without the token is still green.
+
+### P6-08 SonarQube Cloud
+Depends: P1-11. Skills: none. Tests: none. Owner request; runs early, next to P3-02.
+**Goal** SonarQube Cloud analyses `easy-pick` in CI with test coverage, and every build stays green without an account.
+**Owns** `gradle/libs.versions.toml`, root `build.gradle.kts`, `build-logic/**` if needed, `.github/workflows/ci.yml`, lock files, the README Development section
+**Steps**
+1. Check the current SonarQube Cloud docs for the Gradle plugin version, properties and free plan. Add the plugin through the version catalog.
+2. Organisation `mohammed-uzair`, project key `mohammed-uzair_easy-pick`, host `https://sonarcloud.io`, coverage from the Kover XML report. Confirm the Kover path by generating it.
+3. CI: a step or job that runs the analysis on pushes to `main` only, and only when the `SONAR_TOKEN` secret exists. No token in any file; `permissions` stay `contents: read`; actions pinned as the others are.
+4. Update lock files with `verify.sh gradle lockDependencies --write-locks`.
+**Done when** `verify.sh full` is green without a token, `verify.sh gradle :sonar --dry-run` resolves, and the workflow skips the analysis without the secret.
+
+### P6-09 Fix the SonarQube findings
+Depends: P6-08. Skills: none. Tests: own. Owner request; runs early. Its dependency is only the dashboard, not the P6-08 commit.
+**Goal** The 21 open findings on `mohammed-uzair_easy-pick` (public API `https://sonarcloud.io/api/issues/search?componentKeys=mohammed-uzair_easy-pick&branch=main&resolved=false&ps=100`) are fixed in code.
+**Owns** the files the findings name, their tests, and the app manifest
+**Steps**
+1. Security: cleartext traffic off (`xml:S5332`); the database and settings are not backed up (`xml:S6358`).
+2. Code: reduce the complexity of `DefaultSettingsRepository` without changing behaviour; remove the useless elvis; constants in `ModuleRules.kt`.
+3. `kotlin:S6517`: use `fun interface` only where it is safe (never for Retrofit or Hilt-generated shapes it would break). List any left, with the reason; no suppressions and no rule switched off.
+**Done when** `verify.sh full` is green and each finding is fixed or listed with a reason.
 
 ### P6-05 README and repository page
 Depends: P6-01, P6-02, P6-03, P6-04, P6-06. Skills: none. Tests: none. Run by: main session.
