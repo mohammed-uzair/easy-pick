@@ -1,0 +1,64 @@
+package com.mohammeduzair.easypick.core.data
+
+import com.mohammeduzair.easypick.core.database.SavedPaperDao
+import com.mohammeduzair.easypick.core.database.SavedPaperEntity
+import com.mohammeduzair.easypick.core.domain.Outcome
+import com.mohammeduzair.easypick.core.domain.StatisticsRepository
+import com.mohammeduzair.easypick.core.domain.map
+import com.mohammeduzair.easypick.core.model.DailyPapersSaved
+import com.mohammeduzair.easypick.core.model.PapersSaved
+import com.mohammeduzair.easypick.core.model.StatisticsRange
+import com.mohammeduzair.easypick.core.network.StatisticsRemoteDataSource
+import java.time.Clock
+import java.time.LocalDate
+import javax.inject.Inject
+
+/** The server answers at most this many days at once. */
+private const val REQUESTED_DAYS = 366L
+
+internal class DefaultStatisticsRepository
+    @Inject
+    constructor(
+        private val remote: StatisticsRemoteDataSource,
+        private val savedPapers: SavedPaperDao,
+        private val settings: CachedSettings,
+        private val clock: Clock,
+    ) : StatisticsRepository {
+        override suspend fun papersSaved(range: StatisticsRange): Outcome<PapersSaved> {
+            val depotCode = settings.current().depotCode
+            val today = LocalDate.now(clock)
+            val (from, to) =
+                when (range) {
+                    is StatisticsRange.LastDays -> today.minusDays(REQUESTED_DAYS - 1) to today
+                    is StatisticsRange.Between -> range.from to range.to
+                }
+            return remote.papersSaved(depotCode, from, to).map { server ->
+                merge(server.days, savedPapers.all()).within(range)
+            }
+        }
+    }
+
+private fun merge(
+    server: List<DailyPapersSaved>,
+    local: List<SavedPaperEntity>,
+): List<DailyPapersSaved> =
+    (server + local.map { DailyPapersSaved(it.date, it.sheets.toLong()) })
+        .groupBy { it.date }
+        .map { (date, days) -> DailyPapersSaved(date, days.sumOf { it.sheets }) }
+        .sortedBy { it.date }
+
+/** The last days end on the newest date that has data, not on today. */
+private fun List<DailyPapersSaved>.within(range: StatisticsRange): PapersSaved {
+    val days =
+        when (range) {
+            is StatisticsRange.LastDays -> {
+                val newest = lastOrNull()?.date
+                if (newest == null) emptyList() else filter { it.date > newest.minusDays(range.days.toLong()) }
+            }
+
+            is StatisticsRange.Between -> {
+                filter { it.date in range.from..range.to }
+            }
+        }
+    return PapersSaved(total = days.sumOf { it.sheets }, days = days)
+}

@@ -1,0 +1,256 @@
+package com.mohammeduzair.easypick.core.data
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
+import com.google.common.truth.Truth.assertThat
+import com.mohammeduzair.easypick.core.domain.ApiErrorCode
+import com.mohammeduzair.easypick.core.domain.AppError
+import com.mohammeduzair.easypick.core.domain.Outcome
+import com.mohammeduzair.easypick.core.model.AppSettings
+import com.mohammeduzair.easypick.core.model.ProductGroup
+import com.mohammeduzair.easypick.core.model.Quantity
+import com.mohammeduzair.easypick.core.model.RouteLock
+import com.mohammeduzair.easypick.core.model.RouteStatus
+import com.mohammeduzair.easypick.core.network.RouteState
+import com.mohammeduzair.easypick.core.testing.testRoute
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.LocalDate
+
+@RunWith(AndroidJUnit4::class)
+class OfflineFirstRouteRepositoryTest {
+    private val fixture = DataFixture()
+    private val routes = fixture.routes
+
+    @After
+    fun close() = fixture.close()
+
+    private suspend fun stored() = routes.route(ROUTE).first()
+
+    @Test
+    fun `the list is empty first and then shows what a refresh stored`() =
+        runTest {
+            fixture.remoteRoutes.routesResult = Outcome.Success(listOf(testRoute(ROUTE)))
+
+            routes.routes.test {
+                assertThat(awaitItem()).isEmpty()
+                assertThat(routes.refreshRoutes()).isEqualTo(Outcome.Success(Unit))
+                assertThat(awaitItem()).containsExactly(testRoute(ROUTE))
+            }
+        }
+
+    @Test
+    fun `a failed refresh keeps the stored routes and reports the error`() =
+        runTest {
+            fixture.givenStored()
+            fixture.remoteRoutes.routesResult = Outcome.Failure(AppError.Offline)
+
+            assertThat(routes.refreshRoutes()).isEqualTo(Outcome.Failure(AppError.Offline))
+
+            assertThat(routes.routes.first()).containsExactly(testRoute(ROUTE))
+        }
+
+    @Test
+    fun `an empty route list from the server clears the stored routes`() =
+        runTest {
+            fixture.givenStored()
+            fixture.remoteRoutes.routesResult = Outcome.Success(emptyList())
+
+            routes.refreshRoutes()
+
+            assertThat(routes.routes.first()).isEmpty()
+        }
+
+    @Test
+    fun `the sales date reaches the server call unchanged and null sends today`() =
+        runTest {
+            routes.refreshRoutes()
+            val date = LocalDate.parse("2026-01-05")
+            fixture.source.emit(AppSettings(depotCode = "202", salesDate = date))
+
+            routes.refreshRoutes()
+
+            assertThat(fixture.calls)
+                .containsExactly(Call("routes", "101", TODAY), Call("routes", "202", date))
+                .inOrder()
+        }
+
+    @Test
+    fun `no request is made before the settings are read`() =
+        runTest(timeout = kotlin.time.Duration.parse("30s")) {
+            val waiting = DataFixture(settings = null)
+            val refresh = async { waiting.routes.refreshRoutes() }
+            runCurrent()
+            assertThat(waiting.calls).isEmpty()
+
+            waiting.source.emit(AppSettings(depotCode = "303"))
+            refresh.await()
+
+            assertThat(waiting.calls).containsExactly(Call("routes", "303", TODAY))
+            waiting.close()
+        }
+
+    @Test
+    fun `the route group of the settings filters the list and not the request`() =
+        runTest {
+            val bakery = testRoute(140, groups = setOf(ProductGroup.BAKERY))
+            val dairy = testRoute(141, groups = setOf(ProductGroup.DAIRY, ProductGroup.NON_IPNC))
+            fixture.source.emit(AppSettings(routeGroup = ProductGroup.NON_IPNC))
+            fixture.remoteRoutes.routesResult = Outcome.Success(listOf(bakery, dairy))
+
+            routes.refreshRoutes()
+
+            assertThat(fixture.remoteRoutes.askedGroups).containsExactly(null)
+            assertThat(routes.routes.first()).containsExactly(dairy)
+            fixture.source.emit(AppSettings())
+            assertThat(routes.routes.first()).containsExactly(bakery, dairy).inOrder()
+        }
+
+    @Test
+    fun `a refresh for a new sales date forgets what was done on the old one`() =
+        runTest {
+            fixture.givenStored()
+            routes.claim(ROUTE)
+            fixture.source.emit(AppSettings(salesDate = TODAY.plusDays(1)))
+
+            routes.refreshRoutes()
+
+            assertThat(stored()?.status).isEqualTo(RouteStatus.NOT_SERVED)
+        }
+
+    @Test
+    fun `refreshed statuses are shown except for a route that waits to be sent`() =
+        runTest {
+            fixture.remoteRoutes.routesResult = Outcome.Success(listOf(testRoute(ROUTE), testRoute(141)))
+            routes.refreshRoutes()
+            fixture.picking.savePick(ROUTE, 1001, Quantity(1, 0))
+            fixture.picking.submit(ROUTE)
+            fixture.remoteRoutes.statusesResult =
+                Outcome.Success(
+                    listOf(ROUTE, 141).map { RouteState(it, RouteStatus.SERVED, RouteLock.FREE) },
+                )
+
+            assertThat(routes.refreshStatuses()).isEqualTo(Outcome.Success(Unit))
+
+            assertThat(routes.routes.first().map { it.status })
+                .containsExactly(RouteStatus.NOT_SERVED, RouteStatus.SERVED)
+                .inOrder()
+        }
+
+    @Test
+    fun `a claim shows the route as served by this device`() =
+        runTest {
+            fixture.givenStored()
+
+            assertThat(routes.claim(ROUTE)).isEqualTo(Outcome.Success(Unit))
+
+            assertThat(stored()?.status).isEqualTo(RouteStatus.SERVING)
+            assertThat(stored()?.lock).isEqualTo(RouteLock.HELD_BY_ME)
+        }
+
+    @Test
+    fun `a route held by someone else is never claimed`() =
+        runTest {
+            fixture.givenStored(testRoute(ROUTE, lock = RouteLock.HELD_BY_OTHER))
+
+            assertThat(routes.claim(ROUTE))
+                .isEqualTo(Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_LOCKED)))
+
+            assertThat(fixture.calls).isEmpty()
+            assertThat(stored()?.lock).isEqualTo(RouteLock.HELD_BY_OTHER)
+        }
+
+    @Test
+    fun `a claimed route with stored products opens without a connection`() =
+        runTest {
+            fixture.givenStored()
+            routes.claim(ROUTE)
+
+            listOf(AppError.Offline, AppError.Timeout).forEach {
+                fixture.remotePicks.lockResult = Outcome.Failure(it)
+
+                assertThat(routes.claim(ROUTE)).isEqualTo(Outcome.Success(Unit))
+            }
+        }
+
+    @Test
+    fun `an unclaimed route does not open without a connection`() =
+        runTest {
+            fixture.givenStored()
+            fixture.remotePicks.lockResult = Outcome.Failure(AppError.Offline)
+
+            assertThat(routes.claim(ROUTE)).isEqualTo(Outcome.Failure(AppError.Offline))
+            assertThat(stored()?.lock).isEqualTo(RouteLock.FREE)
+        }
+
+    @Test
+    fun `a claimed route without products does not open without a connection`() =
+        runTest {
+            fixture.givenStored(products = emptyList())
+            routes.claim(ROUTE)
+            fixture.remotePicks.lockResult = Outcome.Failure(AppError.Offline)
+
+            assertThat(routes.claim(ROUTE)).isEqualTo(Outcome.Failure(AppError.Offline))
+        }
+
+    @Test
+    fun `a refused claim refreshes the statuses`() =
+        runTest {
+            fixture.givenStored()
+            val refused = Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_LOCKED))
+            fixture.remotePicks.lockResult = refused
+            fixture.remoteRoutes.statusesResult =
+                Outcome.Success(listOf(RouteState(ROUTE, RouteStatus.SERVING, RouteLock.HELD_BY_OTHER)))
+
+            assertThat(routes.claim(ROUTE)).isEqualTo(refused)
+
+            assertThat(stored()?.lock).isEqualTo(RouteLock.HELD_BY_OTHER)
+        }
+
+    @Test
+    fun `discard cancels the work, drops the picks, restores the route and frees the lock`() =
+        runTest {
+            fixture.givenStored()
+            routes.claim(ROUTE)
+            fixture.picking.savePick(ROUTE, 1001, Quantity(1, 0))
+            fixture.picking.submit(ROUTE)
+            fixture.calls.clear()
+
+            assertThat(routes.discard(ROUTE)).isEqualTo(Outcome.Success(Unit))
+
+            assertThat(fixture.calls.map { it.name }).containsExactly("cancel", "unlock").inOrder()
+            assertThat(stored()?.status).isEqualTo(RouteStatus.NOT_SERVED)
+            assertThat(stored()?.lock).isEqualTo(RouteLock.FREE)
+            assertThat(
+                fixture.picking
+                    .products(ROUTE)
+                    .first()
+                    .mapNotNull { it.pick },
+            ).isEmpty()
+            assertThat(fixture.picking.pendingSubmissions.first()).isEmpty()
+        }
+
+    @Test
+    fun `discarding offline does not crash and reports that the lock stays`() =
+        runTest {
+            fixture.givenStored()
+            routes.claim(ROUTE)
+            fixture.picking.savePick(ROUTE, 1001, Quantity(1, 0))
+            fixture.remotePicks.unlockResult = Outcome.Failure(AppError.Offline)
+
+            assertThat(routes.discard(ROUTE)).isEqualTo(Outcome.Failure(AppError.Offline))
+
+            assertThat(stored()?.lock).isEqualTo(RouteLock.FREE)
+            assertThat(
+                fixture.picking
+                    .products(ROUTE)
+                    .first()
+                    .mapNotNull { it.pick },
+            ).isEmpty()
+        }
+}

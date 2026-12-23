@@ -1,0 +1,119 @@
+package com.mohammeduzair.easypick.core.data
+
+import androidx.room3.withWriteTransaction
+import com.mohammeduzair.easypick.core.database.EasyPickDatabase
+import com.mohammeduzair.easypick.core.domain.ApiErrorCode
+import com.mohammeduzair.easypick.core.domain.AppError
+import com.mohammeduzair.easypick.core.domain.Outcome
+import com.mohammeduzair.easypick.core.domain.RouteRepository
+import com.mohammeduzair.easypick.core.domain.map
+import com.mohammeduzair.easypick.core.model.Route
+import com.mohammeduzair.easypick.core.model.RouteLock
+import com.mohammeduzair.easypick.core.network.PickRemoteDataSource
+import com.mohammeduzair.easypick.core.network.RouteRemoteDataSource
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
+import java.time.Clock
+import javax.inject.Inject
+
+/** The database is the only thing read. The network only writes into it. */
+internal class OfflineFirstRouteRepository
+    @Inject
+    constructor(
+        private val database: EasyPickDatabase,
+        private val remoteRoutes: RouteRemoteDataSource,
+        private val remotePicks: PickRemoteDataSource,
+        private val settings: CachedSettings,
+        private val scheduler: SubmissionScheduler,
+        private val clock: Clock,
+    ) : RouteRepository {
+        override val routes: Flow<List<Route>> =
+            combine(
+                database.routeDao().observeAll(),
+                settings.stored
+                    .filterNotNull()
+                    .map { it.routeGroup }
+                    .distinctUntilChanged(),
+            ) { rows, group ->
+                rows.filter { group == null || group in it.groups }.map { it.toModel() }
+            }
+
+        override fun route(number: Int): Flow<Route?> = database.routeDao().observe(number).map { it?.toModel() }
+
+        override suspend fun refreshRoutes(): Outcome<Unit> {
+            val day = settings.workDay(clock)
+            database.workDao().deleteOtherWorkDays(day.depotCode, day.date)
+            // All groups are asked for: the group is filtered when reading, so no route's products are dropped.
+            return remoteRoutes.routes(day.depotCode, day.date, group = null).map { routes ->
+                database.routeDao().replaceAll(routes.map { it.toEntity() })
+            }
+        }
+
+        override suspend fun refreshStatuses(): Outcome<Unit> {
+            val day = settings.workDay(clock)
+            return remoteRoutes.statuses(day.depotCode, day.date).map { states ->
+                database.withWriteTransaction {
+                    states
+                        .filter { database.pendingSubmissionDao().find(it.number) == null }
+                        .forEach { database.routeDao().updateStatus(it.number, it.status, it.lock) }
+                }
+            }
+        }
+
+        override suspend fun claim(number: Int): Outcome<Unit> {
+            val day = settings.workDay(clock)
+            // The answer to a write is made on the device and would accept a route someone else holds.
+            if (database.routeDao().find(number)?.lock == RouteLock.HELD_BY_OTHER) {
+                return Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_LOCKED))
+            }
+            return when (val outcome = remotePicks.lock(day.depotCode, day.date, number)) {
+                is Outcome.Success -> {
+                    claimed(number, day)
+                }
+
+                is Outcome.Failure -> {
+                    when {
+                        outcome.error.isNoConnection() && canPickOffline(number) -> {
+                            claimed(number, day)
+                        }
+
+                        outcome.error.isConflict() -> {
+                            refreshStatuses()
+                            outcome
+                        }
+
+                        else -> {
+                            outcome
+                        }
+                    }
+                }
+            }
+        }
+
+        override suspend fun discard(number: Int): Outcome<Unit> {
+            val day = settings.workDay(clock)
+            scheduler.cancel(number)
+            database.workDao().discard(number)
+            return remotePicks.unlock(day.depotCode, day.date, number)
+        }
+
+        private suspend fun claimed(
+            number: Int,
+            day: WorkDay,
+        ): Outcome<Unit> {
+            database.workDao().claim(number, day.depotCode, day.date)
+            return Outcome.Success(Unit)
+        }
+
+        private suspend fun canPickOffline(number: Int): Boolean =
+            database.routeDao().find(number)?.lock == RouteLock.HELD_BY_ME && database.productDao().count(number) > 0
+    }
+
+private fun AppError.isNoConnection() = this == AppError.Offline || this == AppError.Timeout
+
+/** The refusals of a lock that mean the shown statuses are out of date. */
+private fun AppError.isConflict() =
+    this is AppError.Api && (code == ApiErrorCode.ROUTE_LOCKED || code == ApiErrorCode.ROUTE_ALREADY_SERVED)

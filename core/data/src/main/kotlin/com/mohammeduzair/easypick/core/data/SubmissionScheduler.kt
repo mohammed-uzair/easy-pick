@@ -1,0 +1,42 @@
+package com.mohammeduzair.easypick.core.data
+
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
+import java.time.Duration
+import javax.inject.Inject
+
+/** Keeps WorkManager out of the repositories, so their tests only check what was asked for. */
+internal interface SubmissionScheduler {
+    fun schedule(routeNumber: Int)
+
+    fun cancel(routeNumber: Int)
+}
+
+private val FIRST_BACKOFF: Duration = Duration.ofSeconds(30)
+
+private fun workName(routeNumber: Int) = "submit-picks-$routeNumber"
+
+internal class WorkManagerSubmissionScheduler
+    @Inject
+    constructor(
+        private val workManager: WorkManager,
+    ) : SubmissionScheduler {
+        override fun schedule(routeNumber: Int) {
+            val request =
+                OneTimeWorkRequestBuilder<SubmitPicksWorker>()
+                    .setInputData(workDataOf(SubmitPicksWorker.KEY_ROUTE_NUMBER to routeNumber))
+                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, FIRST_BACKOFF)
+                    .build()
+            workManager.enqueueUniqueWork(workName(routeNumber), ExistingWorkPolicy.REPLACE, request)
+        }
+
+        override fun cancel(routeNumber: Int) {
+            workManager.cancelUniqueWork(workName(routeNumber))
+        }
+    }
