@@ -77,6 +77,35 @@ class PickViewModelTest {
         }
 
     @Test
+    fun `every crates and pieces vector is saved as specified`() =
+        runTest {
+            // crates, pieces, units per crate, saved crates, saved pieces
+            val vectors =
+                listOf(
+                    listOf(2, 5, 12, 2, 5),
+                    listOf(2, 30, 12, 4, 6),
+                    listOf(0, 12, 12, 1, 0),
+                    listOf(3, 4, 1, 7, 0),
+                    listOf(0, 0, 24, 0, 0),
+                    // No usable crate size: kept as typed.
+                    listOf(5, 5, 0, 5, 5),
+                    listOf(2, 95, 40, 4, 15),
+                    listOf(0, 40, 40, 1, 0),
+                    listOf(3, 0, 12, 3, 0),
+                )
+            vectors.forEach { (crates, pieces, unitsPerCrate, savedCrates, savedPieces) ->
+                picking.emit(140, listOf(testProduct(number = 1, unitsPerCrate = unitsPerCrate)))
+
+                PickViewModel(140, 1, picking, order, feedback, SavedStateHandle())
+                    .onIntent(PickIntent.ConfirmClicked(1, "$crates", "$pieces"))
+                runCurrent()
+
+                assertThat(picking.savedPicks.last()).isEqualTo(saved(1, savedCrates, savedPieces))
+            }
+            assertThat(picking.savedPicks).hasSize(vectors.size)
+        }
+
+    @Test
     fun `empty fields count as zero and signs are dropped`() =
         withSheet { viewModel, _, _ ->
             send(viewModel, PickIntent.ConfirmClicked(1, "", "-7"))
