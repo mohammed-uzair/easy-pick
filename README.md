@@ -2,7 +2,7 @@
 
 An Android app for warehouse picking without paper. A picker claims a delivery route, picks its products by crates and pieces, and submits the result. Claiming a route needs a network connection, unless this device already holds it and has its products stored. Picking and submitting also work offline.
 
-**Status.** In development. The build, the module structure and the quality gates are in place. The data layer and the screens are not built yet: today the app only shows "Easy Pick". The text below describes the target design.
+**Status.** In development. The build, the module structure, the quality gates and the data layer are in place. The feature screens are not built yet: today the app shows four tabs with placeholders. The text below describes the target design.
 
 ## Try it
 
@@ -12,7 +12,7 @@ cd easy-pick
 ./gradlew :app:installDebug
 ```
 
-Once the data layer is built, the app will read its sample data from the [`mock-api`](mock-api) folder of this repository on GitHub, so the first start will need a network. Nothing reads that folder yet. No server, account or key is needed.
+The data layer reads its sample data from the [`mock-api`](mock-api) folder of this repository on GitHub. No screen loads it yet; once the screens do, the first start will need a network. No server, account or key is needed.
 
 ## Tech stack
 
@@ -53,6 +53,8 @@ The build checks module dependencies against the rules in [`build-logic`](build-
 **Offline first.** Screens read only from Room. Picks are stored at once in their own table, so a refresh can't overwrite them. Submissions wait in an outbox and are sent by WorkManager when the network returns.
 
 **One backend contract.** Reads are static JSON files on GitHub. Writes are answered on the device by an OkHttp interceptor, so Retrofit, JSON parsing and error handling run as they would against a real server.
+
+More detail: [architecture and decision records](docs/architecture.md).
 
 ## Build types
 `debug` and `release`. Debug builds add the suffix `.debug` to `com.mohammeduzair.easypick`.
