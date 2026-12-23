@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_open">مفتوح</string>
+    <string name="status_in_progress">قيد التنفيذ</string>
+    <string name="status_partial">جزئي</string>
+    <string name="status_done">مكتمل</string>
+    <string name="error_offline">لا يوجد اتصال. تحقق من الشبكة وحاول مرة أخرى.</string>
+    <string name="error_timeout">استغرق الطلب وقتًا طويلاً. حاول مرة أخرى.</string>
+    <string name="error_server">توجد مشكلة في الخادم. حاول لاحقًا.</string>
+    <string name="error_unexpected">حدث خطأ ما. حاول مرة أخرى.</string>
+    <string name="error_invalid_request">لم يتم قبول الطلب.</string>
+    <string name="error_route_not_found">هذا المسار لم يعد موجودًا.</string>
+    <string name="error_depot_not_found">لم يتم العثور على هذا المستودع. تحقق من رمز المستودع في الإعدادات.</string>
+    <string name="error_route_locked">شخص آخر يعمل على هذا المسار.</string>
+    <string name="error_route_already_served">هذا المسار مكتمل بالفعل.</string>
+    <string name="error_lock_required">لم يعد هذا المسار محجوزًا لك. افتحه مرة أخرى قبل الإرسال.</string>
+    <string name="error_nothing_picked">اختر منتجًا واحدًا على الأقل قبل الإرسال.</string>
+    <string name="error_unknown_product">أحد المنتجات لم يعد ضمن هذا المسار. حدّث ثم حاول مرة أخرى.</string>
+    <string name="error_refused">رفض الخادم الطلب.</string>
+    <string name="quantity_spoken">%1$s، %2$s</string>
+    <string name="filter_title">التصفية والترتيب</string>
+    <string name="filter_sort_by">الترتيب حسب</string>
+    <string name="filter_route_number">رقم المسار</string>
+    <string name="filter_route_name">اسم المسار</string>
+    <string name="filter_product_number">رقم المنتج</string>
+    <string name="filter_product_name">اسم المنتج</string>
+    <string name="filter_status">الحالة</string>
+    <string name="filter_ascending">تصاعدي</string>
+    <string name="filter_descending">تنازلي</string>
+    <string name="filter_category">الفئة</string>
+    <string name="filter_bakery">المخبوزات</string>
+    <string name="filter_poultry">الدواجن</string>
+    <string name="filter_dairy">الألبان</string>
+    <string name="filter_type">النوع</string>
+    <string name="filter_ipnc">IPNC</string>
+    <string name="filter_non_ipnc">غير IPNC</string>
+    <string name="filter_customer_only">طلبات العملاء فقط</string>
+    <string name="filter_reset">إعادة تعيين</string>
+    <string name="catalogue_status">حالة المسار</string>
+    <string name="catalogue_pick_status">حالة المنتج</string>
+    <string name="catalogue_quantity">الكميات</string>
+    <string name="catalogue_errors">رسائل الخطأ</string>
+    <string name="catalogue_feedback">التنبيهات</string>
+    <string name="catalogue_positive">نجاح</string>
+    <string name="catalogue_negative">فشل</string>
+    <plurals name="quantity_crates">
+        <item quantity="zero">%d صندوق</item>
+        <item quantity="one">صندوق واحد (%d)</item>
+        <item quantity="two">صندوقان (%d)</item>
+        <item quantity="few">%d صناديق</item>
+        <item quantity="many">%d صندوقًا</item>
+        <item quantity="other">%d صندوق</item>
+    </plurals>
+    <plurals name="quantity_pieces">
+        <item quantity="zero">%d قطعة</item>
+        <item quantity="one">قطعة واحدة (%d)</item>
+        <item quantity="two">قطعتان (%d)</item>
+        <item quantity="few">%d قطع</item>
+        <item quantity="many">%d قطعة</item>
+        <item quantity="other">%d قطعة</item>
+    </plurals>
+    <plurals name="filter_show_results">
+        <item quantity="zero">عرض %d نتيجة</item>
+        <item quantity="one">عرض نتيجة واحدة (%d)</item>
+        <item quantity="two">عرض نتيجتين (%d)</item>
+        <item quantity="few">عرض %d نتائج</item>
+        <item quantity="many">عرض %d نتيجة</item>
+        <item quantity="other">عرض %d نتيجة</item>
+    </plurals>
+</resources>

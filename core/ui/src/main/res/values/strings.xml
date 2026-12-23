@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_open">Open</string>
+    <string name="status_in_progress">In progress</string>
+    <string name="status_partial">Partial</string>
+    <string name="status_done">Done</string>
+    <string name="error_offline">No connection. Check the network and try again.</string>
+    <string name="error_timeout">The request took too long. Try again.</string>
+    <string name="error_server">The server has a problem. Try again later.</string>
+    <string name="error_unexpected">Something went wrong. Try again.</string>
+    <string name="error_invalid_request">The request was not accepted.</string>
+    <string name="error_route_not_found">This route no longer exists.</string>
+    <string name="error_depot_not_found">This depot was not found. Check the depot code in settings.</string>
+    <string name="error_route_locked">Someone else is working on this route.</string>
+    <string name="error_route_already_served">This route is already done.</string>
+    <string name="error_lock_required">This route is no longer reserved for you. Open it again before you submit.</string>
+    <string name="error_nothing_picked">Pick at least one product before you submit.</string>
+    <string name="error_unknown_product">A product is no longer on this route. Refresh and try again.</string>
+    <string name="error_refused">The server refused the request.</string>
+    <string name="quantity_spoken">%1$s, %2$s</string>
+    <string name="filter_title">Filter and sort</string>
+    <string name="filter_sort_by">Sort by</string>
+    <string name="filter_route_number">Route number</string>
+    <string name="filter_route_name">Route name</string>
+    <string name="filter_product_number">Product number</string>
+    <string name="filter_product_name">Product name</string>
+    <string name="filter_status">Status</string>
+    <string name="filter_ascending">Ascending</string>
+    <string name="filter_descending">Descending</string>
+    <string name="filter_category">Category</string>
+    <string name="filter_bakery">Bakery</string>
+    <string name="filter_poultry">Poultry</string>
+    <string name="filter_dairy">Dairy</string>
+    <string name="filter_type">Type</string>
+    <string name="filter_ipnc">IPNC</string>
+    <string name="filter_non_ipnc">Non-IPNC</string>
+    <string name="filter_customer_only">Customer only</string>
+    <string name="filter_reset">Reset</string>
+    <string name="catalogue_status">Route status</string>
+    <string name="catalogue_pick_status">Product status</string>
+    <string name="catalogue_quantity">Quantities</string>
+    <string name="catalogue_errors">Error messages</string>
+    <string name="catalogue_feedback">Feedback</string>
+    <string name="catalogue_positive">Success</string>
+    <string name="catalogue_negative">Failure</string>
+    <plurals name="quantity_crates">
+        <item quantity="one">%d crate</item>
+        <item quantity="other">%d crates</item>
+    </plurals>
+    <plurals name="quantity_pieces">
+        <item quantity="one">%d piece</item>
+        <item quantity="other">%d pieces</item>
+    </plurals>
+    <plurals name="filter_show_results">
+        <item quantity="one">Show %d result</item>
+        <item quantity="other">Show %d results</item>
+    </plurals>
+</resources>
