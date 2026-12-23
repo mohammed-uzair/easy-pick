@@ -1,0 +1,221 @@
+package com.mohammeduzair.easypick.feature.settings
+
+import app.cash.turbine.test
+import com.google.common.truth.Truth.assertThat
+import com.mohammeduzair.easypick.core.domain.WorkDayResult
+import com.mohammeduzair.easypick.core.model.AppSettings
+import com.mohammeduzair.easypick.core.model.ProductGroup
+import com.mohammeduzair.easypick.core.model.ThemeSetting
+import com.mohammeduzair.easypick.core.testing.FakeSettingsRepository
+import com.mohammeduzair.easypick.core.testing.MainDispatcherRule
+import com.mohammeduzair.easypick.core.testing.WorkDayChange
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import java.time.Clock
+import java.time.LocalDate
+import java.time.ZoneOffset
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SettingsViewModelTest {
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
+
+    private val today = LocalDate.of(2026, 3, 10)
+    private val clock = Clock.fixed(today.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC)
+    private val repository = FakeSettingsRepository()
+
+    private fun viewModel() = SettingsViewModel(repository, clock)
+
+    private fun TestScope.send(
+        viewModel: SettingsViewModel,
+        vararg intents: SettingsIntent,
+    ) {
+        intents.forEach {
+            viewModel.onIntent(it)
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun `the screen loads the stored settings`() =
+        runTest {
+            viewModel().state.test {
+                assertThat(awaitItem().isLoading).isTrue()
+
+                val loaded = awaitItem()
+
+                assertThat(loaded.depotCode).isEqualTo("101")
+                assertThat(loaded.salesDate).isEqualTo(today)
+            }
+        }
+
+    @Test
+    fun `an entered depot code is stored`() =
+        runTest {
+            send(viewModel(), SettingsIntent.DepotEntered("202"))
+
+            assertThat(repository.workDayChanges).containsExactly(WorkDayChange("202", null, false))
+        }
+
+    @Test
+    fun `an invalid or unchanged depot code is not stored`() =
+        runTest {
+            val viewModel = viewModel()
+
+            send(
+                viewModel,
+                SettingsIntent.DepotEntered(""),
+                SettingsIntent.DepotEntered("1234567"),
+                SettingsIntent.DepotEntered("101"),
+            )
+
+            assertThat(repository.workDayChanges).isEmpty()
+        }
+
+    @Test
+    fun `an allowed date is stored and today is stored as not set`() =
+        runTest {
+            val viewModel = viewModel()
+            send(viewModel, SettingsIntent.SalesDatePicked(today.plusDays(2)))
+            repository.emit(AppSettings(salesDate = today.plusDays(2)))
+
+            send(viewModel, SettingsIntent.SalesDatePicked(today))
+
+            assertThat(repository.workDayChanges)
+                .containsExactly(
+                    WorkDayChange("101", today.plusDays(2), false),
+                    WorkDayChange("101", null, false),
+                ).inOrder()
+        }
+
+    @Test
+    fun `a date out of range is not stored`() =
+        runTest {
+            val viewModel = viewModel()
+
+            send(
+                viewModel,
+                SettingsIntent.SalesDatePicked(today.plusDays(3)),
+                SettingsIntent.SalesDatePicked(today.minusDays(3)),
+            )
+
+            assertThat(repository.workDayChanges).isEmpty()
+        }
+
+    @Test
+    fun `a stored date that is out of range is dropped with a new depot`() =
+        runTest {
+            repository.emit(AppSettings(salesDate = today.minusDays(9)))
+
+            send(viewModel(), SettingsIntent.DepotEntered("202"))
+
+            assertThat(repository.workDayChanges).containsExactly(WorkDayChange("202", null, false))
+        }
+
+    @Test
+    fun `unsent picks are asked about and discarded only on confirm`() =
+        runTest {
+            repository.onSetWorkDay = {
+                if (it.discardPicks) WorkDayResult.CHANGED else WorkDayResult.PICKS_WAITING
+            }
+            val viewModel = viewModel()
+
+            viewModel.state.test {
+                runCurrent()
+                send(viewModel, SettingsIntent.DepotEntered("202"))
+                assertThat(expectMostRecentItem().dialog).isEqualTo(SettingsDialog.DiscardPicks("202", null))
+                assertThat(repository.workDayChanges).containsExactly(WorkDayChange("202", null, false))
+
+                send(viewModel, SettingsIntent.DiscardConfirmed)
+
+                assertThat(expectMostRecentItem().dialog).isNull()
+                assertThat(repository.workDayChanges.last()).isEqualTo(WorkDayChange("202", null, true))
+            }
+        }
+
+    @Test
+    fun `cancelling keeps the picks and puts the old depot code back`() =
+        runTest {
+            repository.onSetWorkDay = { WorkDayResult.PICKS_WAITING }
+            val viewModel = viewModel()
+
+            viewModel.state.test {
+                runCurrent()
+                send(viewModel, SettingsIntent.DepotTyped("202"), SettingsIntent.DepotEntered("202"))
+
+                send(viewModel, SettingsIntent.DialogDismissed)
+
+                val state = expectMostRecentItem()
+                assertThat(state.dialog).isNull()
+                assertThat(state.depotText).isEqualTo("101")
+                assertThat(state.depotResets).isEqualTo(1)
+                assertThat(repository.workDayChanges).hasSize(1)
+            }
+        }
+
+    @Test
+    fun `a second request while the work day is changing is ignored`() =
+        runTest {
+            val answer = CompletableDeferred<WorkDayResult>()
+            repository.onSetWorkDay = { answer.await() }
+            val viewModel = viewModel()
+
+            viewModel.onIntent(SettingsIntent.DepotEntered("202"))
+            viewModel.onIntent(SettingsIntent.DepotEntered("202"))
+            runCurrent()
+            answer.complete(WorkDayResult.CHANGED)
+            runCurrent()
+
+            assertThat(repository.workDayChanges).hasSize(1)
+        }
+
+    @Test
+    fun `every preference is stored at once`() =
+        runTest {
+            send(
+                viewModel(),
+                SettingsIntent.RouteGroupSelected(ProductGroup.DAIRY),
+                SettingsIntent.ThemeSelected(ThemeSetting.DARK),
+                SettingsIntent.SoundsChanged(false),
+                SettingsIntent.AnalyticsChanged(true),
+            )
+
+            assertThat(repository.setRouteGroups).containsExactly(ProductGroup.DAIRY)
+            assertThat(repository.setThemes).containsExactly(ThemeSetting.DARK)
+            assertThat(repository.setSoundsEnabledValues).containsExactly(false)
+            assertThat(repository.setAnalyticsConsentValues).containsExactly(true)
+        }
+
+    @Test
+    fun `a selected language is applied and shown`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.effects.test {
+                viewModel.onIntent(SettingsIntent.LanguageSelected(LanguageOption.ARABIC))
+
+                assertThat(awaitItem()).isEqualTo(SettingsEffect.ApplyLanguage(LanguageOption.ARABIC))
+            }
+            viewModel.state.test {
+                runCurrent()
+                assertThat(expectMostRecentItem().language).isEqualTo(LanguageOption.ARABIC)
+            }
+        }
+
+    @Test
+    fun `an about row opens its item`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.effects.test {
+                viewModel.onIntent(SettingsIntent.AboutClicked(AboutItem.LICENCES))
+
+                assertThat(awaitItem()).isEqualTo(SettingsEffect.Open(AboutItem.LICENCES))
+            }
+        }
+}
