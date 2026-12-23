@@ -2,6 +2,10 @@ package com.mohammeduzair.easypick
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -11,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.navigation.EntryBuilder
 import com.mohammeduzair.easypick.core.navigation.Navigator
+import com.mohammeduzair.easypick.core.navigation.OnboardingKey
 import com.mohammeduzair.easypick.core.navigation.ProductsKey
 import org.junit.Rule
 import org.junit.Test
@@ -18,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+private const val ONBOARDING = "onboarding stand-in"
 private val TabNames = listOf("Home", "Routes", "Statistics", "Settings")
 
 @RunWith(RobolectricTestRunner::class)
@@ -31,7 +37,10 @@ class EasyPickAppTest {
     // A feature that adds no destination, only to get hold of the navigator.
     private val entryBuilders: Set<EntryBuilder> = setOf { navigator = it }
 
-    private fun show() = composeRule.setContent { EasyPickApp(entryBuilders) }
+    // Stands in for the screen of the onboarding feature, which needs Hilt.
+    private val onboardingBuilders: Set<EntryBuilder> = setOf({ _ -> entry<OnboardingKey> { Text(ONBOARDING) } })
+
+    private fun show() = composeRule.setContent { EasyPickApp(entryBuilders, onboardingCompleted = true) }
 
     private fun open(productsOfRoute: Int) {
         composeRule.runOnIdle { navigator.navigate(ProductsKey(productsOfRoute)) }
@@ -52,6 +61,34 @@ class EasyPickAppTest {
 
         TabNames.forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
         composeRule.onNodeWithText("Home").assertIsSelected()
+    }
+
+    @Test
+    fun `before onboarding is completed only onboarding shows and back leaves the app`() {
+        composeRule.setContent { EasyPickApp(onboardingBuilders, onboardingCompleted = false) }
+
+        composeRule.onNodeWithText(ONBOARDING).assertIsDisplayed()
+        TabNames.forEach { composeRule.onNodeWithText(it).assertDoesNotExist() }
+        assertThat(systemBackIsHandled()).isFalse()
+    }
+
+    @Test
+    fun `completed onboarding is replaced by Home and does not come back`() {
+        var completed by mutableStateOf(false)
+        val restorationTester = StateRestorationTester(composeRule)
+        restorationTester.setContent { EasyPickApp(onboardingBuilders, onboardingCompleted = completed) }
+
+        completed = true
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Home").assertIsSelected()
+        composeRule.onNodeWithText(ONBOARDING).assertDoesNotExist()
+        assertThat(systemBackIsHandled()).isFalse()
+
+        restorationTester.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithText("Home").assertIsSelected()
+        composeRule.onNodeWithText(ONBOARDING).assertDoesNotExist()
     }
 
     @Test
@@ -87,7 +124,7 @@ class EasyPickAppTest {
     @Test
     fun `the selected tab and its destinations survive recreation`() {
         val restorationTester = StateRestorationTester(composeRule)
-        restorationTester.setContent { EasyPickApp(entryBuilders) }
+        restorationTester.setContent { EasyPickApp(entryBuilders, onboardingCompleted = true) }
         composeRule.onNodeWithText("Routes").performClick()
         open(productsOfRoute = 140)
 

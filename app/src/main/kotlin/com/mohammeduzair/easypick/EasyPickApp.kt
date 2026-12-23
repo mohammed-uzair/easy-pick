@@ -2,7 +2,10 @@ package com.mohammeduzair.easypick
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -15,15 +18,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.navigation.BottomSheetSceneStrategy
 import com.mohammeduzair.easypick.core.navigation.EntryBuilder
 import com.mohammeduzair.easypick.core.navigation.HomeKey
+import com.mohammeduzair.easypick.core.navigation.NavigationState
 import com.mohammeduzair.easypick.core.navigation.Navigator
+import com.mohammeduzair.easypick.core.navigation.OnboardingKey
 import com.mohammeduzair.easypick.core.navigation.RoutesKey
 import com.mohammeduzair.easypick.core.navigation.SettingsKey
 import com.mohammeduzair.easypick.core.navigation.StatisticsKey
@@ -42,48 +52,87 @@ private enum class Tab(
 
 private val TopLevelKeys: Set<NavKey> = Tab.entries.map { it.key }.toSet()
 
-/** The shell: the four tabs, each with its own back stack, around the current destination. */
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+/** Onboarding until it is completed, then the shell. */
 @Composable
 internal fun EasyPickApp(
     entryBuilders: Set<EntryBuilder>,
+    onboardingCompleted: Boolean,
     modifier: Modifier = Modifier,
+    darkTheme: Boolean = isSystemInDarkTheme(),
 ) {
-    EasyPickTheme {
+    EasyPickTheme(darkTheme) {
         val state = rememberNavigationState(HomeKey, TopLevelKeys)
         val navigator = remember(state) { Navigator(state) }
-        val onTab = state.backStacks.getValue(state.topLevelKey).lastOrNull() in TopLevelKeys
-        val barType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfoV2())
-
-        NavigationSuiteScaffold(
-            navigationSuiteItems = {
-                Tab.entries.forEach { tab ->
-                    item(
-                        selected = tab.key == state.topLevelKey,
-                        onClick = { navigator.navigate(tab.key) },
-                        icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                        label = { Text(stringResource(tab.label)) },
-                    )
-                }
-            },
-            modifier = modifier,
-            layoutType = if (onTab) barType else NavigationSuiteType.None,
-        ) {
-            NavDisplay(
-                entries =
-                    state.toEntries(
-                        entryProvider(fallback = ::placeholderEntry) {
-                            entryBuilders.forEach { builder -> builder(navigator) }
-                        },
-                    ),
-                sceneStrategies =
-                    listOf(
-                        remember { DialogSceneStrategy() },
-                        remember { BottomSheetSceneStrategy() },
-                        rememberListDetailSceneStrategy(),
-                    ),
-                onBack = navigator::goBack,
-            )
+        val entries =
+            entryProvider(fallback = ::placeholderEntry) {
+                entryBuilders.forEach { builder -> builder(navigator) }
+            }
+        if (onboardingCompleted) {
+            Shell(state, navigator, entries, modifier)
+        } else {
+            Onboarding(entries, modifier)
         }
+    }
+}
+
+/** Has a back stack of its own, so back leaves the app and nothing returns here once it is completed. */
+@Composable
+private fun Onboarding(
+    entries: (NavKey) -> NavEntry<NavKey>,
+    modifier: Modifier = Modifier,
+) {
+    Surface(modifier.fillMaxSize()) {
+        NavDisplay(
+            entries =
+                rememberDecoratedNavEntries(
+                    backStack = rememberNavBackStack(OnboardingKey),
+                    entryDecorators =
+                        listOf(
+                            rememberSaveableStateHolderNavEntryDecorator(),
+                            rememberViewModelStoreNavEntryDecorator(),
+                        ),
+                    entryProvider = entries,
+                ),
+            onBack = {},
+        )
+    }
+}
+
+/** The four tabs, each with its own back stack, around the current destination. */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+private fun Shell(
+    state: NavigationState,
+    navigator: Navigator,
+    entries: (NavKey) -> NavEntry<NavKey>,
+    modifier: Modifier = Modifier,
+) {
+    val onTab = state.backStacks.getValue(state.topLevelKey).lastOrNull() in TopLevelKeys
+    val barType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfoV2())
+
+    NavigationSuiteScaffold(
+        navigationSuiteItems = {
+            Tab.entries.forEach { tab ->
+                item(
+                    selected = tab.key == state.topLevelKey,
+                    onClick = { navigator.navigate(tab.key) },
+                    icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                    label = { Text(stringResource(tab.label)) },
+                )
+            }
+        },
+        modifier = modifier,
+        layoutType = if (onTab) barType else NavigationSuiteType.None,
+    ) {
+        NavDisplay(
+            entries = state.toEntries(entries),
+            sceneStrategies =
+                listOf(
+                    remember { DialogSceneStrategy() },
+                    remember { BottomSheetSceneStrategy() },
+                    rememberListDetailSceneStrategy(),
+                ),
+            onBack = navigator::goBack,
+        )
     }
 }
