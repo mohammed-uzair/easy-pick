@@ -42,6 +42,7 @@ import com.mohammeduzair.easypick.core.model.DailyPapersSaved
 import kotlinx.collections.immutable.ImmutableList
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
+import java.time.format.DecimalStyle
 import java.time.format.FormatStyle
 import java.util.Locale
 
@@ -67,7 +68,7 @@ internal fun LineChart(
     var selected by remember(days) { mutableStateOf(initialSelected) }
     val locale = LocalConfiguration.current.locales[0]
     val numbers = remember(locale) { NumberFormat.getIntegerInstance(locale) }
-    val fullDate = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
+    val fullDate = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).localized(locale) }
     val highest = days.maxBy { it.sheets }
     val lowest = days.minBy { it.sheets }
     val summary =
@@ -103,6 +104,10 @@ internal fun LineChart(
     }
 }
 
+/** Words and digits of [locale], so that dates match the numbers beside them. */
+private fun DateTimeFormatter.localized(locale: Locale): DateTimeFormatter =
+    withLocale(locale).withDecimalStyle(DecimalStyle.of(locale))
+
 @Composable
 private fun ValueAxis(
     top: Long,
@@ -124,7 +129,9 @@ private fun DateAxis(
     locale: Locale,
 ) {
     val format =
-        remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMd"), locale) }
+        remember(locale) {
+            DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMd")).localized(locale)
+        }
     val labels = dateLabels(days.first().date, days.last().date)
     Row(
         modifier = Modifier.fillMaxWidth(),

@@ -63,10 +63,10 @@ class StatisticsScreenTest {
         show(StatisticsSamples.content)
         val chart = composeRule.onNodeWithContentDescription(SUMMARY)
 
-        chart.performTouchInput { click(centerRight.copy(x = right - 20f)) }
+        chart.performTouchInput { click(centerRight.copy(x = right - 1f)) }
         chart.assert(hasState("3,200 sheets, Dec 23, 2026"))
 
-        chart.performTouchInput { swipe(start = centerRight.copy(x = right - 20f), end = center) }
+        chart.performTouchInput { swipe(start = centerRight.copy(x = right - 1f), end = center) }
         val moved =
             SemanticsMatcher("another day is marked") { "Dec 23" !in it.config[SemanticsProperties.StateDescription] }
         chart.assert(moved)
