@@ -3,7 +3,12 @@ package com.mohammeduzair.easypick
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.mohammeduzair.easypick.core.common.ApplicationScope
+import com.mohammeduzair.easypick.core.data.SubmissionRecovery
+import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -13,11 +18,19 @@ class EasyPickApplication :
     Configuration.Provider {
     @Inject lateinit var workerFactory: HiltWorkerFactory
 
+    // Lazy: it needs WorkManager, which is configured with the factory above and so comes after injection.
+    @Inject lateinit var submissionRecovery: Lazy<SubmissionRecovery>
+
+    @Inject
+    @field:ApplicationScope
+    lateinit var applicationScope: CoroutineScope
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
     override fun onCreate() {
         super.onCreate()
         if (BuildConfig.DEBUG) Timber.plant(Timber.DebugTree())
+        applicationScope.launch { submissionRecovery.get().rescheduleLost() }
     }
 }

@@ -7,6 +7,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import kotlinx.coroutines.flow.first
 import java.time.Duration
 import javax.inject.Inject
 
@@ -15,6 +16,9 @@ internal interface SubmissionScheduler {
     fun schedule(routeNumber: Int)
 
     fun cancel(routeNumber: Int)
+
+    /** Whether work for the route is still waiting or running. */
+    suspend fun isScheduled(routeNumber: Int): Boolean
 }
 
 private val FIRST_BACKOFF: Duration = Duration.ofSeconds(30)
@@ -39,4 +43,7 @@ internal class WorkManagerSubmissionScheduler
         override fun cancel(routeNumber: Int) {
             workManager.cancelUniqueWork(workName(routeNumber))
         }
+
+        override suspend fun isScheduled(routeNumber: Int): Boolean =
+            workManager.getWorkInfosForUniqueWorkFlow(workName(routeNumber)).first().any { !it.state.isFinished }
     }

@@ -201,6 +201,11 @@ internal class RecordingScheduler(
     val cancelled = mutableListOf<Int>()
     var onCancel: () -> Unit = {}
 
+    /** Routes whose work is still waiting or running. */
+    val working = mutableSetOf<Int>()
+
+    override suspend fun isScheduled(routeNumber: Int) = routeNumber in working
+
     override fun schedule(routeNumber: Int) {
         scheduled += routeNumber
     }

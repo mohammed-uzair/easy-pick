@@ -10,6 +10,7 @@ import androidx.work.WorkManager
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,4 +52,17 @@ class WorkManagerSubmissionSchedulerTest {
         scheduler.cancel(140)
         assertThat(work().single().state).isEqualTo(WorkInfo.State.CANCELLED)
     }
+
+    @Test
+    fun `work counts as scheduled only until it is finished or cancelled`() =
+        runTest {
+            val scheduler = WorkManagerSubmissionScheduler(workManager)
+            assertThat(scheduler.isScheduled(140)).isFalse()
+
+            scheduler.schedule(140)
+            assertThat(scheduler.isScheduled(140)).isTrue()
+
+            scheduler.cancel(140)
+            assertThat(scheduler.isScheduled(140)).isFalse()
+        }
 }

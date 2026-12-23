@@ -6,9 +6,11 @@ import com.mohammeduzair.easypick.core.analytics.AnalyticsConsent
 import com.mohammeduzair.easypick.core.data.CachedSettings
 import com.mohammeduzair.easypick.core.data.DefaultSettingsRepository
 import com.mohammeduzair.easypick.core.data.DefaultStatisticsRepository
+import com.mohammeduzair.easypick.core.data.DefaultSubmissionRecovery
 import com.mohammeduzair.easypick.core.data.DefaultTicketRepository
 import com.mohammeduzair.easypick.core.data.OfflineFirstPickingRepository
 import com.mohammeduzair.easypick.core.data.OfflineFirstRouteRepository
+import com.mohammeduzair.easypick.core.data.SubmissionRecovery
 import com.mohammeduzair.easypick.core.data.SubmissionScheduler
 import com.mohammeduzair.easypick.core.data.WorkManagerSubmissionScheduler
 import com.mohammeduzair.easypick.core.domain.PickingRepository
@@ -47,6 +49,9 @@ internal interface DataModule {
     @Binds
     @Singleton
     fun settingsRepository(repository: DefaultSettingsRepository): SettingsRepository
+
+    @Binds
+    fun submissionRecovery(recovery: DefaultSubmissionRecovery): SubmissionRecovery
 
     @Binds
     fun analyticsConsent(settings: CachedSettings): AnalyticsConsent
