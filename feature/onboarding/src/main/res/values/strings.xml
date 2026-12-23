@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_routes_title">Find routes fast</string>
+    <string name="onboarding_routes_message">Search, filter and sort to get to your next route in moments.</string>
+    <string name="onboarding_scan_title">Scan barcodes</string>
+    <string name="onboarding_scan_message">Point the camera at a barcode to open a route or a product.</string>
+    <string name="onboarding_offline_title">Pick offline</string>
+    <string name="onboarding_offline_message">Keep picking without a connection. Your picks are sent when it returns.</string>
+    <string name="onboarding_paper_title">Save paper</string>
+    <string name="onboarding_paper_message">Pick without printed lists and see how much paper you saved.</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_done">Done</string>
+    <string name="onboarding_page">Page %1$d of %2$d</string>
+</resources>

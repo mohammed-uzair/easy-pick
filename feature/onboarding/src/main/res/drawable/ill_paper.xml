@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One colour in several strengths: the screen tints it with the theme. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <path
+        android:fillAlpha="0.12"
+        android:fillColor="@android:color/black"
+        android:pathData="M100,10a90,90 0,1 1,0 180a90,90 0,1 1,0 -180z" />
+    <path
+        android:fillAlpha="0.4"
+        android:fillColor="@android:color/black"
+        android:pathData="M48,64h58v76H48z" />
+    <path
+        android:pathData="M62,50h58v76"
+        android:strokeColor="@android:color/black"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="7" />
+    <path
+        android:pathData="M60,84h34M60,100h34M60,116h22"
+        android:strokeColor="@android:color/black"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="6" />
+    <path
+        android:fillColor="@android:color/black"
+        android:pathData="M164,92c-42,0 -68,22 -68,52c0,8 2,14 4,18c4,-24 20,-40 42,-48c-16,12 -28,28 -32,50c36,8 58,-22 54,-72z" />
+</vector>

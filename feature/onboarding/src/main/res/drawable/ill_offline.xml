@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One colour in several strengths: the screen tints it with the theme. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <path
+        android:fillAlpha="0.12"
+        android:fillColor="@android:color/black"
+        android:pathData="M100,10a90,90 0,1 1,0 180a90,90 0,1 1,0 -180z" />
+    <path
+        android:pathData="M58,42h60a10,10 0,0 1,10 10v100a10,10 0,0 1,-10 10H58a10,10 0,0 1,-10 -10V52a10,10 0,0 1,10 -10z"
+        android:strokeColor="@android:color/black"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="8" />
+    <path
+        android:pathData="M64,76l7,7l13,-14M64,108l7,7l13,-14"
+        android:strokeColor="@android:color/black"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="7" />
+    <path
+        android:fillAlpha="0.4"
+        android:fillColor="@android:color/black"
+        android:pathData="M92,72h22v8H92zM92,104h22v8H92zM66,136h46v8H66z" />
+    <path
+        android:fillColor="@android:color/black"
+        android:pathData="M138,116a18,18 0,0 1,32 6a14,14 0,0 1,-2 28h-30a17,17 0,0 1,0 -34z" />
+    <path
+        android:pathData="M130,108L174,160"
+        android:strokeColor="@android:color/black"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="7" />
+</vector>
