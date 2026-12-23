@@ -1,0 +1,26 @@
+# Build output, secrets and local files never reach the repository
+build/
+**/build/
+.gradle/
+.kotlin/
+out/
+local.properties
+*.apk
+*.aab
+*.class
+*.hprof
+.revamp/secrets/
+.revamp/local/
+google-services.json
+keystore.properties
+*.jks
+*.keystore
+!gradle-wrapper.jar
+
+# IDE and native build files
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/

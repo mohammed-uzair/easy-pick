@@ -1,0 +1,71 @@
+plugins {
+    id("easypick.android.application")
+    id("easypick.android.compose")
+    id("easypick.hilt")
+    alias(libs.plugins.androidx.baselineprofile)
+    alias(libs.plugins.kotlin.serialization)
+}
+// Firebase needs a configuration file that is not part of the repository.
+if (file("google-services.json").exists()) {
+    apply(
+        plugin =
+            libs.plugins.google.services
+                .get()
+                .pluginId,
+    )
+    apply(
+        plugin =
+            libs.plugins.firebase.crashlytics
+                .get()
+                .pluginId,
+    )
+}
+
+android {
+    namespace = "com.mohammeduzair.easypick"
+    buildFeatures.buildConfig = true
+    defaultConfig {
+        applicationId = "com.mohammeduzair.easypick"
+        versionCode = 20000
+        versionName = "2.0.0"
+    }
+}
+dependencies {
+    implementation(project(":core:analytics"))
+    implementation(project(":core:common"))
+    implementation(project(":core:data"))
+    implementation(project(":core:database"))
+    implementation(project(":core:datastore"))
+    implementation(project(":core:designsystem"))
+    implementation(project(":core:domain"))
+    implementation(project(":core:model"))
+    implementation(project(":core:mvi"))
+    implementation(project(":core:navigation"))
+    implementation(project(":core:network"))
+    implementation(project(":core:scanner"))
+    implementation(project(":core:ui"))
+    implementation(project(":feature:home"))
+    implementation(project(":feature:onboarding"))
+    implementation(project(":feature:picking"))
+    implementation(project(":feature:routes"))
+    implementation(project(":feature:settings"))
+    implementation(project(":feature:statistics"))
+    implementation(project(":feature:tickets"))
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.compose.material3.navigation.suite)
+    implementation(libs.androidx.profileinstaller)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
+    implementation(libs.bundles.lifecycle.compose)
+    implementation(libs.bundles.navigation3)
+    implementation(libs.timber)
+    debugImplementation(libs.leakcanary.android)
+    androidTestImplementation(libs.bundles.android.test)
+    kspAndroidTest(libs.hilt.compiler)
+    kspAndroidTest(libs.kotlin.metadata.jvm)
+    baselineProfile(project(":baselineprofile"))
+}

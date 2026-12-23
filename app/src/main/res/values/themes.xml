@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.EasyPick" parent="Theme.AppCompat.DayNight.NoActionBar" />
+    <style name="Theme.EasyPick.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#00629B</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.EasyPick</item>
+    </style>
+</resources>
