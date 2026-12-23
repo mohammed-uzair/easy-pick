@@ -69,10 +69,13 @@ internal fun TicketRoute(
         onIntent = viewModel::onIntent,
         modifier = modifier,
         snackbarHostState = snackbarHostState,
-        onBack = dropUnlessResumed { onClose() },
-        onPickPictures = {
-            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        },
+        actions =
+            TicketActions(
+                onBack = dropUnlessResumed { onClose() },
+                onPickPictures = {
+                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+            ),
     )
 }
 
@@ -88,15 +91,14 @@ internal fun TicketScreen(
     onIntent: (TicketIntent) -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    onBack: () -> Unit = {},
-    onPickPictures: () -> Unit = {},
+    actions: TicketActions = TicketActions(),
 ) {
     Scaffold(
         modifier = modifier,
         topBar = {
             EasyPickTopBar(
                 title = stringResource(R.string.ticket_title),
-                onBack = onBack,
+                onBack = actions.onBack,
                 backDescription = stringResource(R.string.ticket_back),
             )
         },
@@ -105,7 +107,7 @@ internal fun TicketScreen(
         TicketForm(
             state = state,
             onIntent = onIntent,
-            onPickPictures = onPickPictures,
+            onPickPictures = actions.onPickPictures,
             modifier =
                 Modifier
                     .fillMaxSize()

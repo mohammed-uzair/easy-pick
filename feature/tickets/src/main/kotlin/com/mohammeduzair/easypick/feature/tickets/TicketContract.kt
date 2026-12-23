@@ -26,6 +26,13 @@ internal data class TicketState(
     val canAddPictures: Boolean get() = !isSending && pictures.size < MAX_PICTURES
 }
 
+/** What the screen needs from its host and can't express as an intent to the ViewModel. */
+@Immutable
+internal data class TicketActions(
+    val onBack: () -> Unit = {},
+    val onPickPictures: () -> Unit = {},
+)
+
 internal sealed interface TicketIntent {
     data class TypeSelected(
         val type: TicketType,
