@@ -74,6 +74,7 @@ composeLints = "1.6.1"
 composeRules = "0.7.0"
 detekt = "2.0.0-alpha.8"
 kover = "0.9.11"
+sonarqube = "7.6.0.18749"
 # Spotless 8.12.0 only resolves com.pinterest.ktlint, whose last release is 1.8.0
 ktlint = "1.8.0"
 spotless = "8.12.0"
@@ -261,4 +262,5 @@ kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", versi
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
+sonarqube = { id = "org.sonarqube", version.ref = "sonarqube" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

@@ -21,6 +21,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.roborazzi) apply false
+    alias(libs.plugins.sonarqube)
     alias(libs.plugins.spotless)
     alias(libs.plugins.kover)
 }
@@ -68,6 +69,43 @@ kover.reports {
     }
     verify.rule("Line coverage of rules, data and view models") { minBound(80) }
 }
+
+// SonarQube Cloud counts every file the coverage report leaves out as not covered, so it gets the same
+// scope as the filters above.
+val sourcesWithoutCoverage =
+    fileTree(rootDir) {
+        include("*/src/main/**/*.kt", "*/*/src/main/**/*.kt")
+        exclude(
+            fileTree(rootDir) {
+                include("core/domain/src/main/**/*.kt", "core/data/src/main/**/*.kt")
+                include("feature/*/src/main/**/*ViewModel*.kt")
+                exclude("**/di/**")
+            }.map { it.relativeTo(rootDir).invariantSeparatorsPath },
+        )
+    }
+
+// CI runs this on the main branch. The token comes from the SONAR_TOKEN environment variable.
+sonar {
+    properties {
+        property("sonar.host.url", "https://sonarcloud.io")
+        property("sonar.organization", "mohammed-uzair")
+        property("sonar.projectKey", "mohammed-uzair_easy-pick")
+        property(
+            "sonar.coverage.jacoco.xmlReportPaths",
+            layout.buildDirectory
+                .file("reports/kover/reportCoverage.xml")
+                .get()
+                .asFile.absolutePath,
+        )
+        // Relative to the source folder, so a pattern matches from the project or from a module.
+        property(
+            "sonar.coverage.exclusions",
+            sourcesWithoutCoverage.map { "**/src/main/" + it.invariantSeparatorsPath.substringAfter("/src/main/") },
+        )
+    }
+}
+
+tasks.named("sonar") { dependsOn("koverXmlReportCoverage") }
 
 tasks.register("qualityFull") {
     group = "verification"
