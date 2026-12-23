@@ -50,13 +50,14 @@ flowchart LR
     vm -- state --> screen
     vm --> repo["Repository interface"]
     repo --> room[("Room")]
-    net["Network"] --> room
+    repo --> net
+    net --> room
     repo --> outbox["Outbox + WorkManager"]
     outbox --> net
 ```
 
-- Screens read Room only. The network writes into it.
-- Repositories return `Outcome<T>`, a success or a typed `AppError`, instead of throwing.
+- Routes, products and picks are read from Room only; the network writes into it. Statistics come from the network, merged with the paper saved on this device, and settings from DataStore.
+- Repository calls that use the network return `Outcome<T>`, a success or a typed `AppError`, instead of throwing. Local writes, such as saving a pick or a setting, do not.
 - A submitted route is stored first and sent by a worker when there is a connection.
 - The "server" is a set of static JSON files in [`mock-api`](../mock-api). Writes are answered on the device.
 

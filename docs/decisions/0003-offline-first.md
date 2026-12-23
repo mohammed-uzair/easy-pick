@@ -4,7 +4,7 @@
 Network coverage in a warehouse can be patchy. Picked quantities must not get lost.
 
 ## Decision
-- Room is the only source the app reads; refreshes write into it.
+- Room is the only source for routes, products and picks; refreshes write into it. Statistics come from the network and settings from DataStore.
 - What the user did lives in separate tables that a refresh does not overwrite.
 - Submissions go into an outbox and are sent by WorkManager, which retries connection and server failures.
 - A refused submission is marked as failed and keeps its picks.

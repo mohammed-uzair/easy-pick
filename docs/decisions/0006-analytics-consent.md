@@ -6,7 +6,7 @@ Usage and crash data help, but need the user's permission, and the app must buil
 ## Decision
 - Code talks to an `AnalyticsTracker` interface with typed events.
 - Firebase (with Crashlytics) and Mixpanel are optional: each is used only when configured.
-- Nothing is sent to them until the user consents. Consent is off by default. A local log always works.
+- Nothing is sent to them until the user consents. Consent is off by default. Debug builds also write events to the device log.
 
 ## Consequences
 - A clone without keys builds and runs.

@@ -12,4 +12,4 @@ Layering that only exists as a convention erodes with time.
 ## Consequences
 - A wrong dependency fails the build instead of waiting for a reviewer.
 - Features can't reach each other or the storage and network code.
-- A new module needs an entry in the allow-list.
+- A new module other than a feature needs an entry in the allow-list.

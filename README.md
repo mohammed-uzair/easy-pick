@@ -50,7 +50,7 @@ feature  ──▶  core:domain  ◀──  core:data  ──▶  core:network
 
 The build checks module dependencies against the rules in [`build-logic`](build-logic).
 
-**Offline first.** Screens read only from Room. Picks are stored at once in their own table, so a refresh can't overwrite them. Submissions wait in an outbox and are sent by WorkManager when the network returns.
+**Offline first.** Routes, products and picks are read only from Room; statistics come from the network and settings from DataStore. Picks are stored at once in their own table, so a refresh can't overwrite them. Submissions wait in an outbox and are sent by WorkManager when the network returns.
 
 **One backend contract.** Reads are static JSON files on GitHub. Writes are answered on the device by an OkHttp interceptor, so Retrofit, JSON parsing and error handling run as they would against a real server.
 
@@ -71,7 +71,7 @@ You need a current Android Studio. Use the Gradle wrapper.
 ./gradlew lockDependencies --write-locks  # rewrite the lock files
 ```
 
-**Firebase.** Put your own `google-services.json` into `app/` to send analytics. The file must register both `com.mohammeduzair.easypick` and `com.mohammeduzair.easypick.debug`, or the debug build fails. Without the file, events are written to the log.
+**Firebase.** Put your own `google-services.json` into `app/` to send analytics. The file must register both `com.mohammeduzair.easypick` and `com.mohammeduzair.easypick.debug`, or the debug build fails. Without the file nothing goes to Firebase; debug builds write events to the log.
 
 **Signing.** Release builds read the key from the `SIGNING_*` environment variables and fall back to the debug key, so anyone can build one.
 
