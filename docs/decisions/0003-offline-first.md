@@ -1,0 +1,16 @@
+# 3. Offline first with Room
+
+## Context
+Network coverage in a warehouse can be patchy. Picked quantities must not get lost.
+
+## Decision
+- Room is the only source the app reads; refreshes write into it.
+- What the user did lives in separate tables that a refresh does not overwrite.
+- Submissions go into an outbox and are sent by WorkManager, which retries connection and server failures.
+- A refused submission is marked as failed and keeps its picks.
+
+## Consequences
+- Picking and submitting work offline.
+- Claiming a route needs a connection, unless this device already holds it and has its products.
+- Reads merge server and local tables, which adds mapping code.
+- Changing depot or date clears the work data, and is refused while picks are unsent unless the user discards them.

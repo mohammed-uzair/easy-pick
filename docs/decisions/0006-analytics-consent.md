@@ -1,0 +1,14 @@
+# 6. Analytics behind consent
+
+## Context
+Usage and crash data help, but need the user's permission, and the app must build without any account.
+
+## Decision
+- Code talks to an `AnalyticsTracker` interface with typed events.
+- Firebase (with Crashlytics) and Mixpanel are optional: each is used only when configured.
+- Nothing is sent to them until the user consents. Consent is off by default. A local log always works.
+
+## Consequences
+- A clone without keys builds and runs.
+- Services can be swapped without touching the callers.
+- The screen where the user gives consent is planned.
