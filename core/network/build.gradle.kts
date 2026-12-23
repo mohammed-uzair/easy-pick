@@ -6,6 +6,7 @@ plugins {
 
 android {
     namespace = "com.mohammeduzair.easypick.core.network"
+    buildFeatures.buildConfig = true
 }
 
 dependencies {
@@ -18,4 +19,9 @@ dependencies {
 
     testImplementation(libs.bundles.unit.test)
     testImplementation(libs.okhttp.mockwebserver.junit4)
+}
+
+// The tests read the static API files, so a change there has to run them again.
+tasks.withType<Test>().configureEach {
+    inputs.dir(rootProject.file("mock-api/v1")).withPathSensitivity(PathSensitivity.RELATIVE)
 }
