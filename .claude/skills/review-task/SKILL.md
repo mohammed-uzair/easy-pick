@@ -1,13 +1,15 @@
 ---
 name: review-task
 description: Reviews a finished task branch against its card and records APPROVED or CHANGES. Use when a task is ready for review or the user asks to review a task id.
-argument-hint: "<task-id>"
+argument-hint: "<task-id> | batch <name> <task-id>"
 model: claude-sonnet-5-6
 effort: medium
 ---
 Task under review: $ARGUMENTS
 
 `$H` is the main checkout, the first entry of `git worktree list`.
+
+**Batch task** (`batch <name> <task-id>`): the code is in `$H` on `batch/<name>`; the task's paths are its line in `$H/.revamp/state/batches/<name>`. Use `review.sh diff batch <name> <task-id>` and `review.sh record batch <name> <task-id> APPROVED|CHANGES`, run no build (skip step 2: the one batch build covers it, and `integrate.sh --batch` runs `full` again), and read "Owns" as those paths. The verdict covers only those paths.
 
 1. Read the task card. Then `$H/.revamp/bin/review.sh diff <id>`. Then open every changed file in full in the worktree.
 2. Run `$H/.revamp/bin/verify.sh quick <changed modules>` in the worktree. A red build is an automatic `CHANGES`.

@@ -13,7 +13,7 @@ Easy Pick is a warehouse picking app: choose a route, pick its products, submit,
 
 Old source: `$H-worktrees/legacy`. Read it to understand behaviour. Never copy code from it. Never open any project outside this repository and its worktrees.
 
-## Commands (run inside your worktree)
+## Commands (run inside your worktree; in a batch, see below)
 | Purpose | Command |
 |---|---|
 | Fast check of the modules you changed | `$H/.revamp/bin/verify.sh quick :module [:module]` |
@@ -22,6 +22,13 @@ Old source: `$H-worktrees/legacy`. Read it to understand behaviour. Never copy c
 | Fix formatting | `$H/.revamp/bin/verify.sh gradle spotlessApply` |
 
 Never call `./gradlew` directly: it picks the wrong JDK. Builds are queued, one at a time: a waiting command is normal, don't start a second one; run long ones in the background.
+
+## Batch mode
+The default for a wave: everyone works in `$H` on `batch/<name>`, without worktrees. When your prompt says batch:
+- Plan first, as a file only. Code comes after the coordinator has built and verified the shared pieces.
+- One owner per module. Edit only your own paths. Use what the shared step provides; don't write a second copy.
+- No builds or Gradle calls, formatting included: one build runs for everyone after all owners are done, and its errors come back to you by module.
+- Commit only your paths: `git add <paths>`, then `git commit -m "..." -- <paths>`. Never `git add -A`, `commit -a`, stash, reset, checkout, switch or rebase: others are working in the same checkout. If `index.lock` exists, wait and retry; don't delete it.
 
 ## Code rules
 1. Kotlin only, Compose only, Kotlin DSL only. No XML layouts, Fragments, LiveData, kapt, Gson, Moshi.

@@ -14,5 +14,6 @@ You write tests for code someone else wrote. Read the card, the feature spec sec
 - If the code is wrong, don't bend the test to it. Report the bug with file and line and leave the correct test in place.
 - Change production code only to add a missing test tag or content description.
 - Finish with `verify.sh quick <modules>`, then commit as the project rules say.
+- In a batch: no builds, so no red run and no `verify.sh`; the one batch build runs your tests. Commit only your paths, as "Batch mode" of the project rules says.
 
 Final message: tests added per class, bugs found, last verify result line.

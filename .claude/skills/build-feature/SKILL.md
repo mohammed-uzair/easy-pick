@@ -18,6 +18,8 @@ Read before writing:
 ## Workflow
 Do the steps in order. Don't start one until the check of the step before holds.
 
+In a batch, run no build: skip every check and command below that calls `verify.sh`, and check by reading the code instead. The one batch build compiles, tests, formats and records images; fix what it sends back for your module. A missing key or shared piece belongs to the shared step: report it.
+
 1. **List the behaviour.** From the card and its spec sections, write down every screen state, user action and one-time event.
    Check: each one has a home: a state field, an intent or an effect.
 2. **Keys.** Add missing keys to `core/navigation/.../Keys.kt`. If the card doesn't own that file, stop and report.
