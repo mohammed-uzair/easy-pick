@@ -73,7 +73,7 @@ You need a current Android Studio. Use the Gradle wrapper.
 
 **Signing.** Release builds read the key from the `SIGNING_*` environment variables and fall back to the debug key, so anyone can build one.
 
-**Dependencies.** Every resolved version is in a committed lock file. After changing a dependency or a version, rewrite the files with `./gradlew lockDependencies --write-locks` and commit them; CI fails on a stale one. Dependabot opens updates every Monday.
+**Dependencies.** Dependency versions are locked in committed files. After changing a dependency or a version, rewrite the files with `./gradlew lockDependencies --write-locks` and commit them; CI fails on a stale one. Dependabot opens updates every Monday.
 
 ## Owner
 

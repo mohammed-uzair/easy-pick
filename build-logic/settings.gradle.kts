@@ -7,10 +7,6 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-buildscript {
-    // Gradle 9.9 doesn't keep this classpath in settings-gradle.lockfile: the version catalog replaces it.
-    configurations.classpath { resolutionStrategy.activateDependencyLocking() }
-}
 plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
