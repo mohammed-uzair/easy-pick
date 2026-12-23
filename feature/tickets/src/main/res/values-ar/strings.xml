@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ticket_title">تذكرة جديدة</string>
+    <string name="ticket_back">رجوع</string>
+    <string name="ticket_heading">صف ما يدور في ذهنك</string>
+    <string name="ticket_type_bug">خلل</string>
+    <string name="ticket_type_crash">توقف مفاجئ</string>
+    <string name="ticket_type_ui_issue">مشكلة في الواجهة</string>
+    <string name="ticket_type_feature">ميزة</string>
+    <string name="ticket_type_feedback">ملاحظات</string>
+    <string name="ticket_description">التفاصيل</string>
+    <string name="ticket_counter">%1$d / %2$d</string>
+    <string name="ticket_attach">إرفاق صور</string>
+    <string name="ticket_picture_count">الصور: %1$d / %2$d</string>
+    <string name="ticket_picture">الصورة %1$d</string>
+    <string name="ticket_remove_picture">إزالة الصورة %1$d</string>
+    <string name="ticket_picture_limit">يمكنك إرفاق 6 صور كحد أقصى.</string>
+    <string name="ticket_send">إرسال</string>
+    <string name="ticket_sending">جارٍ إرسال التذكرة</string>
+    <string name="ticket_retry">إعادة المحاولة</string>
+    <string name="ticket_created_title">تم إنشاء التذكرة</string>
+    <string name="ticket_created_message">رقم تذكرتك هو %1$s.</string>
+    <string name="ticket_done">حسنًا</string>
+</resources>
