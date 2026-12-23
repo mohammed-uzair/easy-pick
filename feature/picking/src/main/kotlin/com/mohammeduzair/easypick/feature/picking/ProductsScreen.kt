@@ -10,7 +10,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,7 +51,7 @@ internal fun ProductsRoute(
     val context = LocalContext.current
     val resources = LocalResources.current
     val arabic = LocalConfiguration.current.locales[0].language == "ar"
-    LaunchedEffect(viewModel, arabic) { viewModel.onIntent(ProductsIntent.LanguageChanged(arabic)) }
+    SideEffect(viewModel, arabic) { viewModel.onIntent(ProductsIntent.LanguageChanged(arabic)) }
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is ProductsEffect.OpenPick -> {
