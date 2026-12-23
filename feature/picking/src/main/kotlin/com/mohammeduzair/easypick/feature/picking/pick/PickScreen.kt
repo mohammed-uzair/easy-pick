@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -183,7 +184,7 @@ private fun Entry(
         val crates = fields.crates.text.toString()
         onIntent(PickIntent.ConfirmClicked(number, crates, fields.pieces.text.toString()))
     }
-    LaunchedEffect(fields) { fields.toPieces() }
+    SideEffect(fields) { fields.toPieces() }
     LaunchedEffect(fields) {
         snapshotFlow { fields.crates.text.toString() to fields.pieces.text.toString() }
             .collect { (crates, pieces) -> currentOnIntent(PickIntent.QuantityEdited(number, crates, pieces)) }
