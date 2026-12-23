@@ -1,56 +1,81 @@
-## Easy Pick
-An initiavitive to reduce paper consumption and making picking products a fun task :)
+# Easy Pick
 
-## Features
-  * Follows [Material Design Guidelines]
-  * Uses multiple themes(Light, Dark & Night)
-  * Has support to 16 languages from in app using MachineLearning(English - ForeginLanguage)
-  * Provides graphical view of the papers saved
+An Android app for warehouse picking without paper. A picker claims a delivery route, picks its products by crates and pieces, and submits the result, with or without a network connection.
 
-## Screens
-<img src="assets/light_theme/screen1.png" width="428" height="926" />	<img src="assets/light_theme/screen2.png" width="428" height="926" />
-<img src="assets/light_theme/screen3.png" width="428" height="926" />	<img src="assets/light_theme/screen4.png" width="428" height="926" />
-<img src="assets/light_theme/screen5.png" width="428" height="926" />	<img src="assets/light_theme/screen6.png" width="428" height="926" />
+The first version (2020) used Fragments, XML layouts and data binding. This is a complete rebuild on the current Android stack.
 
-<img src="assets/night_theme/screen1.png" width="428" height="926" />	<img src="assets/night_theme/screen2.png" width="428" height="926" />
-<img src="assets/night_theme/screen3.png" width="428" height="926" />	<img src="assets/night_theme/screen4.png" width="428" height="926" />
-<img src="assets/night_theme/screen5.png" width="428" height="926" />	<img src="assets/night_theme/screen6.png" width="428" height="926" />
-  
-## Libraries
-  * Uses Firebase Analytics, crashlytics, firestore & storage
-  * Jetpack Navigation
-  * Retrofit
-  * Hilt
-  * Lottie Files for beautiful Animations
-  
-## Languages
-  * Koltin with Kotlin-DSL for gradle scripts
+**Status.** The rebuild is in progress. The build, the module structure and the quality gates are in place. The screens follow.
+
+## Try it
+
+```bash
+git clone https://github.com/mohammed-uzair/easy-pick.git
+cd easy-pick
+./gradlew :app:installDebug
+```
+
+The app reads its sample data from the [`mock-api`](mock-api) folder of this repository on GitHub, so the first start needs a network. It needs no server, account or key.
+
+## Tech stack
+
+| Category | Stack |
+|---|---|
+| **Language** | Kotlin, Coroutines, Flow |
+| **SDK** | See [`libs.versions.toml`](gradle/libs.versions.toml) |
+| **UI** | Jetpack Compose, Material 3, light and dark theme |
+| **Architecture** | MVI, unidirectional data flow, multi-module |
+| **Navigation** | Navigation 3 |
+| **DI** | Hilt |
+| **Networking** | Retrofit, OkHttp, kotlinx.serialization |
+| **Storage** | Room, DataStore |
+| **Background work** | WorkManager |
+| **Camera** | CameraX, ML Kit barcode scanning |
+| **Analytics** | Firebase Analytics, Crashlytics and Mixpanel, all optional |
+| **Testing** | JUnit, Turbine, MockWebServer, screenshot tests, Compose UI tests |
+| **Quality** | Spotless, detekt, Android Lint, coverage threshold, module dependency check |
 
 ## Architecture
-  * MVVM
-  
-## Setting Up
-You will need to add your API key to the project, generate it from the [google console]
 
-## Report Issues
-Notice any issues with a repository? Please file a github issue in the repository.
+```
+feature  ──▶  core:domain  ◀──  core:data  ──▶  core:network
+  (MVI)        (interfaces)       (offline first)  core:database
+                                                   core:datastore
+```
 
-License
-=======
+| Layer | Contains | May depend on |
+|---|---|---|
+| `app` | Activity, navigation host, Hilt root | everything |
+| `feature/*` | ViewModels, Compose screens | `core` contracts and UI, never another feature |
+| `core/domain`, `core/model` | Rules, repository interfaces, models. Pure Kotlin | nothing from Android |
+| `core/data` | Repositories, sync | storage and network |
+| `build-logic` | Convention plugins and quality gates | - |
 
-    Licensed under the Apache License, Version 2.0 (the "License");
-    you may not use this file except in compliance with the License.
-    You may obtain a copy of the License at
+The build fails when a module uses a dependency that this table doesn't allow.
 
-       http://www.apache.org/licenses/LICENSE-2.0
+**Offline first.** Screens read only from Room. Picks are stored at once in their own table, so a refresh can't overwrite them. Submissions wait in an outbox and are sent by WorkManager when the network returns.
 
-    Unless required by applicable law or agreed to in writing, software
-    distributed under the License is distributed on an "AS IS" BASIS,
-    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-    See the License for the specific language governing permissions and
-    limitations under the License.
+**One backend contract.** Reads are static JSON files on GitHub. Writes are answered on the device by an OkHttp interceptor, so Retrofit, JSON parsing and error handling run as they would against a real server.
 
+## Build types
+`debug` and `release`. Debug builds add the suffix `.debug` to `com.mohammeduzair.easypick`.
 
-[google console]: https://console.developers.google.com/
-[Material Design Guidelines]: https://material.io/
+## Development
 
+You need a current Android Studio. Use the Gradle wrapper.
+
+```bash
+./gradlew :app:assembleDebug              # build
+./gradlew :feature:routes:qualityQuick    # check one module
+./gradlew qualityFull                     # everything CI runs
+./gradlew spotlessApply                   # fix formatting
+```
+
+**Firebase.** Put your own `google-services.json` into `app/` to send analytics. Without it, events are written to the log.
+
+**Signing.** Release builds read the key from the `SIGNING_*` environment variables and fall back to the debug key, so anyone can build one.
+
+**Dependencies.** Dependabot opens updates every Monday.
+
+## Owner
+
+See [OWNER.md](OWNER.md). Licensed under [Apache 2.0](LICENSE).
