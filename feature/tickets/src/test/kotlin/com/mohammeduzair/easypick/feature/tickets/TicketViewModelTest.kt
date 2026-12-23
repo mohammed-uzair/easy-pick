@@ -1,0 +1,188 @@
+package com.mohammeduzair.easypick.feature.tickets
+
+import androidx.lifecycle.SavedStateHandle
+import app.cash.turbine.test
+import com.google.common.truth.Truth.assertThat
+import com.mohammeduzair.easypick.core.domain.AppError
+import com.mohammeduzair.easypick.core.domain.Outcome
+import com.mohammeduzair.easypick.core.model.NewTicket
+import com.mohammeduzair.easypick.core.model.TicketNumber
+import com.mohammeduzair.easypick.core.model.TicketType
+import com.mohammeduzair.easypick.core.testing.FakeTicketRepository
+import com.mohammeduzair.easypick.core.testing.MainDispatcherRule
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+
+class TicketViewModelTest {
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
+
+    private val repository = FakeTicketRepository(TicketNumber("T-7"))
+    private val savedState = SavedStateHandle()
+
+    private fun TestScope.viewModel(handle: SavedStateHandle = savedState): TicketViewModel {
+        val viewModel = TicketViewModel(repository, handle)
+        viewModel.state.launchIn(backgroundScope)
+        runCurrent()
+        return viewModel
+    }
+
+    private fun TestScope.send(
+        viewModel: TicketViewModel,
+        text: String = "Broken",
+    ) {
+        viewModel.onIntent(TicketIntent.DescriptionChanged(text))
+        viewModel.onIntent(TicketIntent.SendClicked)
+        runCurrent()
+    }
+
+    @Test
+    fun `blank text is not sent`() =
+        runTest {
+            val viewModel = viewModel()
+
+            send(viewModel, "   ")
+
+            assertThat(repository.createdTickets).isEmpty()
+        }
+
+    @Test
+    fun `the chosen type, trimmed text and pictures are sent`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onIntent(TicketIntent.TypeSelected(TicketType.CRASH))
+            viewModel.onIntent(TicketIntent.PicturesPicked(listOf("content://a")))
+
+            send(viewModel, "  It stops \n")
+
+            assertThat(repository.createdTickets)
+                .containsExactly(NewTicket(TicketType.CRASH, "It stops", listOf("content://a")))
+        }
+
+    @Test
+    fun `text is cut at the limit`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onIntent(TicketIntent.DescriptionChanged("a".repeat(MAX_DESCRIPTION_LENGTH + 1)))
+            runCurrent()
+
+            assertThat(viewModel.state.value.description).hasLength(MAX_DESCRIPTION_LENGTH)
+        }
+
+    @Test
+    fun `only the first six pictures are kept and the limit is reported`() =
+        runTest {
+            val viewModel = viewModel()
+            val addresses = List(8) { "content://$it" }
+
+            viewModel.effects.test {
+                viewModel.onIntent(TicketIntent.PicturesPicked(addresses.take(4)))
+                expectNoEvents()
+                viewModel.onIntent(TicketIntent.PicturesPicked(addresses.drop(4)))
+
+                assertThat(awaitItem()).isEqualTo(TicketEffect.PictureLimitReached)
+            }
+            runCurrent()
+            assertThat(viewModel.state.value.pictures).containsExactlyElementsIn(addresses.take(6)).inOrder()
+        }
+
+    @Test
+    fun `a picture picked twice is attached once and can be removed`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onIntent(TicketIntent.PicturesPicked(listOf("content://a", "content://b")))
+            viewModel.onIntent(TicketIntent.PicturesPicked(listOf("content://a")))
+            viewModel.onIntent(TicketIntent.PictureRemoved("content://b"))
+            runCurrent()
+
+            assertThat(viewModel.state.value.pictures).containsExactly("content://a")
+        }
+
+    @Test
+    fun `a double tap sends once and the form is locked while sending`() =
+        runTest {
+            val answer = CompletableDeferred<Outcome<TicketNumber>>()
+            repository.onCreate = { answer.await() }
+            val viewModel = viewModel()
+
+            send(viewModel)
+            viewModel.onIntent(TicketIntent.SendClicked)
+            viewModel.onIntent(TicketIntent.DescriptionChanged("Other"))
+            viewModel.onIntent(TicketIntent.TypeSelected(TicketType.CRASH))
+            runCurrent()
+
+            assertThat(repository.createdTickets).hasSize(1)
+            assertThat(viewModel.state.value.isSending).isTrue()
+            assertThat(viewModel.state.value.description).isEqualTo("Broken")
+            assertThat(viewModel.state.value.type).isEqualTo(TicketType.BUG)
+        }
+
+    @Test
+    fun `success shows the number and closes once`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.effects.test {
+                send(viewModel)
+                assertThat(viewModel.state.value.ticketNumber).isEqualTo("T-7")
+                assertThat(viewModel.state.value.isSending).isFalse()
+                expectNoEvents()
+
+                viewModel.onIntent(TicketIntent.SendClicked)
+                viewModel.onIntent(TicketIntent.DoneClicked)
+                viewModel.onIntent(TicketIntent.DoneClicked)
+                runCurrent()
+
+                assertThat(awaitItem()).isEqualTo(TicketEffect.Close)
+                expectNoEvents()
+            }
+            assertThat(repository.createdTickets).hasSize(1)
+        }
+
+    @Test
+    fun `a failure keeps the input and retry sends it again`() =
+        runTest {
+            repository.onCreate = { Outcome.Failure(AppError.Offline) }
+            val viewModel = viewModel()
+            viewModel.onIntent(TicketIntent.PicturesPicked(listOf("content://a")))
+
+            send(viewModel)
+
+            assertThat(viewModel.state.value.error).isEqualTo(AppError.Offline)
+            assertThat(viewModel.state.value.isSending).isFalse()
+            assertThat(viewModel.state.value.description).isEqualTo("Broken")
+            assertThat(viewModel.state.value.pictures).containsExactly("content://a")
+
+            repository.onCreate = { Outcome.Success(TicketNumber("T-8")) }
+            viewModel.onIntent(TicketIntent.RetryClicked)
+            runCurrent()
+
+            assertThat(viewModel.state.value.error).isNull()
+            assertThat(viewModel.state.value.ticketNumber).isEqualTo("T-8")
+            assertThat(repository.createdTickets).hasSize(2)
+            assertThat(repository.createdTickets.last()).isEqualTo(repository.createdTickets.first())
+        }
+
+    @Test
+    fun `the input is restored from saved state`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onIntent(TicketIntent.TypeSelected(TicketType.FEEDBACK))
+            viewModel.onIntent(TicketIntent.DescriptionChanged("Nice"))
+            viewModel.onIntent(TicketIntent.PicturesPicked(listOf("content://a")))
+            val copy = SavedStateHandle(savedState.keys().associateWith { savedState.get<Any?>(it) })
+
+            val restored = TicketViewModel(repository, copy)
+
+            // The first frame already has it: the text field takes its text from there.
+            assertThat(restored.state.value.type).isEqualTo(TicketType.FEEDBACK)
+            assertThat(restored.state.value.description).isEqualTo("Nice")
+            assertThat(restored.state.value.pictures).containsExactly("content://a")
+        }
+}
