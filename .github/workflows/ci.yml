@@ -56,3 +56,36 @@ jobs:
           path: |
             **/build/reports/**
             **/build/outputs/roborazzi/**
+
+  analysis:
+    # Pushes to main of this repository only: a fork has no SonarQube Cloud project to sign in to.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mohammed-uzair/easy-pick'
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      # Lets the job prove its identity to SonarQube Cloud, so no token is stored.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The analysis needs the history to tell new code from old.
+          fetch-depth: 0
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Sign in to SonarQube Cloud
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+        with:
+          project-key: mohammed-uzair_easy-pick
+
+      # Also writes the Kover coverage report that the analysis reads.
+      - name: Analyse the code
+        run: ./gradlew sonar
