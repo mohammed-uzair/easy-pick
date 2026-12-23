@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statistics_title">الإحصاءات</string>
+    <string name="statistics_custom">مخصص</string>
+    <string name="statistics_total_label">أوراق تم توفيرها</string>
+    <string name="statistics_loading">جارٍ تحميل الإحصاءات</string>
+    <string name="statistics_failed">تعذر تحميل الإحصاءات</string>
+    <string name="statistics_retry">إعادة المحاولة</string>
+    <string name="statistics_empty_title">لا توجد بيانات</string>
+    <string name="statistics_empty">لم يتم توفير أي ورق في هذه الأيام.</string>
+    <string name="statistics_marker">عدد الأوراق %1$s، %2$s</string>
+    <string name="statistics_chart_summary">مخطط الأوراق الموفرة. المجموع %1$s. الأعلى %2$s في %3$s. الأدنى %4$s في %5$s.</string>
+    <string name="statistics_dates_confirm">عرض</string>
+    <string name="statistics_dates_cancel">إلغاء</string>
+    <string name="statistics_dates_too_long">الحد الأقصى للفترة هو %1$s يومًا.</string>
+    <plurals name="statistics_days">
+        <item quantity="zero">%d يوم</item>
+        <item quantity="one">يوم %d</item>
+        <item quantity="two">يومان %d</item>
+        <item quantity="few">%d أيام</item>
+        <item quantity="many">%d يومًا</item>
+        <item quantity="other">%d يوم</item>
+    </plurals>
+</resources>
