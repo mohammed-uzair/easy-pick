@@ -41,12 +41,22 @@ kover.currentProject.createVariant("coverage") {}
 
 kover.reports {
     filters {
+        // The code that holds the logic. Screens are covered by screenshot and UI tests.
         includes.classes(
             "com.mohammeduzair.easypick.core.domain.*",
             "com.mohammeduzair.easypick.core.data.*",
             "com.mohammeduzair.easypick.feature.*ViewModel*",
         )
-        excludes.classes("*_Factory*", "*_HiltModules*", "*_Impl*", "hilt_aggregated_deps.*", "*.di.*")
+        // Classes written by Hilt and Room, and the wiring that only feeds them.
+        excludes.classes(
+            "*_Factory*",
+            "*_HiltModules*",
+            "*_MembersInjector*",
+            "*.Hilt_*",
+            "*_Impl*",
+            "hilt_aggregated_deps.*",
+            "*.di.*",
+        )
     }
     verify.rule("Line coverage of rules, data and view models") { minBound(80) }
 }
