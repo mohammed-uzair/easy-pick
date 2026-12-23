@@ -50,7 +50,7 @@ flowchart LR
     vm -- state --> screen
     vm --> repo["Repository interface"]
     repo --> room[("Room")]
-    repo --> net
+    repo --> net["Network"]
     net --> room
     repo --> outbox["Outbox + WorkManager"]
     outbox --> net
