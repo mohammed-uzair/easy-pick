@@ -66,13 +66,14 @@ You need a current Android Studio. Use the Gradle wrapper.
 ./gradlew :feature:routes:qualityQuick    # check one module
 ./gradlew qualityFull                     # everything CI runs
 ./gradlew spotlessApply                   # fix formatting
+./gradlew lockDependencies --write-locks  # rewrite the lock files
 ```
 
 **Firebase.** Put your own `google-services.json` into `app/` to send analytics. The file must register both `com.mohammeduzair.easypick` and `com.mohammeduzair.easypick.debug`, or the debug build fails. Without the file, events are written to the log.
 
 **Signing.** Release builds read the key from the `SIGNING_*` environment variables and fall back to the debug key, so anyone can build one.
 
-**Dependencies.** Dependabot opens updates every Monday.
+**Dependencies.** Every resolved version is in a committed lock file. After changing a dependency or a version, rewrite the files with `./gradlew lockDependencies --write-locks` and commit them; CI fails on a stale one. Dependabot opens updates every Monday.
 
 ## Owner
 

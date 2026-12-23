@@ -44,6 +44,10 @@ jobs:
           MIXPANEL_TOKEN: ${{ secrets.MIXPANEL_TOKEN }}
         run: ./gradlew qualityFull
 
+      # Fails on a stale lock file and never commits the new one.
+      - name: Check the dependency lock files
+        run: ./config/check-locks.sh
+
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

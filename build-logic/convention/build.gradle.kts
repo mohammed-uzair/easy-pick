@@ -1,3 +1,7 @@
+buildscript {
+    // The plugin classpath is not a project configuration, so it is locked on its own.
+    configurations.classpath { resolutionStrategy.activateDependencyLocking() }
+}
 plugins {
     `kotlin-dsl`
 }

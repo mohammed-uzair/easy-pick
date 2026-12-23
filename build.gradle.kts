@@ -1,3 +1,11 @@
+buildscript {
+    // The plugin classpath is not a project configuration, so it is locked on its own.
+    configurations.classpath {
+        resolutionStrategy.activateDependencyLocking()
+        // The Roborazzi plugin publishes this exclude, but Gradle drops it once lock constraints apply.
+        exclude(group = "junit", module = "junit")
+    }
+}
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
@@ -65,4 +73,12 @@ tasks.register("qualityFull") {
     group = "verification"
     description = "Everything CI runs. The modules add their own part."
     dependsOn("koverVerifyCoverage", "spotlessCheck")
+}
+
+tasks.register("lockDependencies") {
+    group = "dependencies"
+    description = "Resolves everything, build logic included. Add --write-locks to rewrite the lock files."
+    dependsOn(allprojects.map { "${it.path.removeSuffix(":")}:resolveAndLockAll" })
+    val buildLogic = gradle.includedBuild("build-logic")
+    dependsOn(listOf(":resolveAndLockAll", ":convention:resolveAndLockAll").map(buildLogic::task))
 }
