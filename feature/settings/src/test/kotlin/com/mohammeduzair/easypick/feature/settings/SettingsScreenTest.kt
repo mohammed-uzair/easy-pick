@@ -15,8 +15,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
-import com.mohammeduzair.easypick.core.testing.FakeSettingsRepository
 import com.mohammeduzair.easypick.core.model.ThemeSetting
+import com.mohammeduzair.easypick.core.testing.FakeSettingsRepository
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

@@ -76,9 +76,17 @@ internal fun SettingsRoute(
                         }
                     }
 
-                    AboutItem.REPORT_PROBLEM -> onReportProblem()
-                    AboutItem.LICENCES -> onOpenLicences()
-                    AboutItem.COMPONENTS -> onOpenComponents()
+                    AboutItem.REPORT_PROBLEM -> {
+                        onReportProblem()
+                    }
+
+                    AboutItem.LICENCES -> {
+                        onOpenLicences()
+                    }
+
+                    AboutItem.COMPONENTS -> {
+                        onOpenComponents()
+                    }
                 }
             }
         }
