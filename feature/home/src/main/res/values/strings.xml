@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">Home</string>
+    <string name="home_depot">Depot %1$s</string>
+    <string name="home_loading">Loading routes</string>
+    <string name="home_no_routes">No routes for this day</string>
+    <string name="home_served">Routes served: %1$d of %2$d</string>
+    <string name="home_continue">Continue route %1$d</string>
+    <string name="home_waiting">Waiting to sync</string>
+    <plurals name="home_waiting_routes">
+        <item quantity="one">%d route is sent when the connection allows.</item>
+        <item quantity="other">%d routes are sent when the connection allows.</item>
+    </plurals>
+    <plurals name="home_failed_routes">
+        <item quantity="one">%d route could not be sent.</item>
+        <item quantity="other">%d routes could not be sent.</item>
+    </plurals>
+    <string name="home_routes">Routes</string>
+    <string name="home_statistics">Statistics</string>
+    <string name="home_settings">Settings</string>
+    <string name="home_retry">Retry</string>
+</resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">الرئيسية</string>
+    <string name="home_depot">المستودع %1$s</string>
+    <string name="home_loading">جارٍ تحميل المسارات</string>
+    <string name="home_no_routes">لا توجد مسارات لهذا اليوم</string>
+    <string name="home_served">المسارات المخدومة: %1$d من %2$d</string>
+    <string name="home_continue">متابعة المسار %1$d</string>
+    <string name="home_waiting">في انتظار المزامنة</string>
+    <plurals name="home_waiting_routes">
+        <item quantity="zero">%d مسار يُرسل عند توفر الاتصال.</item>
+        <item quantity="one">%d مسار يُرسل عند توفر الاتصال.</item>
+        <item quantity="two">%d مساران يُرسلان عند توفر الاتصال.</item>
+        <item quantity="few">%d مسارات تُرسل عند توفر الاتصال.</item>
+        <item quantity="many">%d مسارًا تُرسل عند توفر الاتصال.</item>
+        <item quantity="other">%d مسار يُرسل عند توفر الاتصال.</item>
+    </plurals>
+    <plurals name="home_failed_routes">
+        <item quantity="zero">تعذّر إرسال %d مسار.</item>
+        <item quantity="one">تعذّر إرسال %d مسار.</item>
+        <item quantity="two">تعذّر إرسال %d مسارين.</item>
+        <item quantity="few">تعذّر إرسال %d مسارات.</item>
+        <item quantity="many">تعذّر إرسال %d مسارًا.</item>
+        <item quantity="other">تعذّر إرسال %d مسار.</item>
+    </plurals>
+    <string name="home_routes">المسارات</string>
+    <string name="home_statistics">الإحصاءات</string>
+    <string name="home_settings">الإعدادات</string>
+    <string name="home_retry">إعادة المحاولة</string>
+</resources>
