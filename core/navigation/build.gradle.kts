@@ -14,4 +14,5 @@ dependencies {
     implementation(libs.bundles.navigation3)
 
     testImplementation(libs.bundles.unit.test)
+    testImplementation(libs.kotlinx.serialization.json)
 }
