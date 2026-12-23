@@ -34,12 +34,17 @@ internal class FakeSettingsDataSource(
         stored.value = settings
     }
 
+    var onSetWorkDay: suspend () -> Unit = {}
+
     private fun change(transform: (AppSettings) -> AppSettings) = stored.update { it?.let(transform) }
 
     override suspend fun setWorkDay(
         depotCode: String,
         salesDate: LocalDate?,
-    ) = change { it.copy(depotCode = depotCode, salesDate = salesDate) }
+    ) {
+        onSetWorkDay()
+        change { it.copy(depotCode = depotCode, salesDate = salesDate) }
+    }
 
     override suspend fun setRouteGroup(group: ProductGroup?) = change { it.copy(routeGroup = group) }
 
@@ -75,6 +80,8 @@ internal class FakePickRemote(
     /** Null answers as the server would for the sent picks. */
     var submitResult: Outcome<RouteStatus>? = null
     var onSubmit: suspend () -> Unit = {}
+    var onLock: suspend () -> Unit = {}
+    var onProducts: suspend () -> Unit = {}
     val submitted = mutableListOf<Map<Int, Quantity>>()
 
     override suspend fun lock(
@@ -83,6 +90,7 @@ internal class FakePickRemote(
         routeNumber: Int,
     ): Outcome<Route> {
         calls += Call("lock", depotCode, date, routeNumber)
+        onLock()
         return when (val result = lockResult) {
             is Outcome.Success -> Outcome.Success(testRoute(routeNumber))
             is Outcome.Failure -> result
@@ -104,7 +112,10 @@ internal class FakePickRemote(
         routeNumber: Int,
     ): Outcome<List<Product>> {
         calls += Call("products", depotCode, date, routeNumber)
-        return productsResult
+        // What the server answers is fixed when the request arrives, not when the answer does.
+        val answer = productsResult
+        onProducts()
+        return answer
     }
 
     override suspend fun submit(
@@ -135,6 +146,8 @@ internal class FakeRouteRemote(
     var routesResult: Outcome<List<Route>> = Outcome.Success(emptyList())
     var statusesResult: Outcome<List<RouteState>> = Outcome.Success(emptyList())
     val askedGroups = mutableListOf<ProductGroup?>()
+    var onRoutes: suspend () -> Unit = {}
+    var onStatuses: suspend () -> Unit = {}
 
     override suspend fun routes(
         depotCode: String,
@@ -143,7 +156,9 @@ internal class FakeRouteRemote(
     ): Outcome<List<Route>> {
         calls += Call("routes", depotCode, date)
         askedGroups += group
-        return routesResult
+        val answer = routesResult
+        onRoutes()
+        return answer
     }
 
     override suspend fun statuses(
@@ -151,7 +166,9 @@ internal class FakeRouteRemote(
         date: LocalDate,
     ): Outcome<List<RouteState>> {
         calls += Call("statuses", depotCode, date)
-        return statusesResult
+        val answer = statusesResult
+        onStatuses()
+        return answer
     }
 
     override suspend fun route(
@@ -180,6 +197,7 @@ internal class RecordingScheduler(
 ) : SubmissionScheduler {
     val scheduled = mutableListOf<Int>()
     val cancelled = mutableListOf<Int>()
+    var onCancel: () -> Unit = {}
 
     override fun schedule(routeNumber: Int) {
         scheduled += routeNumber
@@ -188,5 +206,6 @@ internal class RecordingScheduler(
     override fun cancel(routeNumber: Int) {
         cancelled += routeNumber
         calls += Call("cancel", "", LocalDate.MIN, routeNumber)
+        onCancel()
     }
 }

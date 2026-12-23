@@ -11,12 +11,13 @@ import com.mohammeduzair.easypick.core.model.Route
 import com.mohammeduzair.easypick.core.model.RouteLock
 import com.mohammeduzair.easypick.core.network.PickRemoteDataSource
 import com.mohammeduzair.easypick.core.network.RouteRemoteDataSource
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
-import java.time.Clock
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /** The database is the only thing read. The network only writes into it. */
@@ -26,9 +27,9 @@ internal class OfflineFirstRouteRepository
         private val database: EasyPickDatabase,
         private val remoteRoutes: RouteRemoteDataSource,
         private val remotePicks: PickRemoteDataSource,
-        private val settings: CachedSettings,
+        settings: CachedSettings,
         private val scheduler: SubmissionScheduler,
-        private val clock: Clock,
+        private val guard: WorkDayGuard,
     ) : RouteRepository {
         override val routes: Flow<List<Route>> =
             combine(
@@ -44,27 +45,29 @@ internal class OfflineFirstRouteRepository
         override fun route(number: Int): Flow<Route?> = database.routeDao().observe(number).map { it?.toModel() }
 
         override suspend fun refreshRoutes(): Outcome<Unit> {
-            val day = settings.workDay(clock)
-            database.workDao().deleteOtherWorkDays(day.depotCode, day.date)
+            val day = guard.current()
+            guard.writeFor(day) { database.workDao().deleteOtherWorkDays(day.depotCode, day.date) }
             // All groups are asked for: the group is filtered when reading, so no route's products are dropped.
             return remoteRoutes.routes(day.depotCode, day.date, group = null).map { routes ->
-                database.routeDao().replaceAll(routes.map { it.toEntity() })
+                guard.writeFor(day) { database.routeDao().replaceAll(routes.map { it.toEntity() }) }
             }
         }
 
         override suspend fun refreshStatuses(): Outcome<Unit> {
-            val day = settings.workDay(clock)
+            val day = guard.current()
             return remoteRoutes.statuses(day.depotCode, day.date).map { states ->
-                database.withWriteTransaction {
-                    states
-                        .filter { database.pendingSubmissionDao().find(it.number) == null }
-                        .forEach { database.routeDao().updateStatus(it.number, it.status, it.lock) }
+                guard.writeFor(day) {
+                    database.withWriteTransaction {
+                        states
+                            .filter { database.pendingSubmissionDao().find(it.number) == null }
+                            .forEach { database.routeDao().updateStatus(it.number, it.status, it.lock) }
+                    }
                 }
             }
         }
 
         override suspend fun claim(number: Int): Outcome<Unit> {
-            val day = settings.workDay(clock)
+            val day = guard.current()
             // The answer to a write is made on the device and would accept a route someone else holds.
             if (database.routeDao().find(number)?.lock == RouteLock.HELD_BY_OTHER) {
                 return Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_LOCKED))
@@ -94,19 +97,23 @@ internal class OfflineFirstRouteRepository
         }
 
         override suspend fun discard(number: Int): Outcome<Unit> {
-            val day = settings.workDay(clock)
-            scheduler.cancel(number)
-            database.workDao().discard(number)
+            val day = guard.current()
+            // Stopping halfway would leave a submission waiting with nothing left to send it.
+            withContext(NonCancellable) {
+                scheduler.cancel(number)
+                database.workDao().discard(number)
+            }
             return remotePicks.unlock(day.depotCode, day.date, number)
         }
 
         private suspend fun claimed(
             number: Int,
             day: WorkDay,
-        ): Outcome<Unit> {
-            database.workDao().claim(number, day.depotCode, day.date)
-            return Outcome.Success(Unit)
-        }
+        ): Outcome<Unit> =
+            guard.writeFor(day) {
+                database.workDao().claim(number, day.depotCode, day.date)
+                Outcome.Success(Unit)
+            } ?: Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_NOT_FOUND))
 
         private suspend fun canPickOffline(number: Int): Boolean =
             database.routeDao().find(number)?.lock == RouteLock.HELD_BY_ME && database.productDao().count(number) > 0

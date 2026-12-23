@@ -14,8 +14,10 @@ import com.mohammeduzair.easypick.core.domain.SubmissionState
 import com.mohammeduzair.easypick.core.model.Product
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.network.PickRemoteDataSource
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import java.time.Clock
 import javax.inject.Inject
 
@@ -25,7 +27,7 @@ internal class OfflineFirstPickingRepository
         private val database: EasyPickDatabase,
         private val remote: PickRemoteDataSource,
         private val routes: RouteRepository,
-        private val settings: CachedSettings,
+        private val guard: WorkDayGuard,
         private val scheduler: SubmissionScheduler,
         private val clock: Clock,
     ) : PickingRepository {
@@ -36,7 +38,7 @@ internal class OfflineFirstPickingRepository
             database.pendingSubmissionDao().observeAll().map { rows -> rows.map { it.toModel() } }
 
         override suspend fun refreshProducts(routeNumber: Int): Outcome<Unit> {
-            val day = settings.workDay(clock)
+            val day = guard.current()
             return when (val outcome = remote.products(day.depotCode, day.date, routeNumber)) {
                 is Outcome.Success -> store(routeNumber, outcome.value, day)
                 is Outcome.Failure -> outcome
@@ -48,13 +50,17 @@ internal class OfflineFirstPickingRepository
             productNumber: Int,
             quantity: Quantity,
         ) {
-            database.pickDao().upsert(
-                PickEntity(routeNumber, productNumber, quantity.crates, quantity.pieces, clock.instant()),
-            )
+            // A stored negative amount would make every later read of the route fail.
+            require(quantity.crates >= 0 && quantity.pieces >= 0) { "Negative quantity: $quantity" }
+            guard.writeFor(guard.current()) {
+                database.pickDao().upsert(
+                    PickEntity(routeNumber, productNumber, quantity.crates, quantity.pieces, clock.instant()),
+                )
+            }
         }
 
         override suspend fun submit(routeNumber: Int): Outcome<Unit> {
-            val day = settings.workDay(clock)
+            val day = guard.current()
             if (database.picksToSend(routeNumber).values.none { it.crates > 0 || it.pieces > 0 }) {
                 return Outcome.Failure(AppError.Api(ApiErrorCode.NOTHING_PICKED))
             }
@@ -63,22 +69,33 @@ internal class OfflineFirstPickingRepository
                 val claim = routes.claim(routeNumber)
                 if (claim is Outcome.Failure) return claim
             }
-            database.pendingSubmissionDao().upsert(
-                PendingSubmissionEntity(
-                    routeNumber = routeNumber,
-                    depotCode = day.depotCode,
-                    salesDate = day.date,
-                    createdAt = clock.instant(),
-                    state = SubmissionState.PENDING,
-                    errorCode = null,
-                ),
-            )
-            scheduler.schedule(routeNumber)
+            // Stopping halfway would leave a submission waiting with nothing to send it.
+            withContext(NonCancellable) {
+                database.pendingSubmissionDao().upsert(
+                    PendingSubmissionEntity(
+                        routeNumber = routeNumber,
+                        depotCode = day.depotCode,
+                        salesDate = day.date,
+                        createdAt = clock.instant(),
+                        state = SubmissionState.PENDING,
+                        errorCode = null,
+                    ),
+                )
+                scheduler.schedule(routeNumber)
+            }
             return Outcome.Success(Unit)
         }
 
         /** The products and what the server says was picked arrive together or not at all. */
         private suspend fun store(
+            routeNumber: Int,
+            products: List<Product>,
+            day: WorkDay,
+        ): Outcome<Unit> =
+            guard.writeFor(day) { write(routeNumber, products, day) }
+                ?: Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_NOT_FOUND))
+
+        private suspend fun write(
             routeNumber: Int,
             products: List<Product>,
             day: WorkDay,

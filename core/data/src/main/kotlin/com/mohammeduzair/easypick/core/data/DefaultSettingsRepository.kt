@@ -9,12 +9,13 @@ import com.mohammeduzair.easypick.core.model.ListFilter
 import com.mohammeduzair.easypick.core.model.ProductGroup
 import com.mohammeduzair.easypick.core.model.ThemeSetting
 import com.mohammeduzair.easypick.core.network.PickRemoteDataSource
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.time.Clock
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -26,7 +27,7 @@ internal class DefaultSettingsRepository
         private val work: WorkDao,
         private val remote: PickRemoteDataSource,
         private val scheduler: SubmissionScheduler,
-        private val clock: Clock,
+        private val guard: WorkDayGuard,
     ) : SettingsRepository {
         private val workDayChange = Mutex()
 
@@ -38,17 +39,31 @@ internal class DefaultSettingsRepository
             discardPicks: Boolean,
         ): WorkDayResult =
             workDayChange.withLock {
-                val previous = cached.workDay(clock)
-                if (previous != AppSettings(depotCode, salesDate).workDay(clock)) {
-                    if (!discardPicks && work.hasUnsentPicks()) return@withLock WorkDayResult.PICKS_WAITING
-                    release(previous)
-                    work.clearWorkDay()
+                val previous = guard.current()
+                val isNewDay = previous != guard.dayOf(depotCode, salesDate)
+                if (isNewDay && !discardPicks && work.hasUnsentPicks()) {
+                    WorkDayResult.PICKS_WAITING
+                } else {
+                    // Stopping halfway would leave submissions waiting with their work cancelled.
+                    withContext(NonCancellable) {
+                        if (isNewDay) release(previous)
+                        guard.change {
+                            if (isNewDay) work.clearWorkDay()
+                            save(depotCode, salesDate)
+                        }
+                    }
+                    WorkDayResult.CHANGED
                 }
-                source.setWorkDay(depotCode, salesDate)
-                // Calls read the settings in memory, so the change has to be there before this returns.
-                cached.stored.first { it?.depotCode == depotCode && it.salesDate == salesDate }
-                WorkDayResult.CHANGED
             }
+
+        private suspend fun save(
+            depotCode: String,
+            salesDate: LocalDate?,
+        ) {
+            source.setWorkDay(depotCode, salesDate)
+            // Calls read the settings in memory, so the change has to be there before this returns.
+            cached.stored.first { it?.depotCode == depotCode && it.salesDate == salesDate }
+        }
 
         override suspend fun setRouteGroup(group: ProductGroup?) = source.setRouteGroup(group)
 

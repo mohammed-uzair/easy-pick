@@ -24,10 +24,27 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 
 internal val TODAY: LocalDate = LocalDate.parse("2026-12-23")
 internal const val ROUTE = 140
+
+/** Stands still, and tells a test when the time is read. */
+internal class HookedClock(
+    private val now: Instant = Instant.parse("2026-12-23T10:00:00Z"),
+) : Clock() {
+    var onRead: () -> Unit = {}
+
+    override fun instant(): Instant {
+        onRead()
+        return now
+    }
+
+    override fun getZone(): ZoneId = ZoneOffset.UTC
+
+    override fun withZone(zone: ZoneId): Clock = this
+}
 
 /** The repositories over a real in-memory database, with a fake server and scheduler. */
 internal class DataFixture(
@@ -39,7 +56,7 @@ internal class DataFixture(
             .setDriver(AndroidSQLiteDriver()) // the bundled driver has no native library for every host
             .build()
 
-    val clock: Clock = Clock.fixed(Instant.parse("2026-12-23T10:00:00Z"), ZoneOffset.UTC)
+    val clock = HookedClock()
     val calls = mutableListOf<Call>()
     val remoteRoutes = FakeRouteRemote(calls)
     val remotePicks = FakePickRemote(calls)
@@ -50,12 +67,14 @@ internal class DataFixture(
     private val scope = CoroutineScope(UnconfinedTestDispatcher())
     val cached = CachedSettings(source, scope)
 
+    val guard = WorkDayGuard(cached, clock)
+
     val routes =
-        OfflineFirstRouteRepository(database, remoteRoutes, remotePicks, cached, scheduler, clock)
-    val picking = OfflineFirstPickingRepository(database, remotePicks, routes, cached, scheduler, clock)
+        OfflineFirstRouteRepository(database, remoteRoutes, remotePicks, cached, scheduler, guard)
+    val picking = OfflineFirstPickingRepository(database, remotePicks, routes, guard, scheduler, clock)
     val statistics = DefaultStatisticsRepository(remoteStatistics, database.savedPaperDao(), cached, clock)
     val settingsRepository =
-        DefaultSettingsRepository(source, cached, database.workDao(), remotePicks, scheduler, clock)
+        DefaultSettingsRepository(source, cached, database.workDao(), remotePicks, scheduler, guard)
 
     fun close() {
         scope.cancel()

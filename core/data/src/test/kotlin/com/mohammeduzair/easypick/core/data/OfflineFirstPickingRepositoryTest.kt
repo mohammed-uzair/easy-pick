@@ -63,6 +63,25 @@ class OfflineFirstPickingRepositoryTest {
         }
 
     @Test
+    fun `a negative quantity is refused and the route stays readable`() =
+        runTest {
+            fixture.givenStored()
+
+            listOf(Quantity(-1, 0), Quantity(0, -1)).forEach {
+                val failure =
+                    try {
+                        picking.savePick(ROUTE, 1001, it)
+                        null
+                    } catch (e: IllegalArgumentException) {
+                        e
+                    }
+                assertThat(failure).isNotNull()
+            }
+
+            assertThat(products()).containsExactly(bread, milk).inOrder()
+        }
+
+    @Test
     fun `local picks win over the picks a refresh reports`() =
         runTest {
             fixture.givenStored()

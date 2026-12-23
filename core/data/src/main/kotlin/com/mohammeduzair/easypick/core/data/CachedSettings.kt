@@ -40,6 +40,4 @@ internal class CachedSettings
         override val granted: Flow<Boolean> = stored.filterNotNull().map { it.analyticsConsent }.distinctUntilChanged()
 
         suspend fun current(): AppSettings = stored.filterNotNull().first()
-
-        suspend fun workDay(clock: Clock): WorkDay = current().workDay(clock)
     }
