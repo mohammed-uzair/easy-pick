@@ -1,0 +1,137 @@
+package com.mohammeduzair.easypick.feature.picking.pick
+
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
+import androidx.lifecycle.SavedStateHandle
+import com.google.common.truth.Truth.assertThat
+import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.model.Quantity
+import com.mohammeduzair.easypick.core.testing.FakePickingRepository
+import com.mohammeduzair.easypick.core.testing.SavedPick
+import com.mohammeduzair.easypick.core.testing.testProduct
+import com.mohammeduzair.easypick.feature.picking.VisibleProductOrder
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp")
+class PickScreenTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private val picking =
+        FakePickingRepository(mapOf(140 to listOf(1, 2, 3).map { testProduct(number = it, unitsPerCrate = 40) }))
+    private val closed = mutableListOf<Unit>()
+
+    private fun showSheet() {
+        val viewModel =
+            PickViewModel(140, 1, picking, VisibleProductOrder(), FakeFeedbackPlayer(), SavedStateHandle())
+        composeRule.setContent {
+            EasyPickTheme { PickRoute(viewModel = viewModel, onClose = { closed += Unit }) }
+        }
+        composeRule.waitForIdle()
+    }
+
+    private fun focused() = composeRule.onNode(isFocused() and hasSetTextAction())
+
+    private fun type(digits: String) {
+        focused().performTextInput(digits)
+        composeRule.waitForIdle()
+    }
+
+    private fun press(key: Key) {
+        focused().performKeyInput { pressKey(key) }
+        composeRule.waitForIdle()
+    }
+
+    private fun saved(
+        product: Int,
+        crates: Int,
+        pieces: Int,
+    ) = SavedPick(140, product, Quantity(crates, pieces))
+
+    @Test
+    fun `a whole route can be picked with Enter and digits alone`() {
+        showSheet()
+
+        // Pieces has the focus: digits and Enter confirm.
+        type("5")
+        press(Key.Enter)
+        type("95")
+        press(Key.NumPadEnter)
+        press(Key.Enter)
+
+        assertThat(picking.savedPicks)
+            .containsExactly(saved(1, 0, 5), saved(2, 2, 15), saved(3, 0, 0))
+            .inOrder()
+        assertThat(closed).hasSize(1)
+    }
+
+    @Test
+    fun `Enter in crates moves to pieces`() {
+        showSheet()
+        composeRule.onNodeWithText("Crates").performClick()
+        composeRule.waitForIdle()
+
+        type("2")
+        press(Key.Enter)
+        type("3")
+        press(Key.Enter)
+
+        assertThat(picking.savedPicks).containsExactly(saved(1, 2, 3))
+    }
+
+    @Test
+    fun `Up and Down change the product without saving`() {
+        showSheet()
+
+        type("5")
+        press(Key.DirectionDown)
+        composeRule.onNodeWithText("2 - Product 2").assertExists()
+        press(Key.DirectionUp)
+
+        composeRule.onNodeWithText("1 - Product 1").assertExists()
+        assertThat(picking.savedPicks).isEmpty()
+    }
+
+    @Test
+    fun `a field takes four digits and nothing else`() {
+        showSheet()
+
+        type("1234")
+        type("5")
+        type("-")
+
+        focused().assertTextContains("1234")
+    }
+
+    @Test
+    fun `the buttons count up and never below zero`() {
+        showSheet()
+
+        composeRule.onNodeWithContentDescription("One piece less").performClick()
+        composeRule.onNodeWithContentDescription("One crate more").performClick()
+        composeRule.onNodeWithContentDescription("One crate more").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Confirm and next").performClick()
+        composeRule.waitForIdle()
+
+        assertThat(picking.savedPicks).containsExactly(saved(1, 2, 0))
+    }
+}

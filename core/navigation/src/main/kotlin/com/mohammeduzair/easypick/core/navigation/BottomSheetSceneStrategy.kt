@@ -29,7 +29,12 @@ internal data class BottomSheetScene<T : Any>(
     private lateinit var sheetState: SheetState
 
     override val content: @Composable (() -> Unit) = {
-        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+        // Without the half open stop, so that a sheet with text fields is never cut off.
+        sheetState =
+            rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            )
         ModalBottomSheet(onDismissRequest = onBack, properties = properties, sheetState = sheetState) {
             entry.Content()
         }

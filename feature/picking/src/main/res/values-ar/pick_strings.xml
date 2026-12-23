@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pick_title">%1$s - %2$s</string>
+    <string name="pick_units_per_crate">الوحدات في الصندوق: %1$s</string>
+    <string name="pick_truck">الشاحنة</string>
+    <string name="pick_fresh">الطازج</string>
+    <string name="pick_crates">الصناديق</string>
+    <string name="pick_pieces">القطع</string>
+    <string name="pick_crates_less">صندوق أقل</string>
+    <string name="pick_crates_more">صندوق أكثر</string>
+    <string name="pick_pieces_less">قطعة أقل</string>
+    <string name="pick_pieces_more">قطعة أكثر</string>
+    <string name="pick_total">%1$s، %2$s = %3$s</string>
+    <string name="pick_invalid_units">عدد الوحدات في الصندوق غير معروف. تُحفظ الكميات كما أُدخلت.</string>
+    <string name="pick_locked">بانتظار المزامنة. يمكن تغيير الكميات بعد إرسالها.</string>
+    <string name="pick_confirm">تأكيد والتالي</string>
+    <string name="pick_skip">تخطي</string>
+    <string name="pick_previous">السابق</string>
+    <plurals name="pick_target">
+        <item quantity="zero">المطلوب: %s وحدة</item>
+        <item quantity="one">المطلوب: %s وحدة</item>
+        <item quantity="two">المطلوب: %s وحدتان</item>
+        <item quantity="few">المطلوب: %s وحدات</item>
+        <item quantity="many">المطلوب: %s وحدة</item>
+        <item quantity="other">المطلوب: %s وحدة</item>
+    </plurals>
+    <plurals name="pick_crates">
+        <item quantity="zero">%s صندوق</item>
+        <item quantity="one">%s صندوق</item>
+        <item quantity="two">%s صندوقان</item>
+        <item quantity="few">%s صناديق</item>
+        <item quantity="many">%s صندوقًا</item>
+        <item quantity="other">%s صندوق</item>
+    </plurals>
+    <plurals name="pick_pieces">
+        <item quantity="zero">%s قطعة</item>
+        <item quantity="one">%s قطعة</item>
+        <item quantity="two">%s قطعتان</item>
+        <item quantity="few">%s قطع</item>
+        <item quantity="many">%s قطعة</item>
+        <item quantity="other">%s قطعة</item>
+    </plurals>
+    <plurals name="pick_units">
+        <item quantity="zero">%s وحدة</item>
+        <item quantity="one">%s وحدة</item>
+        <item quantity="two">%s وحدتان</item>
+        <item quantity="few">%s وحدات</item>
+        <item quantity="many">%s وحدة</item>
+        <item quantity="other">%s وحدة</item>
+    </plurals>
+</resources>

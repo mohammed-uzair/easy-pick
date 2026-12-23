@@ -1,0 +1,34 @@
+package com.mohammeduzair.easypick.feature.picking.pick
+
+import androidx.compose.ui.unit.LayoutDirection
+import com.mohammeduzair.easypick.core.testing.ScreenshotTest
+import org.junit.Test
+import org.robolectric.annotation.Config
+
+class PickScreenshotTest : ScreenshotTest() {
+    private fun pick(
+        name: String,
+        state: PickState,
+        fontScale: Float = 1f,
+        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+    ) = capture(name, fontScale, layoutDirection) { PickScreen(state, onIntent = {}) }
+
+    @Test
+    fun content() = pick("pick_content", PickSamples.content)
+
+    @Test
+    fun untouched() = pick("pick_untouched", PickSamples.untouched)
+
+    @Test
+    fun invalidUnits() = pick("pick_invalid_units", PickSamples.invalidUnits)
+
+    @Test
+    fun locked() = pick("pick_locked", PickSamples.locked)
+
+    @Test
+    fun largeText() = pick("pick_large_text", PickSamples.content, fontScale = 1.5f)
+
+    @Test
+    @Config(qualifiers = "+ar")
+    fun arabic() = pick("pick_arabic", PickSamples.content, layoutDirection = LayoutDirection.Rtl)
+}

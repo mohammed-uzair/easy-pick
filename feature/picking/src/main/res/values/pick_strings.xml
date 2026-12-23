@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pick_title">%1$s - %2$s</string>
+    <string name="pick_units_per_crate">Units per crate: %1$s</string>
+    <string name="pick_truck">Truck</string>
+    <string name="pick_fresh">Fresh</string>
+    <string name="pick_crates">Crates</string>
+    <string name="pick_pieces">Pieces</string>
+    <string name="pick_crates_less">One crate less</string>
+    <string name="pick_crates_more">One crate more</string>
+    <string name="pick_pieces_less">One piece less</string>
+    <string name="pick_pieces_more">One piece more</string>
+    <string name="pick_total">%1$s, %2$s = %3$s</string>
+    <string name="pick_invalid_units">The units per crate are missing. The amounts are saved as entered.</string>
+    <string name="pick_locked">Waiting to sync. Picks can be changed once they are sent.</string>
+    <string name="pick_confirm">Confirm and next</string>
+    <string name="pick_skip">Skip</string>
+    <string name="pick_previous">Previous</string>
+    <plurals name="pick_target">
+        <item quantity="one">Target: %s unit</item>
+        <item quantity="other">Target: %s units</item>
+    </plurals>
+    <plurals name="pick_crates">
+        <item quantity="one">%s crate</item>
+        <item quantity="other">%s crates</item>
+    </plurals>
+    <plurals name="pick_pieces">
+        <item quantity="one">%s piece</item>
+        <item quantity="other">%s pieces</item>
+    </plurals>
+    <plurals name="pick_units">
+        <item quantity="one">%s unit</item>
+        <item quantity="other">%s units</item>
+    </plurals>
+</resources>
