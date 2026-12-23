@@ -20,7 +20,7 @@ class TicketFile(
     val bytes: ByteArray,
 )
 
-interface TicketRemoteDataSource {
+fun interface TicketRemoteDataSource {
     /** Sends [files] as the attachments; the addresses in [ticket] are not read here. */
     suspend fun create(
         ticket: NewTicket,

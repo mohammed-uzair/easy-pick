@@ -2,11 +2,11 @@ package com.mohammeduzair.easypick.core.analytics
 
 import kotlinx.coroutines.flow.Flow
 
-interface AnalyticsTracker {
+fun interface AnalyticsTracker {
     fun track(event: AnalyticsEvent)
 }
 
-interface CrashReporter {
+fun interface CrashReporter {
     fun record(error: Throwable)
 }
 

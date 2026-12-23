@@ -32,15 +32,10 @@ class DefaultTicketRepositoryTest {
     private var requests = 0
 
     private val remote =
-        object : TicketRemoteDataSource {
-            override suspend fun create(
-                ticket: NewTicket,
-                files: List<TicketFile>,
-            ): Outcome<TicketNumber> {
-                requests++
-                sent += files
-                return Outcome.Success(TicketNumber("TCK-1"))
-            }
+        TicketRemoteDataSource { _, files ->
+            requests++
+            sent += files
+            Outcome.Success(TicketNumber("TCK-1"))
         }
 
     private val repository =

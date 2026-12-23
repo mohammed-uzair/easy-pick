@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import javax.inject.Inject
 
-interface StatisticsRemoteDataSource {
+fun interface StatisticsRemoteDataSource {
     /** Both ends are included. A server may ignore them and answer all its days. */
     suspend fun papersSaved(
         depotCode: String,
