@@ -1,6 +1,9 @@
 package com.mohammeduzair.easypick.feature.routes
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -113,10 +116,14 @@ class RoutesScreenTest {
 
     @Test
     fun `retry is offered with and without content`() {
-        show(RoutesSamples.failed)
+        var state by mutableStateOf(RoutesSamples.failed)
+        composeRule.setContent { EasyPickTheme { RoutesScreen(state, intents::add) } }
         tap("Retry")
 
-        assertThat(intents).contains(RoutesIntent.RetryClicked)
+        state = RoutesSamples.offline
+        tap("Retry")
+
+        assertThat(intents).containsExactly(RoutesIntent.RetryClicked, RoutesIntent.RetryClicked)
     }
 
     @Test
