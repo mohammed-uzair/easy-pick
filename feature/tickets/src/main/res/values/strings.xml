@@ -14,7 +14,7 @@
     <string name="ticket_picture_count">Pictures: %1$d / %2$d</string>
     <string name="ticket_picture">Picture %1$d</string>
     <string name="ticket_remove_picture">Remove picture %1$d</string>
-    <string name="ticket_picture_limit">You can attach at most 6 pictures.</string>
+    <string name="ticket_picture_limit">Picture limit reached: %1$d</string>
     <string name="ticket_send">Send</string>
     <string name="ticket_sending">Sending the ticket</string>
     <string name="ticket_retry">Retry</string>

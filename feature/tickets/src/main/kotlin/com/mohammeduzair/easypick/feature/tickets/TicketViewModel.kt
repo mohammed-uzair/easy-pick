@@ -54,6 +54,7 @@ internal class TicketViewModel
     constructor(
         private val repository: TicketRepository,
         private val savedState: SavedStateHandle,
+        private val pictureAccess: PictureAccess,
     ) : MviViewModel<TicketState, TicketIntent, TicketEffect>() {
         private val input = MutableStateFlow(TicketInput())
         private var isClosed = false
@@ -71,14 +72,39 @@ internal class TicketViewModel
         override val state: StateFlow<TicketState> =
             combine(draft, input, ::ticketState).asState(ticketState(savedDraft(), input.value))
 
+        init {
+            // Also clears what a form left behind earlier: its draft is gone, its grants are not.
+            releaseUnusedPictures()
+        }
+
         override fun onIntent(intent: TicketIntent) {
             when (intent) {
-                TicketIntent.SendClicked, TicketIntent.RetryClicked -> send()
-                TicketIntent.DoneClicked -> close()
-                is TicketIntent.TypeSelected -> edit { savedState[KEY_TYPE] = intent.type.name }
-                is TicketIntent.DescriptionChanged -> edit { describe(intent.text) }
-                is TicketIntent.PicturesPicked -> edit { attach(intent.addresses) }
-                is TicketIntent.PictureRemoved -> edit { savePictures(savedDraft().pictures - intent.address) }
+                TicketIntent.SendClicked, TicketIntent.RetryClicked -> {
+                    send()
+                }
+
+                TicketIntent.DoneClicked -> {
+                    close()
+                }
+
+                is TicketIntent.TypeSelected -> {
+                    edit { savedState[KEY_TYPE] = intent.type.name }
+                }
+
+                is TicketIntent.DescriptionChanged -> {
+                    edit {
+                        savedState[KEY_DESCRIPTION] =
+                            intent.text.take(MAX_DESCRIPTION_LENGTH)
+                    }
+                }
+
+                is TicketIntent.PicturesPicked -> {
+                    edit { attach(intent.addresses) }
+                }
+
+                is TicketIntent.PictureRemoved -> {
+                    edit { savePictures(savedDraft().pictures - intent.address) }
+                }
             }
         }
 
@@ -95,18 +121,22 @@ internal class TicketViewModel
             if (!input.value.isSending) change()
         }
 
-        private fun describe(text: String) {
-            savedState[KEY_DESCRIPTION] = text.take(MAX_DESCRIPTION_LENGTH)
-        }
-
         private fun attach(addresses: List<String>) {
             val all = (savedDraft().pictures + addresses).distinct()
+            pictureAccess.keep(addresses)
             savePictures(all.take(MAX_PICTURES))
             if (all.size > MAX_PICTURES) sendEffect(TicketEffect.PictureLimitReached)
         }
 
         private fun savePictures(pictures: List<String>) {
             savedState[KEY_PICTURES] = ArrayList(pictures)
+            releaseUnusedPictures()
+        }
+
+        /** A sent ticket needs no picture any more. */
+        private fun releaseUnusedPictures() {
+            val draft = savedDraft()
+            pictureAccess.releaseAllExcept(if (draft.ticketNumber == null) draft.pictures else emptyList())
         }
 
         private fun send() {
@@ -119,6 +149,7 @@ internal class TicketViewModel
                 when (val outcome = repository.create(ticket)) {
                     is Outcome.Success -> {
                         savedState[KEY_NUMBER] = outcome.value.value
+                        releaseUnusedPictures()
                         input.update { TicketInput() }
                     }
 

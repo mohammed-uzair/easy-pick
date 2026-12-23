@@ -85,8 +85,16 @@ class TicketScreenTest {
     }
 
     @Test
+    fun `retry is disabled once the text is cleared`() {
+        show(TicketSamples.failed.copy(description = ""))
+
+        composeRule.onNodeWithText("Retry").assertIsNotEnabled()
+    }
+
+    @Test
     fun `a sent ticket shows its number and OK closes the screen once`() {
-        val viewModel = TicketViewModel(FakeTicketRepository(TicketNumber("T-7")), SavedStateHandle())
+        val viewModel =
+            TicketViewModel(FakeTicketRepository(TicketNumber("T-7")), SavedStateHandle(), FakePictureAccess())
         var closed = 0
         composeRule.setContent {
             EasyPickTheme { TicketRoute(onClose = { closed++ }, viewModel = viewModel) }

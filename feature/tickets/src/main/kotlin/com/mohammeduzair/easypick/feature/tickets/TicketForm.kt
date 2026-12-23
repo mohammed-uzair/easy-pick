@@ -73,7 +73,9 @@ internal fun TicketForm(
         TypeChips(state.type, enabled = !state.isSending, onIntent = onIntent)
         DescriptionField(state.description, enabled = !state.isSending, onIntent = onIntent)
         TicketPictures(state, onIntent, onPickPictures)
-        state.error?.let { ErrorBanner(it, onRetry = { onIntent(TicketIntent.RetryClicked) }) }
+        state.error?.let {
+            ErrorBanner(it, canRetry = state.canSend, onRetry = { onIntent(TicketIntent.RetryClicked) })
+        }
         SendButton(state, onClick = { onIntent(TicketIntent.SendClicked) })
     }
 }
@@ -146,6 +148,7 @@ private fun DescriptionField(
 @Composable
 private fun ErrorBanner(
     error: AppError,
+    canRetry: Boolean,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -166,7 +169,7 @@ private fun ErrorBanner(
                 text = error.toUiText().asString(),
                 modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
             )
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.ticket_retry)) }
+            TextButton(onClick = onRetry, enabled = canRetry) { Text(stringResource(R.string.ticket_retry)) }
         }
     }
 }

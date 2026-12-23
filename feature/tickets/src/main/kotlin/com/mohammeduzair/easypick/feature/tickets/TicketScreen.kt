@@ -1,8 +1,5 @@
 package com.mohammeduzair.easypick.feature.tickets
 
-import android.content.ContentResolver
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -44,10 +40,8 @@ internal fun TicketRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
-    val contentResolver = LocalContext.current.contentResolver
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PICTURES)) { uris ->
-            uris.forEach { contentResolver.keepReadAccess(it) }
             viewModel.onIntent(TicketIntent.PicturesPicked(uris.map { it.toString() }))
         }
     CollectEffects(viewModel.effects) { effect ->
@@ -59,7 +53,7 @@ internal fun TicketRoute(
             // Launched: showSnackbar suspends until the message is gone, and the next effect must not wait.
             TicketEffect.PictureLimitReached -> {
                 scope.launch {
-                    snackbarHostState.showSnackbar(resources.getString(R.string.ticket_picture_limit))
+                    snackbarHostState.showSnackbar(resources.getString(R.string.ticket_picture_limit, MAX_PICTURES))
                 }
             }
         }
@@ -77,12 +71,6 @@ internal fun TicketRoute(
                 },
             ),
     )
-}
-
-/** The picker's grant ends with the process, and the draft outlives it. */
-private fun ContentResolver.keepReadAccess(uri: Uri) {
-    // Not every picker offers a lasting grant. The picture can still be sent while the app stays alive.
-    runCatching { takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
 }
 
 @Composable

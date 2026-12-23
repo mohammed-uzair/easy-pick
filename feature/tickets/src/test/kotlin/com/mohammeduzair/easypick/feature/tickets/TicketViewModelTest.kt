@@ -24,9 +24,10 @@ class TicketViewModelTest {
 
     private val repository = FakeTicketRepository(TicketNumber("T-7"))
     private val savedState = SavedStateHandle()
+    private val access = FakePictureAccess()
 
     private fun TestScope.viewModel(handle: SavedStateHandle = savedState): TicketViewModel {
-        val viewModel = TicketViewModel(repository, handle)
+        val viewModel = TicketViewModel(repository, handle, access)
         viewModel.state.launchIn(backgroundScope)
         runCurrent()
         return viewModel
@@ -170,6 +171,45 @@ class TicketViewModelTest {
         }
 
     @Test
+    fun `access is kept only for the attached pictures`() =
+        runTest {
+            val viewModel = viewModel()
+            val addresses = List(8) { "content://$it" }
+
+            viewModel.onIntent(TicketIntent.PicturesPicked(addresses))
+            assertThat(access.held).containsExactlyElementsIn(addresses.take(MAX_PICTURES))
+
+            viewModel.onIntent(TicketIntent.PictureRemoved("content://0"))
+            assertThat(access.held).containsExactlyElementsIn(addresses.subList(1, MAX_PICTURES))
+        }
+
+    @Test
+    fun `access ends once the ticket is sent`() =
+        runTest {
+            repository.onCreate = { Outcome.Failure(AppError.Offline) }
+            val viewModel = viewModel()
+            viewModel.onIntent(TicketIntent.PicturesPicked(listOf("content://a")))
+            send(viewModel)
+            assertThat(access.held).containsExactly("content://a")
+
+            repository.onCreate = { Outcome.Success(TicketNumber("T-7")) }
+            viewModel.onIntent(TicketIntent.RetryClicked)
+            runCurrent()
+
+            assertThat(access.held).isEmpty()
+        }
+
+    @Test
+    fun `a new form releases what an abandoned one held`() =
+        runTest {
+            access.keep(listOf("content://old"))
+
+            viewModel()
+
+            assertThat(access.held).isEmpty()
+        }
+
+    @Test
     fun `the input is restored from saved state`() =
         runTest {
             val viewModel = viewModel()
@@ -178,7 +218,7 @@ class TicketViewModelTest {
             viewModel.onIntent(TicketIntent.PicturesPicked(listOf("content://a")))
             val copy = SavedStateHandle(savedState.keys().associateWith { savedState.get<Any?>(it) })
 
-            val restored = TicketViewModel(repository, copy)
+            val restored = TicketViewModel(repository, copy, access)
 
             // The first frame already has it: the text field takes its text from there.
             assertThat(restored.state.value.type).isEqualTo(TicketType.FEEDBACK)
