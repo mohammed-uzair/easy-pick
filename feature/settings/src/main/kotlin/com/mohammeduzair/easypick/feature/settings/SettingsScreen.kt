@@ -10,7 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -49,7 +49,7 @@ internal fun SettingsRoute(
                 .orEmpty()
         }
     val language = languageOf(AppCompatDelegate.getApplicationLocales().toLanguageTags())
-    LaunchedEffect(language) { viewModel.onIntent(SettingsIntent.LanguageShown(language)) }
+    SideEffect(language) { viewModel.onIntent(SettingsIntent.LanguageShown(language)) }
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is SettingsEffect.ApplyLanguage -> {

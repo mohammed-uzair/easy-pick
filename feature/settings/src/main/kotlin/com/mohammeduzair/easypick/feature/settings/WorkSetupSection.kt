@@ -14,6 +14,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -93,7 +94,7 @@ private fun DepotField(
     LaunchedEffect(textState) {
         snapshotFlow { textState.text.toString() }.collect { currentOnIntent(SettingsIntent.DepotTyped(it)) }
     }
-    LaunchedEffect(state.depotCode, state.depotResets) {
+    SideEffect(state.depotCode, state.depotResets) {
         textState.setTextAndPlaceCursorAtEnd(state.depotText)
     }
     OutlinedTextField(

@@ -16,8 +16,8 @@ internal data class SettingsState(
     val isDepotInvalid: Boolean = false,
     /** Grows when the field has to drop what was typed. */
     val depotResets: Int = 0,
-    val salesDate: LocalDate = LocalDate.EPOCH,
-    val today: LocalDate = LocalDate.EPOCH,
+    val salesDate: LocalDate = LocalDate.ofEpochDay(0),
+    val today: LocalDate = LocalDate.ofEpochDay(0),
     val isSavingWorkDay: Boolean = false,
     val routeGroup: ProductGroup? = null,
     val theme: ThemeSetting = ThemeSetting.SYSTEM,
