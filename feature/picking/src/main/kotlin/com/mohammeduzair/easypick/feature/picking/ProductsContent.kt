@@ -1,0 +1,198 @@
+package com.mohammeduzair.easypick.feature.picking
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.compose.dropUnlessResumed
+import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.designsystem.FilterButton
+import com.mohammeduzair.easypick.core.designsystem.MessageState
+import com.mohammeduzair.easypick.core.designsystem.OfflineBanner
+import com.mohammeduzair.easypick.core.designsystem.SearchActions
+import com.mohammeduzair.easypick.core.designsystem.SearchField
+import com.mohammeduzair.easypick.core.model.Quantity
+import com.mohammeduzair.easypick.core.ui.QuantityText
+import com.mohammeduzair.easypick.core.ui.StatusChip
+import com.mohammeduzair.easypick.core.ui.asString
+import com.mohammeduzair.easypick.core.ui.toUiText
+import java.text.NumberFormat
+
+/** The header, the search and the products of a route that has some. */
+@Composable
+internal fun ProductsContent(
+    state: ProductsState,
+    onIntent: (ProductsIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
+        ProgressHeader(state)
+        SubmissionBanner(state, onIntent)
+        SearchRow(state, onIntent)
+        state.error?.let { error ->
+            OfflineBanner(
+                text = error.toUiText().asString(),
+                actionLabel = stringResource(R.string.products_retry),
+                onAction = { onIntent(ProductsIntent.RefreshRequested) },
+            )
+        }
+        PullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = { onIntent(ProductsIntent.RefreshRequested) },
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        ) {
+            if (state.products.isEmpty()) {
+                MessageState(
+                    title = stringResource(R.string.products_no_match_title),
+                    message = stringResource(R.string.products_no_match_message),
+                )
+            } else {
+                LazyColumn(Modifier.fillMaxSize()) {
+                    items(state.products, key = { it.number }) { product -> ProductRow(product, onIntent) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProgressHeader(
+    state: ProductsState,
+    modifier: Modifier = Modifier,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val numbers = NumberFormat.getIntegerInstance(locale)
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = EasyPickTheme.spacing.medium, vertical = EasyPickTheme.spacing.small),
+        verticalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.small),
+    ) {
+        Text(
+            text = displayedName(state.routeName, state.routeNameArabic),
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+        )
+        LinearProgressIndicator(
+            progress = { if (state.totalCount == 0) 0f else state.pickedCount.toFloat() / state.totalCount },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            stringResource(
+                R.string.products_progress,
+                numbers.format(state.pickedCount),
+                numbers.format(state.totalCount),
+            ),
+        )
+    }
+}
+
+@Composable
+private fun SearchRow(
+    state: ProductsState,
+    onIntent: (ProductsIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val focus = LocalFocusManager.current
+    val filter = state.filter
+    Row(
+        modifier = modifier.padding(horizontal = EasyPickTheme.spacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.small),
+    ) {
+        SearchField(
+            query = state.query,
+            actions =
+                SearchActions(
+                    onQueryChange = { onIntent(ProductsIntent.SearchChanged(it)) },
+                    onSubmit = {
+                        focus.clearFocus()
+                        onIntent(ProductsIntent.SearchSubmitted)
+                    },
+                ),
+            label = stringResource(R.string.products_search),
+            modifier = Modifier.weight(1f),
+        )
+        FilterButton(
+            activeCount = filter.categories.size + filter.types.size + if (filter.customerOnly) 1 else 0,
+            onClick = { onIntent(ProductsIntent.FilterClicked) },
+            contentDescription = stringResource(R.string.products_filter),
+        )
+    }
+}
+
+@Composable
+private fun ProductRow(
+    product: ProductItem,
+    onIntent: (ProductsIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // dropUnlessResumed ignores a tap that arrives while the next screen is already sliding in.
+    val onClick = dropUnlessResumed { onIntent(ProductsIntent.ProductClicked(product.number)) }
+    val name = displayedName(product.name, product.nameArabic)
+    ListItem(
+        onClick = onClick,
+        modifier = modifier,
+        supportingContent = { ProductDetails(product) },
+    ) {
+        Text(stringResource(R.string.products_row, product.number.toString(), name))
+    }
+}
+
+/** Below the name and wrapping, so that nothing is cut off at large text sizes. */
+@Composable
+private fun ProductDetails(
+    product: ProductItem,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(
+        modifier = modifier.padding(top = EasyPickTheme.spacing.extraSmall),
+        horizontalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.medium),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        StatusChip(product.status)
+        LabelledQuantity(stringResource(R.string.products_truck), product.truckStock)
+        LabelledQuantity(stringResource(R.string.products_fresh), product.freshLoad)
+        LabelledQuantity(stringResource(R.string.products_total), product.totalStock)
+    }
+}
+
+@Composable
+private fun LabelledQuantity(
+    label: String,
+    quantity: Quantity,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.extraSmall)) {
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+        QuantityText(quantity, style = MaterialTheme.typography.titleSmall)
+    }
+}
+
+@Composable
+private fun displayedName(
+    name: String,
+    nameArabic: String?,
+): String {
+    val arabic = LocalConfiguration.current.locales[0].language == "ar"
+    return nameArabic?.takeIf { arabic && it.isNotBlank() } ?: name
+}

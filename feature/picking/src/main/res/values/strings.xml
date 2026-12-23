@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="products_title">Route %1$s</string>
+    <string name="products_back">Back</string>
+    <string name="products_progress">%1$s of %2$s picked</string>
+    <string name="products_search">Search number or name</string>
+    <string name="products_filter">Filter and sort</string>
+    <string name="products_row">%1$s - %2$s</string>
+    <string name="products_truck">Truck</string>
+    <string name="products_fresh">Fresh</string>
+    <string name="products_total">Total</string>
+    <string name="products_loading">Loading products</string>
+    <string name="products_failed_title">Products could not be loaded</string>
+    <string name="products_retry">Retry</string>
+    <string name="products_empty_title">No products</string>
+    <string name="products_empty_message">There is nothing to load for this route.</string>
+    <string name="products_refresh">Refresh</string>
+    <string name="products_no_match_title">No matching products</string>
+    <string name="products_no_match_message">Change the search or the filter.</string>
+    <string name="products_finish">Finish route</string>
+    <string name="products_finished">Route %1$s is finished.</string>
+    <string name="products_waiting_to_sync">Waiting to sync</string>
+    <string name="products_not_sent">The picks were not sent</string>
+    <string name="products_try_again">Try again</string>
+    <string name="products_discard">Discard</string>
+    <string name="products_discarded_offline">Picks discarded. The route stays locked until the next connection.</string>
+    <string name="products_nothing_title">Nothing picked</string>
+    <string name="products_nothing_message">Pick at least one product before you finish the route.</string>
+    <string name="products_finish_anyway">Finish anyway</string>
+    <string name="products_leave_title">Leave the route?</string>
+    <string name="products_leave_message">Some picks are not sent yet.</string>
+    <string name="products_keep_and_leave">Keep picks and leave</string>
+    <string name="products_cancel">Cancel</string>
+    <string name="products_ok">OK</string>
+    <plurals name="products_open_items">
+        <item quantity="one">%d item is still open. Finish anyway?</item>
+        <item quantity="other">%d items are still open. Finish anyway?</item>
+    </plurals>
+</resources>

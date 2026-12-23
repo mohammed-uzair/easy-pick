@@ -1,0 +1,69 @@
+package com.mohammeduzair.easypick.feature.picking
+
+import com.mohammeduzair.easypick.core.domain.ApiErrorCode
+import com.mohammeduzair.easypick.core.domain.AppError
+import com.mohammeduzair.easypick.core.domain.SubmissionState
+import com.mohammeduzair.easypick.core.model.ListFilter
+import com.mohammeduzair.easypick.core.model.PickStatus
+import com.mohammeduzair.easypick.core.model.Quantity
+import kotlinx.collections.immutable.persistentListOf
+
+/** One state per thing the screen can look like. Previews and screenshot tests both use them. */
+internal object ProductsSamples {
+    private val products =
+        persistentListOf(
+            ProductItem(
+                1001,
+                "Butter Croissant",
+                "كرواسون بالزبدة",
+                PickStatus.PICKED,
+                Quantity(2, 0),
+                Quantity(4, 15),
+                Quantity(6, 15),
+            ),
+            ProductItem(
+                1002,
+                "Seeded Sourdough Loaf, Sliced, Family Size",
+                "خبز العجين المخمر بالبذور، حجم عائلي",
+                PickStatus.PARTIALLY_PICKED,
+                Quantity(0, 6),
+                Quantity(3, 0),
+                Quantity(3, 6),
+            ),
+            ProductItem(
+                2001,
+                "Whole Milk",
+                "حليب كامل الدسم",
+                PickStatus.NOT_PICKED,
+                Quantity(1, 2),
+                Quantity(5, 0),
+                Quantity(6, 2),
+            ),
+        )
+
+    val loading = ProductsState(routeNumber = 140)
+    val content =
+        ProductsState(
+            routeNumber = 140,
+            routeName = "North Market",
+            routeNameArabic = "سوق الشمال",
+            isLoading = false,
+            products = products,
+            pickedCount = 1,
+            totalCount = 3,
+        )
+    val noMatch =
+        content.copy(products = persistentListOf(), query = "999", filter = ListFilter(customerOnly = true))
+    val empty = ProductsState(routeNumber = 140, isLoading = false)
+    val offline = content.copy(error = AppError.Offline)
+    val failed = empty.copy(error = AppError.Offline)
+    val waiting = content.copy(submission = SubmissionState.PENDING)
+    val notSent =
+        content.copy(
+            submission = SubmissionState.FAILED,
+            submissionError = AppError.Api(ApiErrorCode.LOCK_REQUIRED),
+        )
+    val nothingPicked = content.copy(dialog = ProductsDialog.NothingPicked)
+    val confirmFinish = content.copy(dialog = ProductsDialog.ConfirmFinish(openCount = 6))
+    val confirmLeave = content.copy(dialog = ProductsDialog.ConfirmLeave)
+}
