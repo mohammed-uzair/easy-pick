@@ -22,7 +22,7 @@ class EasyPickApplication :
     @Inject lateinit var submissionRecovery: Lazy<SubmissionRecovery>
 
     @Inject
-    @field:ApplicationScope
+    @ApplicationScope
     lateinit var applicationScope: CoroutineScope
 
     override val workManagerConfiguration: Configuration
