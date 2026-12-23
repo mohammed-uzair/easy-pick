@@ -29,11 +29,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.filter
 
 /**
  * Reads one barcode with the camera.
@@ -54,6 +56,8 @@ internal fun ScannerScreen(
     val hasTorch by reader.hasTorch.collectAsStateWithLifecycle()
     val access = if (cameraFailed) CameraAccess.NO_CAMERA else permission.access
 
+    // A reopened camera starts with the torch off, so the button has to as well.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { isTorchOn = false }
     SideEffect(reader, hasTorch, isTorchOn) { reader.setTorch(isTorchOn) }
 
     ScannerContent(
@@ -103,6 +107,8 @@ private fun CameraPreview(
                 reader
                     .codes(owner, viewSize, rotation)
                     .catch { currentOnFailure() }
+                    // A screen that is sliding away is still started; its result would close the one below.
+                    .filter { owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) }
                     .firstConfirmed(ScanFrame)
             if (text != null) {
                 isDelivered = true
