@@ -1,0 +1,89 @@
+package com.mohammeduzair.easypick
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.scene.DialogSceneStrategy
+import androidx.navigation3.ui.NavDisplay
+import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.navigation.BottomSheetSceneStrategy
+import com.mohammeduzair.easypick.core.navigation.EntryBuilder
+import com.mohammeduzair.easypick.core.navigation.HomeKey
+import com.mohammeduzair.easypick.core.navigation.Navigator
+import com.mohammeduzair.easypick.core.navigation.RoutesKey
+import com.mohammeduzair.easypick.core.navigation.SettingsKey
+import com.mohammeduzair.easypick.core.navigation.StatisticsKey
+import com.mohammeduzair.easypick.core.navigation.rememberNavigationState
+
+private enum class Tab(
+    val key: NavKey,
+    @param:StringRes val label: Int,
+    @param:DrawableRes val icon: Int,
+) {
+    HOME(HomeKey, R.string.tab_home, R.drawable.ic_tab_home),
+    ROUTES(RoutesKey, R.string.tab_routes, R.drawable.ic_tab_routes),
+    STATISTICS(StatisticsKey, R.string.tab_statistics, R.drawable.ic_tab_statistics),
+    SETTINGS(SettingsKey, R.string.tab_settings, R.drawable.ic_tab_settings),
+}
+
+private val TopLevelKeys: Set<NavKey> = Tab.entries.map { it.key }.toSet()
+
+/** The shell: the four tabs, each with its own back stack, around the current destination. */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+internal fun EasyPickApp(
+    entryBuilders: Set<EntryBuilder>,
+    modifier: Modifier = Modifier,
+) {
+    EasyPickTheme {
+        val state = rememberNavigationState(HomeKey, TopLevelKeys)
+        val navigator = remember(state) { Navigator(state) }
+        val onTab = state.backStacks.getValue(state.topLevelKey).lastOrNull() in TopLevelKeys
+        val barType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfoV2())
+
+        NavigationSuiteScaffold(
+            navigationSuiteItems = {
+                Tab.entries.forEach { tab ->
+                    item(
+                        selected = tab.key == state.topLevelKey,
+                        onClick = { navigator.navigate(tab.key) },
+                        icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                        label = { Text(stringResource(tab.label)) },
+                    )
+                }
+            },
+            modifier = modifier,
+            layoutType = if (onTab) barType else NavigationSuiteType.None,
+        ) {
+            NavDisplay(
+                entries =
+                    state.toEntries(
+                        entryProvider(fallback = ::placeholderEntry) {
+                            entryBuilders.forEach { builder -> builder(navigator) }
+                        },
+                    ),
+                sceneStrategies =
+                    listOf(
+                        remember { DialogSceneStrategy() },
+                        remember { BottomSheetSceneStrategy() },
+                        rememberListDetailSceneStrategy(),
+                    ),
+                onBack = navigator::goBack,
+            )
+        }
+    }
+}

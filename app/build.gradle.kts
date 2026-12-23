@@ -64,6 +64,8 @@ dependencies {
     implementation(libs.bundles.navigation3)
     implementation(libs.timber)
     debugImplementation(libs.leakcanary.android)
+    testImplementation(libs.bundles.unit.test)
+    testImplementation(libs.bundles.robolectric.test)
     androidTestImplementation(libs.bundles.android.test)
     kspAndroidTest(libs.hilt.compiler)
     kspAndroidTest(libs.kotlin.metadata.jvm)

@@ -1,0 +1,100 @@
+package com.mohammeduzair.easypick
+
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.google.common.truth.Truth.assertThat
+import com.mohammeduzair.easypick.core.navigation.EntryBuilder
+import com.mohammeduzair.easypick.core.navigation.Navigator
+import com.mohammeduzair.easypick.core.navigation.ProductsKey
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+private val TabNames = listOf("Home", "Routes", "Statistics", "Settings")
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp")
+class EasyPickAppTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private lateinit var navigator: Navigator
+
+    // A feature that adds no destination, only to get hold of the navigator.
+    private val entryBuilders: Set<EntryBuilder> = setOf { navigator = it }
+
+    private fun show() = composeRule.setContent { EasyPickApp(entryBuilders) }
+
+    private fun open(productsOfRoute: Int) {
+        composeRule.runOnIdle { navigator.navigate(ProductsKey(productsOfRoute)) }
+        composeRule.waitForIdle()
+    }
+
+    private fun systemBackIsHandled(): Boolean =
+        composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.hasEnabledCallbacks() }
+
+    private fun pressBack() {
+        composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun `the shell shows four tabs with Home selected`() {
+        show()
+
+        TabNames.forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
+        composeRule.onNodeWithText("Home").assertIsSelected()
+    }
+
+    @Test
+    fun `a destination without a screen shows the placeholder`() {
+        show()
+
+        composeRule.onNodeWithText("This screen is not built yet").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the bar is gone on the products of a route and returns after back`() {
+        show()
+
+        open(productsOfRoute = 140)
+        TabNames.forEach { composeRule.onNodeWithText(it).assertDoesNotExist() }
+
+        pressBack()
+        TabNames.forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
+    }
+
+    @Test
+    fun `back on a tab returns to Home and back on Home leaves the app`() {
+        show()
+        composeRule.onNodeWithText("Statistics").performClick()
+        composeRule.onNodeWithText("Statistics").assertIsSelected()
+
+        pressBack()
+
+        composeRule.onNodeWithText("Home").assertIsSelected()
+        assertThat(systemBackIsHandled()).isFalse()
+    }
+
+    @Test
+    fun `the selected tab and its destinations survive recreation`() {
+        val restorationTester = StateRestorationTester(composeRule)
+        restorationTester.setContent { EasyPickApp(entryBuilders) }
+        composeRule.onNodeWithText("Routes").performClick()
+        open(productsOfRoute = 140)
+
+        restorationTester.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithText("Routes").assertDoesNotExist()
+        pressBack()
+        composeRule.onNodeWithText("Routes").assertIsSelected()
+    }
+}

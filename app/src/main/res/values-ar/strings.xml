@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Easy Pick</string>
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_routes">المسارات</string>
+    <string name="tab_statistics">الإحصاءات</string>
+    <string name="tab_settings">الإعدادات</string>
+    <string name="placeholder_title">غير متاحة بعد</string>
+    <string name="placeholder_message">لم يتم إنشاء هذه الشاشة بعد</string>
 </resources>
