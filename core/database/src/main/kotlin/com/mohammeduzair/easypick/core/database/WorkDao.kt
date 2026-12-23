@@ -53,8 +53,10 @@ abstract class WorkDao internal constructor(
             ),
         )
         database.submittedPickDao().upsertAll(sent)
-        database.pickDao().clearRoute(routeNumber)
-        database.pendingSubmissionDao().delete(routeNumber)
+        sent.forEach {
+            database.pickDao().deleteIfUnchanged(routeNumber, it.productNumber, it.crates, it.pieces)
+        }
+        database.pendingSubmissionDao().deleteIfCreatedAt(routeNumber, submission.createdAt)
         database.savedPaperDao().upsert(SavedPaperEntity(submission.salesDate, routeNumber, sheets = 1))
     }
 

@@ -5,6 +5,7 @@ import androidx.room3.Query
 import androidx.room3.Upsert
 import com.mohammeduzair.easypick.core.domain.SubmissionState
 import kotlinx.coroutines.flow.Flow
+import java.time.Instant
 
 @Dao
 interface PendingSubmissionDao {
@@ -22,6 +23,13 @@ interface PendingSubmissionDao {
         routeNumber: Int,
         state: SubmissionState,
         errorCode: String?,
+    )
+
+    /** A newer submission of the route stays. */
+    @Query("DELETE FROM pending_submissions WHERE routeNumber = :routeNumber AND createdAt = :createdAt")
+    suspend fun deleteIfCreatedAt(
+        routeNumber: Int,
+        createdAt: Instant,
     )
 
     @Query("DELETE FROM pending_submissions WHERE routeNumber = :routeNumber")
