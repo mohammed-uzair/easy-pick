@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Easy Pick</string>
+    <string name="tab_depots">المستودعات</string>
+    <string name="tab_settings">الإعدادات</string>
+</resources>

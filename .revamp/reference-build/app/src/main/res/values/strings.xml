@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Easy Pick</string>
+    <string name="tab_depots">Depots</string>
+    <string name="tab_settings">Settings</string>
+</resources>

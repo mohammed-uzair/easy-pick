@@ -1,0 +1,13 @@
+{
+  "number": 129,
+  "name": "Sunrise Grocery",
+  "nameArabic": "بقالة شروق الشمس",
+  "groups": [
+    "BAKERY",
+    "DAIRY",
+    "POULTRY"
+  ],
+  "status": "NOT_SERVED",
+  "lock": "FREE",
+  "productCount": 40
+}

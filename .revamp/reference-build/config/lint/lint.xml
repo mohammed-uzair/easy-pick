@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- Design tokens that Material has no slot for travel through the theme. Keep in step with detekt.yml. -->
+    <issue id="ComposeCompositionLocalUsage">
+        <option name="allowed-composition-locals" value="LocalSpacing,LocalStatusColors" />
+    </issue>
+</lint>

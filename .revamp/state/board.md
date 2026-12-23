@@ -1,0 +1,45 @@
+# Board
+
+Status: open, building, review, done, blocked. Only the orchestrator edits this file.
+
+| Task | Title | Depends | Page | Status | Commit |
+|---|---|---|---|---|---|
+| P0-01 | Keep the old app readable | - | `02-foundation.md` | open | |
+| P0-02 | Rename the main branch | P0-01 | `02-foundation.md` | done | |
+| P0-03 | Repository settings | P0-02 | `02-foundation.md` | open | |
+| P1-01 | New Gradle skeleton | P0-03 | `02-foundation.md` | open | |
+| P1-02 | CI, updates and front page | P1-01 | `02-foundation.md` | open | |
+| P1-03 | Module rules and coverage scope | P1-01, P1-04 | `02-foundation.md` | open | |
+| P1-04 | Models, rules and contracts | P1-01 | `02-foundation.md` | open | |
+| P1-05 | Design system | P1-01 | `02-foundation.md` | open | |
+| P1-06 | MVI base, navigation and app shell | P1-05 | `02-foundation.md` | open | |
+| P1-07 | Test kit | P1-04, P1-05 | `02-foundation.md` | open | |
+| P1-08 | Replace the history with one clean commit | P1-01, P1-02, P1-03, P1-04, P1-05, P1-06, P1-07 | `02-foundation.md` | open | |
+| P2-01 | API client | P1-04, P1-08 | `03-data.md` | open | |
+| P2-02 | Fake backend | P2-01, P1-08 | `03-data.md` | open | |
+| P2-03 | Database | P1-04, P1-08 | `03-data.md` | open | |
+| P2-04 | Settings store | P1-04, P1-08 | `03-data.md` | open | |
+| P2-05 | Repositories and sync | P1-07, P2-01, P2-02, P2-03, P2-04, P2-06, P1-08 | `03-data.md` | open | |
+| P2-06 | Analytics | P1-04, P1-08 | `03-data.md` | open | |
+| P3-01 | Shared domain UI | P1-05, P1-07, P2-05 | `04-reference-feature.md` | open | |
+| P3-02 | Routes | P3-01, P1-06, P1-07 | `04-reference-feature.md` | open | |
+| P3-03 | Freeze the pattern | P3-02 | `04-reference-feature.md` | open | |
+| P4-01 | Product list | P3-03 | `05-features.md` | open | |
+| P4-02 | Pick sheet | P4-01 | `05-features.md` | open | |
+| P4-03 | Statistics | P3-03 | `05-features.md` | open | |
+| P4-04 | Settings | P3-03 | `05-features.md` | open | |
+| P4-05 | Home and onboarding | P4-04, P3-03 | `05-features.md` | open | |
+| P4-06 | Tickets | P3-03 | `05-features.md` | open | |
+| P5-01 | Scanner | P3-03 | `06-devices.md` | open | |
+| P5-02 | Scan and voice in the lists | P5-01, P5-03, P4-02 | `06-devices.md` | open | |
+| P5-03 | Large screens | P4-02, P4-03, P4-05, P4-06 | `06-devices.md` | open | |
+| P5-04 | English and Arabic | P5-02, P5-03, P4-05, P4-06 | `06-devices.md` | open | |
+| P5-05 | Accessibility pass | P5-04 | `06-devices.md` | open | |
+| P6-01 | Release build | P5-05 | `07-release.md` | open | |
+| P6-02 | Performance | P6-01 | `07-release.md` | open | |
+| P6-03 | End-to-end test | P5-05 | `07-release.md` | open | |
+| P6-04 | Connect Firebase | P2-06, P6-01 | `07-release.md` | open | |
+| P6-06 | Connect Mixpanel and Aikido | P1-01, P2-06, P6-04 | `07-release.md` | open | |
+| P6-05 | README and repository page | P6-01, P6-02, P6-03, P6-04, P6-06 | `07-release.md` | open | |
+| P7-01 | Ktor server | P2-02 | `08-server.md` | open | |
+| P7-02 | Live flavor | P7-01, P4-04 | `08-server.md` | open | |
