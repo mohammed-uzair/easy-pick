@@ -41,25 +41,30 @@ internal class DefaultSettingsRepository
             workDayChange.withLock {
                 val previous = guard.current()
                 val isNewDay = previous != guard.dayOf(depotCode, salesDate)
-                if (isNewDay && !discardPicks && work.hasUnsentPicks()) {
+                val losesPicks = isNewDay && !discardPicks
+                if (losesPicks && work.hasUnsentPicks()) {
                     WorkDayResult.PICKS_WAITING
                 } else {
                     // Stopping halfway would leave submissions waiting with their work cancelled.
                     withContext(NonCancellable) {
                         if (isNewDay) release(previous)
-                        guard.change {
-                            // A pick can be saved while the locks are being freed, so it is asked again.
-                            if (isNewDay && !discardPicks && work.hasUnsentPicks()) {
-                                WorkDayResult.PICKS_WAITING
-                            } else {
-                                if (isNewDay) work.clearWorkDay()
-                                save(depotCode, salesDate)
-                                WorkDayResult.CHANGED
-                            }
-                        }
+                        guard.change { replace(depotCode, salesDate, isNewDay, losesPicks) }
                     }
                 }
             }
+
+        private suspend fun replace(
+            depotCode: String,
+            salesDate: LocalDate?,
+            isNewDay: Boolean,
+            losesPicks: Boolean,
+        ): WorkDayResult {
+            // A pick can be saved while the locks are being freed, so it is asked again.
+            if (losesPicks && work.hasUnsentPicks()) return WorkDayResult.PICKS_WAITING
+            if (isNewDay) work.clearWorkDay()
+            save(depotCode, salesDate)
+            return WorkDayResult.CHANGED
+        }
 
         private suspend fun save(
             depotCode: String,

@@ -31,7 +31,7 @@ internal class AttachmentReader
         private fun ContentResolver.read(uri: Uri): TicketFile {
             val bytes = checkNotNull(openInputStream(uri)).use { it.readBytes() }
             return TicketFile(
-                name = displayName(uri) ?: uri.lastPathSegment ?: UNKNOWN_NAME,
+                name = displayName(uri) ?: uri.pathSegments.lastOrNull() ?: UNKNOWN_NAME,
                 mimeType = getType(uri) ?: UNKNOWN_TYPE,
                 bytes = bytes,
             )

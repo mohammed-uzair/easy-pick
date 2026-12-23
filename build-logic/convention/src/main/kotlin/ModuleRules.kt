@@ -11,31 +11,37 @@ import org.gradle.kotlin.dsl.withType
 import org.gradle.work.DisableCachingByDefault
 
 private const val ANY = "*"
+private const val MODEL = ":core:model"
+private const val COMMON = ":core:common"
+private const val DOMAIN = ":core:domain"
+private const val NAVIGATION = ":core:navigation"
+private const val DESIGNSYSTEM = ":core:designsystem"
+private const val ANALYTICS = ":core:analytics"
 
 /** Test helpers: no module may ship them, so only test configurations may name them. */
 private const val TEST_ONLY = ":core:testing"
-private val contracts = setOf(":core:model", ":core:domain", ":core:common")
+private val contracts = setOf(MODEL, DOMAIN, COMMON)
 private val feature =
-    contracts + setOf(":core:mvi", ":core:navigation", ":core:designsystem", ":core:ui", ":core:analytics")
+    contracts + setOf(":core:mvi", NAVIGATION, DESIGNSYSTEM, ":core:ui", ANALYTICS)
 
 /** Which module may use which. A module without an entry fails the build, so new modules need a decision. */
 private val rules: Map<String, Set<String>> =
     mapOf(
         ":app" to setOf(ANY),
         ":baselineprofile" to setOf(":app"),
-        ":core:model" to emptySet(),
-        ":core:common" to setOf(":core:model"),
-        ":core:domain" to setOf(":core:model"),
-        ":core:mvi" to setOf(":core:model", ":core:common"),
-        ":core:navigation" to setOf(":core:model", ":core:common"),
-        ":core:designsystem" to setOf(":core:model", ":core:common"),
-        ":core:analytics" to setOf(":core:model", ":core:common"),
-        ":core:scanner" to setOf(":core:model", ":core:common", ":core:designsystem", ":core:navigation"),
-        ":core:ui" to setOf(":core:model", ":core:domain", ":core:designsystem"),
+        MODEL to emptySet(),
+        COMMON to setOf(MODEL),
+        DOMAIN to setOf(MODEL),
+        ":core:mvi" to setOf(MODEL, COMMON),
+        NAVIGATION to setOf(MODEL, COMMON),
+        DESIGNSYSTEM to setOf(MODEL, COMMON),
+        ANALYTICS to setOf(MODEL, COMMON),
+        ":core:scanner" to setOf(MODEL, COMMON, DESIGNSYSTEM, NAVIGATION),
+        ":core:ui" to setOf(MODEL, DOMAIN, DESIGNSYSTEM),
         ":core:network" to contracts,
         ":core:database" to contracts,
         ":core:datastore" to contracts,
-        ":core:data" to contracts + setOf(":core:network", ":core:database", ":core:datastore", ":core:analytics"),
+        ":core:data" to contracts + setOf(":core:network", ":core:database", ":core:datastore", ANALYTICS),
         TEST_ONLY to setOf(":core:$ANY"),
     )
 
