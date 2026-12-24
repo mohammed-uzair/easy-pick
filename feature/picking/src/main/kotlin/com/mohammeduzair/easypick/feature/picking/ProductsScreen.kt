@@ -28,6 +28,7 @@ import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTopBar
 import com.mohammeduzair.easypick.core.designsystem.LoadingState
 import com.mohammeduzair.easypick.core.designsystem.MessageState
+import com.mohammeduzair.easypick.core.designsystem.formattedId
 import com.mohammeduzair.easypick.core.model.ListFilter
 import com.mohammeduzair.easypick.core.mvi.CollectEffects
 import com.mohammeduzair.easypick.core.ui.FilterActions
@@ -51,8 +52,8 @@ internal fun ProductsRoute(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val resources = LocalResources.current
-    val arabic = LocalConfiguration.current.locales[0].language == "ar"
-    SideEffect(arabic) { viewModel.onIntent(ProductsIntent.LanguageChanged(arabic)) }
+    val locale = LocalConfiguration.current.locales[0]
+    SideEffect(locale) { viewModel.onIntent(ProductsIntent.LanguageChanged(locale)) }
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is ProductsEffect.OpenPick -> {
@@ -95,7 +96,7 @@ internal fun ProductsScreen(
         modifier = modifier,
         topBar = {
             EasyPickTopBar(
-                title = stringResource(R.string.products_title, state.routeNumber.toString()),
+                title = stringResource(R.string.products_title, formattedId(state.routeNumber)),
                 onBack = dropUnlessResumed { onIntent(ProductsIntent.BackClicked) },
                 backDescription = stringResource(R.string.products_back),
             )

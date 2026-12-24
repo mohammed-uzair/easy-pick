@@ -11,6 +11,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mohammeduzair.easypick.core.designsystem.DialogText
 import com.mohammeduzair.easypick.core.designsystem.EasyPickDialog
+import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 
 @Composable
 internal fun ProductsDialogBox(
@@ -43,7 +44,7 @@ internal fun ProductsDialogBox(
                             pluralStringResource(
                                 R.plurals.products_open_items,
                                 dialog.openCount,
-                                dialog.openCount,
+                                formattedNumber(dialog.openCount),
                             ),
                         confirmLabel = stringResource(R.string.products_finish_anyway),
                         dismissLabel = stringResource(R.string.products_cancel),

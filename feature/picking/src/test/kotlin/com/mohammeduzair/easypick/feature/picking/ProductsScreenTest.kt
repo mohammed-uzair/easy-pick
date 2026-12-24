@@ -144,7 +144,7 @@ class ProductsScreenTest {
         show(ProductsSamples.notSent)
 
         composeRule.onNodeWithText("Finish route").assertDoesNotExist()
-        tap("Try again")
+        tap("Retry")
         tap("Discard")
 
         assertThat(intents)

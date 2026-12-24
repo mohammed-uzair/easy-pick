@@ -2,6 +2,7 @@ package com.mohammeduzair.easypick.feature.picking
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.mohammeduzair.easypick.core.designsystem.formattedId
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.domain.Outcome
 import com.mohammeduzair.easypick.core.domain.PendingSubmission
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 import javax.inject.Inject
 
 private const val KEY_QUERY = "query"
@@ -43,7 +45,8 @@ internal data class ProductsInput(
     val query: String = "",
     /** Null until the remembered filter is read. */
     val filter: ListFilter? = null,
-    val arabic: Boolean = false,
+    /** Of the app, as the screen last reported it. */
+    val locale: Locale = Locale.ENGLISH,
     val isFilterOpen: Boolean = false,
     val dialog: ProductsDialog? = null,
     val isRefreshing: Boolean = false,
@@ -51,7 +54,10 @@ internal data class ProductsInput(
     val isBusy: Boolean = false,
     /** How many refreshes have stored their rows. */
     val loads: Int = 0,
-)
+) {
+    val arabic: Boolean
+        get() = locale.language == "ar"
+}
 
 private val Product.status: PickStatus
     get() = pick?.status ?: PickStatus.NOT_PICKED
@@ -177,7 +183,7 @@ internal class ProductsViewModel
                 ProductsIntent.DiscardRequested, ProductsIntent.DiscardClicked -> discard(intent)
                 ProductsIntent.BackClicked, ProductsIntent.KeepAndLeaveClicked -> leave(intent)
                 ProductsIntent.ScanClicked, is ProductsIntent.CodeScanned -> scan(intent)
-                is ProductsIntent.LanguageChanged -> input.update { it.copy(arabic = intent.arabic) }
+                is ProductsIntent.LanguageChanged -> input.update { it.copy(locale = intent.locale) }
             }
         }
 
@@ -269,7 +275,8 @@ internal class ProductsViewModel
                 if (outcome is Outcome.Failure) {
                     sendEffect(ProductsEffect.ShowMessage(outcome.error.toUiText()))
                 } else if (intent != ProductsIntent.TryAgainClicked) {
-                    val message = UiText.Resource(R.string.products_finished, listOf(routeNumber.toString()))
+                    val number = formattedId(routeNumber, input.value.locale)
+                    val message = UiText.Resource(R.string.products_finished, listOf(number))
                     sendEffect(ProductsEffect.Close(message))
                     // Stays busy: the screen is on its way out.
                     return@launch

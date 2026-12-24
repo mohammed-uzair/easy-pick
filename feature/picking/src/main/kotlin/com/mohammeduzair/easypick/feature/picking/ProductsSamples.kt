@@ -61,16 +61,21 @@ internal object ProductsSamples {
             submissionError = AppError.Api(ApiErrorCode.LOCK_REQUIRED),
         )
 
-    /** [notSent] with the names the Arabic app shows. */
-    val arabicNotSent: ProductsState
+    /** [content] with the names the Arabic app shows. */
+    val arabicContent: ProductsState
         get() {
             val names = listOf("كرواسون بالزبدة", "خبز العجين المخمر بالبذور، حجم عائلي", "حليب كامل الدسم")
-            return notSent.copy(
+            return content.copy(
                 routeName = "سوق الشمال",
                 products =
                     products.mapIndexed { index, item -> item.copy(name = names[index]) }.toImmutableList(),
             )
         }
+
+    /** [notSent] with the names the Arabic app shows. */
+    val arabicNotSent: ProductsState
+        get() =
+            arabicContent.copy(submission = notSent.submission, submissionError = notSent.submissionError)
     val nothingPicked = content.copy(dialog = ProductsDialog.NothingPicked)
     val confirmFinish = content.copy(dialog = ProductsDialog.ConfirmFinish(openCount = 2))
     val confirmLeave = content.copy(dialog = ProductsDialog.ConfirmLeave)

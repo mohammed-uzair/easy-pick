@@ -9,6 +9,7 @@ import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.ui.UiText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import java.util.Locale
 
 @Immutable
 internal data class ProductItem(
@@ -110,9 +111,9 @@ internal sealed interface ProductsIntent {
         val text: String,
     ) : ProductsIntent
 
-    /** Search and sorting use the names that are shown. */
+    /** Search and sorting use the names that are shown, messages the digits of the language. */
     data class LanguageChanged(
-        val arabic: Boolean,
+        val locale: Locale,
     ) : ProductsIntent
 }
 

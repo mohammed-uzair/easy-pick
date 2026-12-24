@@ -1,5 +1,6 @@
 package com.mohammeduzair.easypick.feature.picking
 
+import androidx.compose.ui.unit.LayoutDirection
 import com.mohammeduzair.easypick.core.testing.ScreenshotTest
 import com.mohammeduzair.easypick.feature.picking.pick.PickSamples
 import com.mohammeduzair.easypick.feature.picking.pick.PickScreen
@@ -12,5 +13,12 @@ class TwoPaneScreenshotTest : ScreenshotTest() {
     fun twoPanes() =
         capture("two_panes") {
             ProductsAndPick { PickScreen(PickSamples.content, onIntent = {}) }
+        }
+
+    @Test
+    @Config(qualifiers = "+ar-w1280dp-h800dp-mdpi")
+    fun twoPanesArabic() =
+        capture("two_panes_arabic", layoutDirection = LayoutDirection.Rtl) {
+            ProductsAndPick(ProductsSamples.arabicContent) { PickScreen(PickSamples.content, onIntent = {}) }
         }
 }

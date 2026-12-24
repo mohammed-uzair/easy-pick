@@ -19,7 +19,10 @@ import com.mohammeduzair.easypick.core.navigation.rememberLookaheadEntryDecorato
 /** The product list with a pick on top, put together the way the app does it. */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-internal fun ProductsAndPick(pick: @Composable () -> Unit) {
+internal fun ProductsAndPick(
+    products: ProductsState = ProductsSamples.content,
+    pick: @Composable () -> Unit,
+) {
     NavDisplay(
         backStack = remember { listOf<NavKey>(ProductsKey(140), PickKey(140, 1)) },
         onBack = {},
@@ -33,7 +36,7 @@ internal fun ProductsAndPick(pick: @Composable () -> Unit) {
         entryProvider =
             entryProvider {
                 entry<ProductsKey>(metadata = listPane { Text("No product") }) {
-                    ProductsScreen(ProductsSamples.content, onIntent = {})
+                    ProductsScreen(products, onIntent = {})
                 }
                 entry<PickKey>(metadata = detailPane() + BottomSheetSceneStrategy.bottomSheet()) { pick() }
             },

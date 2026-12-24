@@ -17,7 +17,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -29,13 +28,14 @@ import com.mohammeduzair.easypick.core.designsystem.MessageState
 import com.mohammeduzair.easypick.core.designsystem.OfflineBanner
 import com.mohammeduzair.easypick.core.designsystem.SearchActions
 import com.mohammeduzair.easypick.core.designsystem.SearchField
+import com.mohammeduzair.easypick.core.designsystem.formattedId
+import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.ui.QuantityText
 import com.mohammeduzair.easypick.core.ui.SearchInputButtons
 import com.mohammeduzair.easypick.core.ui.StatusChip
 import com.mohammeduzair.easypick.core.ui.asString
 import com.mohammeduzair.easypick.core.ui.toUiText
-import java.text.NumberFormat
 
 /** The header, the search and the products of a route that has some. */
 @Composable
@@ -79,8 +79,6 @@ private fun ProgressHeader(
     state: ProductsState,
     modifier: Modifier = Modifier,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
-    val numbers = NumberFormat.getIntegerInstance(locale)
     Column(
         modifier =
             modifier
@@ -100,8 +98,8 @@ private fun ProgressHeader(
         Text(
             stringResource(
                 R.string.products_progress,
-                numbers.format(state.pickedCount),
-                numbers.format(state.totalCount),
+                formattedNumber(state.pickedCount),
+                formattedNumber(state.totalCount),
             ),
         )
     }
@@ -163,7 +161,7 @@ private fun ProductRow(
         modifier = modifier,
         supportingContent = { ProductDetails(product) },
     ) {
-        Text(stringResource(R.string.products_row, product.number.toString(), product.name))
+        Text(stringResource(R.string.products_row, formattedId(product.number), product.name))
     }
 }
 

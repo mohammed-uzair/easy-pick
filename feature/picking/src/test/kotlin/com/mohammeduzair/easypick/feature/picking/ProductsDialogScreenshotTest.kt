@@ -1,8 +1,11 @@
 package com.mohammeduzair.easypick.feature.picking
 
 import android.app.Application
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.LayoutDirection
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -38,13 +41,25 @@ class ProductsDialogScreenshotTest(
     @Test
     fun confirmDiscard() = capture("dialog_discard", ProductsSamples.confirmDiscard)
 
+    @Test
+    @Config(qualifiers = "+ar")
+    fun confirmFinishArabic() =
+        capture(
+            "dialog_finish_arabic",
+            ProductsSamples.arabicContent.copy(dialog = ProductsSamples.confirmFinish.dialog),
+            LayoutDirection.Rtl,
+        )
+
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
         name: String,
         state: ProductsState,
+        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
     ) {
         composeRule.setContent {
-            EasyPickTheme(darkTheme = theme == "dark") { ProductsScreen(state, onIntent = {}) }
+            CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+                EasyPickTheme(darkTheme = theme == "dark") { ProductsScreen(state, onIntent = {}) }
+            }
         }
         val options =
             RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = CHANGE_THRESHOLD))

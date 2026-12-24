@@ -22,7 +22,6 @@
     <string name="products_finished">Route %1$s is finished.</string>
     <string name="products_waiting_to_sync">Waiting to sync</string>
     <string name="products_not_sent">The picks were not sent</string>
-    <string name="products_try_again">Try again</string>
     <string name="products_discard">Discard</string>
     <string name="products_discarded_offline">Picks discarded. The route stays locked until the next connection.</string>
     <string name="products_nothing_title">Nothing picked</string>
@@ -36,7 +35,7 @@
     <string name="products_cancel">Cancel</string>
     <string name="products_ok">OK</string>
     <plurals name="products_open_items">
-        <item quantity="one">%d item is still open. Finish anyway?</item>
-        <item quantity="other">%d items are still open. Finish anyway?</item>
+        <item quantity="one">%s product is still open. Finish anyway?</item>
+        <item quantity="other">%s products are still open. Finish anyway?</item>
     </plurals>
 </resources>

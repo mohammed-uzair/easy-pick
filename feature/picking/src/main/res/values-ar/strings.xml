@@ -2,12 +2,12 @@
 <resources>
     <string name="products_title">المسار %1$s</string>
     <string name="products_back">رجوع</string>
-    <string name="products_progress">تم التقاط %1$s من %2$s</string>
+    <string name="products_progress">المُنتقى: %1$s من %2$s</string>
     <string name="products_search">بحث</string>
     <string name="products_filter">التصفية والترتيب</string>
     <string name="products_row">%1$s - %2$s</string>
-    <string name="products_truck">الشاحنة</string>
-    <string name="products_fresh">الطازج</string>
+    <string name="products_truck">مخزون الشاحنة</string>
+    <string name="products_fresh">الحمولة الطازجة</string>
     <string name="products_total">الإجمالي</string>
     <string name="products_unknown_barcode">لا يوجد في هذا المسار منتج بالرمز الشريطي %1$s.</string>
     <string name="products_loading">جارٍ تحميل المنتجات</string>
@@ -21,26 +21,25 @@
     <string name="products_finish">إنهاء المسار</string>
     <string name="products_finished">تم إنهاء المسار %1$s.</string>
     <string name="products_waiting_to_sync">بانتظار المزامنة</string>
-    <string name="products_not_sent">لم تُرسل الكميات الملتقطة</string>
-    <string name="products_try_again">حاول مرة أخرى</string>
+    <string name="products_not_sent">لم تُرسل الكميات المُنتقاة</string>
     <string name="products_discard">تجاهل</string>
-    <string name="products_discarded_offline">تم التجاهل. يبقى المسار محجوزًا حتى الاتصال التالي.</string>
-    <string name="products_nothing_title">لم يُلتقط شيء</string>
-    <string name="products_nothing_message">التقط منتجًا واحدًا على الأقل قبل إنهاء المسار.</string>
+    <string name="products_discarded_offline">تم تجاهل الكميات المُنتقاة. يبقى المسار محجوزًا حتى الاتصال التالي.</string>
+    <string name="products_nothing_title">لم يُنتقَ شيء</string>
+    <string name="products_nothing_message">انتقِ منتجًا واحدًا على الأقل قبل إنهاء المسار.</string>
     <string name="products_finish_anyway">إنهاء على أي حال</string>
     <string name="products_leave_title">مغادرة المسار؟</string>
-    <string name="products_leave_message">بعض الكميات الملتقطة لم تُرسل بعد.</string>
-    <string name="products_keep_and_leave">احتفظ بها وغادر</string>
-    <string name="products_discard_title">تجاهل الكميات الملتقطة؟</string>
-    <string name="products_discard_message">ستُحذف الكميات الملتقطة لهذا المسار التي لم تُرسل.</string>
+    <string name="products_leave_message">بعض الكميات المُنتقاة لم تُرسل بعد.</string>
+    <string name="products_keep_and_leave">الاحتفاظ بالانتقاء والمغادرة</string>
+    <string name="products_discard_title">تجاهل الكميات المُنتقاة؟</string>
+    <string name="products_discard_message">ستُحذف الكميات المُنتقاة في هذا المسار التي لم تُرسل.</string>
     <string name="products_cancel">إلغاء</string>
     <string name="products_ok">حسنًا</string>
     <plurals name="products_open_items">
-        <item quantity="zero">لا توجد عناصر مفتوحة (%d). هل تريد الإنهاء؟</item>
-        <item quantity="one">يوجد عنصر مفتوح (%d). هل تريد الإنهاء على أي حال؟</item>
-        <item quantity="two">يوجد عنصران مفتوحان (%d). هل تريد الإنهاء على أي حال؟</item>
-        <item quantity="few">توجد %d عناصر مفتوحة. هل تريد الإنهاء على أي حال؟</item>
-        <item quantity="many">يوجد %d عنصرًا مفتوحًا. هل تريد الإنهاء على أي حال؟</item>
-        <item quantity="other">يوجد %d عنصر مفتوح. هل تريد الإنهاء على أي حال؟</item>
+        <item quantity="zero">لا يوجد منتج مفتوح (%s). هل تريد الإنهاء على أي حال؟</item>
+        <item quantity="one">يوجد منتج مفتوح (%s). هل تريد الإنهاء على أي حال؟</item>
+        <item quantity="two">يوجد منتجان مفتوحان (%s). هل تريد الإنهاء على أي حال؟</item>
+        <item quantity="few">توجد %s منتجات مفتوحة. هل تريد الإنهاء على أي حال؟</item>
+        <item quantity="many">يوجد %s منتجًا مفتوحًا. هل تريد الإنهاء على أي حال؟</item>
+        <item quantity="other">يوجد %s منتج مفتوح. هل تريد الإنهاء على أي حال؟</item>
     </plurals>
 </resources>

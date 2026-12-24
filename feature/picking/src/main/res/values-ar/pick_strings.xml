@@ -2,8 +2,8 @@
 <resources>
     <string name="pick_title">%1$s - %2$s</string>
     <string name="pick_units_per_crate">الوحدات في الصندوق: %1$s</string>
-    <string name="pick_truck">الشاحنة</string>
-    <string name="pick_fresh">الطازج</string>
+    <string name="pick_truck">مخزون الشاحنة</string>
+    <string name="pick_fresh">الحمولة الطازجة</string>
     <string name="pick_crates">الصناديق</string>
     <string name="pick_pieces">القطع</string>
     <string name="pick_crates_less">صندوق أقل</string>
@@ -12,11 +12,11 @@
     <string name="pick_pieces_more">قطعة أكثر</string>
     <string name="pick_total">%1$s، %2$s = %3$s</string>
     <string name="pick_invalid_units">عدد الوحدات في الصندوق غير معروف. تُحفظ الكميات كما أُدخلت.</string>
-    <string name="pick_locked">بانتظار المزامنة. يمكن تغيير الكميات بعد إرسالها.</string>
+    <string name="pick_locked">بانتظار المزامنة. يمكن تغيير الكميات المُنتقاة بعد إرسالها.</string>
     <string name="pick_confirm">تأكيد والتالي</string>
     <string name="pick_skip">تخطي</string>
     <string name="pick_previous">السابق</string>
-    <string name="pick_select_product">اختر منتجًا لالتقاطه.</string>
+    <string name="pick_select_product">اختر منتجًا لانتقائه.</string>
     <plurals name="pick_target">
         <item quantity="zero">المطلوب: %s وحدة</item>
         <item quantity="one">المطلوب: %s وحدة</item>

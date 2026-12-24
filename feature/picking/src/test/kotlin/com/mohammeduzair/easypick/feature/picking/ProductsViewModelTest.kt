@@ -30,12 +30,14 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 
 class ProductsViewModelTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
 
+    private val arabic = Locale.forLanguageTag("ar-u-nu-arab")
     private val milk = testProduct(number = 1, name = "Milk")
     private val bread = testProduct(number = 2, name = "Bread")
     private val brownBread = testProduct(number = 3, name = "Brown bread")
@@ -448,8 +450,27 @@ class ProductsViewModelTest {
         withScreen { viewModel, state, _ ->
             picking.emit(140, listOf(milk.copy(nameArabic = "حليب")))
 
-            send(viewModel, ProductsIntent.LanguageChanged(arabic = true))
+            send(viewModel, ProductsIntent.LanguageChanged(arabic))
 
             assertThat(latest(state).products.single().name).isEqualTo("حليب")
+        }
+
+    @Test
+    fun `a number searched in Arabic digits finds its product`() =
+        withScreen { viewModel, state, _ ->
+            send(viewModel, ProductsIntent.SearchChanged("\u0662"))
+
+            assertThat(latest(state).products.map { it.number }).containsExactly(2)
+        }
+
+    @Test
+    fun `the finished message has the digits of the app language`() =
+        withScreen { viewModel, _, effects ->
+            picked(1, 2, 3)
+
+            send(viewModel, ProductsIntent.LanguageChanged(arabic), ProductsIntent.FinishClicked)
+
+            val message = UiText.Resource(R.string.products_finished, listOf("\u0661\u0664\u0660"))
+            assertThat(effects.awaitItem()).isEqualTo(ProductsEffect.Close(message))
         }
 }

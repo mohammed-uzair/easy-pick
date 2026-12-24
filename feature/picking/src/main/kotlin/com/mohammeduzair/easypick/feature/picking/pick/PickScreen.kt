@@ -47,13 +47,14 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.PrimaryButton
+import com.mohammeduzair.easypick.core.designsystem.formattedId
+import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 import com.mohammeduzair.easypick.core.domain.displayedName
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.mvi.CollectEffects
 import com.mohammeduzair.easypick.core.ui.QuantityText
 import com.mohammeduzair.easypick.core.ui.StatusChip
 import com.mohammeduzair.easypick.feature.picking.R
-import java.text.NumberFormat
 
 @Composable
 internal fun PickRoute(
@@ -125,11 +126,10 @@ private fun ProductDetails(
     modifier: Modifier = Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val numbers = NumberFormat.getIntegerInstance(locale)
     val name = displayedName(state.name, state.nameArabic, locale.language == "ar")
     Column(modifier, verticalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.small)) {
         Text(
-            text = stringResource(R.string.pick_title, state.productNumber.toString(), name),
+            text = stringResource(R.string.pick_title, formattedId(state.productNumber), name),
             modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleLarge,
         )
@@ -138,11 +138,11 @@ private fun ProductDetails(
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             StatusChip(state.status)
-            Text(stringResource(R.string.pick_units_per_crate, numbers.format(state.unitsPerCrate)))
+            Text(stringResource(R.string.pick_units_per_crate, formattedNumber(state.unitsPerCrate)))
             Stock(stringResource(R.string.pick_truck), state.truckStock)
             Stock(stringResource(R.string.pick_fresh), state.freshLoad)
             state.targetUnits?.let {
-                Text(pluralStringResource(R.plurals.pick_target, it, numbers.format(it)))
+                Text(pluralStringResource(R.plurals.pick_target, it, formattedNumber(it)))
             }
         }
     }
@@ -245,7 +245,6 @@ private fun EntrySummary(
     state: PickState,
     modifier: Modifier = Modifier,
 ) {
-    val numbers = NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0])
     val live = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.small)) {
         state.entered?.let { entered ->
@@ -253,12 +252,12 @@ private fun EntrySummary(
                 text =
                     stringResource(
                         R.string.pick_total,
-                        pluralStringResource(R.plurals.pick_crates, entered.crates, numbers.format(entered.crates)),
-                        pluralStringResource(R.plurals.pick_pieces, entered.pieces, numbers.format(entered.pieces)),
+                        pluralStringResource(R.plurals.pick_crates, entered.crates, formattedNumber(entered.crates)),
+                        pluralStringResource(R.plurals.pick_pieces, entered.pieces, formattedNumber(entered.pieces)),
                         pluralStringResource(
                             R.plurals.pick_units,
                             state.enteredUnits,
-                            numbers.format(state.enteredUnits),
+                            formattedNumber(state.enteredUnits),
                         ),
                     ),
                 modifier = live,
