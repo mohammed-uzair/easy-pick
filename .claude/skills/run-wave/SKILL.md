@@ -26,7 +26,7 @@ You are the orchestrator. You do not write app code yourself. Requested: $ARGUME
    `Tests: separate`: start `tester` on the same paths after the implementer reports done.
 9. **One build.** When every owner has reported done: `verify.sh gradle spotlessApply`, record the golden images of changed screens, then `verify.sh gradle qualityFull --continue`. Send each error, and each new golden to look at, to the owner of the module (SendMessage); owners fix and commit, formatting changes included. Build again only when all are done.
 10. **Review.** One `reviewer` per task list line with the batch name, task id and card path (the harness line has no card: it checks the change against what was asked). On `CHANGES`, send the findings to the owner, build again if code changed, review that task again. After 3 failed rounds, start `planner` to fix the card, and tell the user in one line.
-11. **Integrate once** with `$H/.revamp/bin/integrate.sh --batch <name>`: it checks every verdict, runs the guard and `verify.sh full`, pushes and moves the base branch. If it refuses, it prints the next step; follow that. Never record a verdict yourself.
+11. **Integrate once** with `$H/.revamp/bin/integrate.sh --batch <name>`: it checks every verdict, runs the guard and `verify.sh full`, pushes and moves the base branch. If it refuses, it prints the next step; follow that. It refuses changes to `guard.sh`, hooks and `.claude/settings*.json`, and it pushes only when the local base branch equals origin's. Never record a verdict yourself.
 12. **After it:** `git -C $H switch <base>`, do any "After integration" parts of the cards, set the board rows to `done` with the short commit hash, and check the CI run with `gh run list --branch <base> --limit 1`. A red run is fixed before anything else is integrated.
 13. **Close the wave.** Start `qa` with the wave's "Demo check" list. Update the board, then tell the user in a few lines: what landed, what failed and was fixed, what needs them, and which wave is next. Do not start the next wave unless asked.
 
@@ -38,7 +38,7 @@ Only you edit `$H/.revamp/state/board.md`. Relay any `NEEDS INPUT:` line to the 
 ## Harness changes
 `.claude/` and `.revamp/` are edited in place in `$H`: board, decisions, plan pages, skills. They are never part of a task commit. A batch integrates only with nothing uncommitted outside `.revamp/state`.
 
-The guard refuses an agent commit on the base branch, and that stays. During a batch, commit them on `batch/<name>` (`git add <paths>`, `git commit -m "Update development harness" -- <paths>`) and list them as the `harness` task. Without a batch, give the user these commands, with the real path, to run in their own terminal:
+`.revamp/bin/guard.sh`, git hooks, `.claude/settings*.json` and `.claude/hooks` never go into a batch or task branch: the user commits those by hand. The guard refuses an agent commit on the base branch, and that stays. During a batch, commit them on `batch/<name>` (`git add <paths>`, `git commit -m "Update development harness" -- <paths>`) and list them as the `harness` task. Without a batch, give the user these commands, with the real path, to run in their own terminal:
 
 ```bash
 git -C <main checkout> add .claude .revamp mock-api
