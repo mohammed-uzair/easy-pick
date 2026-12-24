@@ -1,6 +1,6 @@
 # Arabic glossary
 
-The Arabic text of Easy Pick is machine written. Use these words everywhere, so that one thing has one name.
+The Arabic text of Easy Pick has not had a native-speaker review. Use these words everywhere, so that one thing has one name.
 
 ## Words
 
