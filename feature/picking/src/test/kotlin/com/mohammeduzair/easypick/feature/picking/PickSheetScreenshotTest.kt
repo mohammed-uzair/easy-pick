@@ -26,7 +26,7 @@ private const val CHANGE_THRESHOLD = 0.0001f
 /** The pick in its bottom sheet, which is a window of its own, at the largest text size. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp-xhdpi", fontScale = 2f)
+@Config(sdk = [37], application = Application::class, qualifiers = "w411dp-h891dp-xhdpi", fontScale = 2f)
 class PickSheetScreenshotTest(
     private val theme: String,
 ) {

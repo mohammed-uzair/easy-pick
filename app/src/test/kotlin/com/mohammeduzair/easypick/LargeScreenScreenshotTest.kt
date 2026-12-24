@@ -27,7 +27,7 @@ private const val CHANGE_THRESHOLD = 0.0001f
 /** The bar of the shell at the three sizes: along the bottom on a phone, a rail on wider windows. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [37], application = Application::class)
 class LargeScreenScreenshotTest {
     @get:Rule
     val composeRule = createComposeRule()

@@ -18,7 +18,7 @@ private val Prefixes =
     listOf("easypick://", "https://mohammeduzair.com/easypick/", "http://mohammeduzair.com/easypick/")
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [37], application = Application::class)
 class DeepLinksTest {
     private fun assertOpens(
         path: String,

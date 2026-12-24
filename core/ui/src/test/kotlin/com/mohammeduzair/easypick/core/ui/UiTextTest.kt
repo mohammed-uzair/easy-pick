@@ -11,7 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [37], application = Application::class)
 class UiTextTest {
     private val resources = ApplicationProvider.getApplicationContext<Application>().resources
 

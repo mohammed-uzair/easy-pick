@@ -34,7 +34,7 @@ private const val ONBOARDING = "onboarding stand-in"
 private val TabNames = listOf("Home", "Routes", "Statistics", "Settings")
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp")
+@Config(sdk = [37], application = Application::class, qualifiers = "w411dp-h891dp")
 class EasyPickAppTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()

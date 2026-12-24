@@ -32,7 +32,7 @@ import org.robolectric.annotation.Config
 import java.time.Clock
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [37], application = Application::class)
 class SettingsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()

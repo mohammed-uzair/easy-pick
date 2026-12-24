@@ -33,7 +33,7 @@ private const val CHANGE_THRESHOLD = 0.0001f
 /** Base class for golden image tests. Plain Application, so the Hilt application isn't started. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp-xhdpi")
+@Config(sdk = [37], application = Application::class, qualifiers = "w411dp-h891dp-xhdpi")
 open class ScreenshotTest {
     @get:Rule
     val composeRule = createComposeRule()

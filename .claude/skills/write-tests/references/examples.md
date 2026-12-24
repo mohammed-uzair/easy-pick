@@ -96,7 +96,7 @@ val slow =
 `feature/routes/src/test/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesScreenTest.kt`
 ```kotlin
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp")
+@Config(sdk = [37], application = Application::class, qualifiers = "w411dp-h891dp")
 class RoutesScreenTest {
     @get:Rule
     val composeRule = createComposeRule()

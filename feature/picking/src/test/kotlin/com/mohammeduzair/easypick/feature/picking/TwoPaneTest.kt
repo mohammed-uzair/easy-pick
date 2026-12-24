@@ -36,7 +36,7 @@ private val Wide = DpSize(1280.dp, 800.dp)
 private val Compact = DpSize(400.dp, 800.dp)
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class, qualifiers = "w1280dp-h800dp")
+@Config(sdk = [37], application = Application::class, qualifiers = "w1280dp-h800dp")
 class TwoPaneTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()

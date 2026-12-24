@@ -44,9 +44,9 @@ android {
     sourceSets.named("androidTest") { assets.directories.add(rootProject.file("mock-api/v1").path) }
     testOptions {
         animationsDisabled = true
-        managedDevices.localDevices.create("ciApi36") {
+        managedDevices.localDevices.create("ciApi37") {
             device = "Pixel 6"
-            apiLevel = 36
+            apiLevel = 37
             systemImageSource = "aosp-atd"
         }
     }
