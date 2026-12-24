@@ -97,6 +97,7 @@ dependencies {
     testImplementation(libs.bundles.unit.test)
     testImplementation(libs.bundles.robolectric.test)
     androidTestImplementation(libs.bundles.android.test)
+    androidTestImplementation(libs.leakcanary.android.instrumentation)
     androidTestImplementation(platform(libs.okhttp.bom))
     androidTestImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(libs.androidx.work.testing)
