@@ -3,6 +3,8 @@
     <string name="scanner_title">Scan a code</string>
     <string name="scanner_close">Close</string>
     <string name="scanner_torch">Torch</string>
+    <string name="scanner_torch_on">On</string>
+    <string name="scanner_torch_off">Off</string>
     <string name="scanner_hint">Fit the code inside the frame</string>
     <string name="scanner_explain_title">Camera access</string>
     <string name="scanner_explain_message">The camera reads barcodes and QR codes. No picture is stored or sent.</string>

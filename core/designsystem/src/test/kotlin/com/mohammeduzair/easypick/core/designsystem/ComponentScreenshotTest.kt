@@ -6,12 +6,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -26,6 +31,7 @@ private const val CHANGE_THRESHOLD = 0.0001f
 
 // Endless animations are stopped at a fixed frame, so that their images don't change from run to run.
 private const val FRAME_MILLIS = 500L
+private const val LARGEST_FONT = 2f
 
 /** Every component runs once per theme: switching the theme of a shown screen doesn't redraw all of it. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -56,6 +62,27 @@ class ComponentScreenshotTest(
                 EasyPickTopBar(title = "Top level", onBack = null, backDescription = "Back")
             }
         }
+
+    @Test
+    fun topBarLargestFont() =
+        capture("top_bar_scale2", fontScale = LARGEST_FONT) { LongTopBar("Products of the northern route", "Back") }
+
+    @Test
+    @Config(qualifiers = "+ar-ldrtl")
+    fun topBarLargestFontArabic() =
+        capture("top_bar_scale2_arabic", fontScale = LARGEST_FONT, layoutDirection = LayoutDirection.Rtl) {
+            LongTopBar("منتجات المسار الشمالي", "رجوع")
+        }
+
+    @Composable
+    private fun LongTopBar(
+        title: String,
+        back: String,
+    ) {
+        EasyPickTopBar(title = title, onBack = {}, backDescription = back) {
+            FilterButton(activeCount = 3, onClick = {}, contentDescription = "Filter")
+        }
+    }
 
     @Test
     fun primaryButton() =
@@ -139,11 +166,20 @@ class ComponentScreenshotTest(
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
         name: String,
+        fontScale: Float = 1f,
+        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
         node: () -> SemanticsNodeInteraction = { composeRule.onRoot() },
         content: @Composable () -> Unit,
     ) {
         composeRule.mainClock.autoAdvance = false
-        composeRule.setContent { EasyPickTheme(darkTheme = theme == "dark") { Surface(content = content) } }
+        composeRule.setContent {
+            CompositionLocalProvider(
+                LocalDensity provides Density(LocalDensity.current.density, fontScale),
+                LocalLayoutDirection provides layoutDirection,
+            ) {
+                EasyPickTheme(darkTheme = theme == "dark") { Surface(content = content) }
+            }
+        }
         composeRule.mainClock.advanceTimeBy(FRAME_MILLIS)
         val options =
             RoborazziOptions(

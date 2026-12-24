@@ -4,8 +4,11 @@ import android.app.Application
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -22,6 +25,7 @@ import com.mohammeduzair.easypick.core.model.ProductType
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.model.RouteStatus
 import com.mohammeduzair.easypick.core.model.SortField
+import com.mohammeduzair.easypick.core.testing.assertAccessible
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,6 +58,7 @@ class ComponentBehaviourTest {
                 )
             }
         }
+        composeRule.assertAccessible()
     }
 
     private fun tap(text: String) {
@@ -77,6 +82,7 @@ class ComponentBehaviourTest {
                 filter.copy(types = setOf(ProductType.IPNC)),
                 filter.copy(customerOnly = true),
             ).inOrder()
+        composeRule.assertAccessible()
     }
 
     @Test
@@ -89,6 +95,7 @@ class ComponentBehaviourTest {
         assertThat(resets).isEqualTo(1)
         assertThat(dismissals).isEqualTo(1)
         assertThat(changes).isEmpty()
+        composeRule.assertAccessible()
     }
 
     @Test
@@ -114,17 +121,22 @@ class ComponentBehaviourTest {
         composeRule.onNodeWithContentDescription("4 crates, 15 pieces").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("1 crate, 1 piece").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("1,280 crates, 0 pieces").assertIsDisplayed()
+        composeRule.assertAccessible()
     }
 
     @Test
     fun `a status chip is read as part of the row around it`() {
         composeRule.setContent {
             EasyPickTheme {
-                Row(Modifier.clickable {}) { StatusChip(RouteStatus.SERVED) }
+                val target = EasyPickTheme.spacing.touchTarget
+                Row(Modifier.sizeIn(minWidth = target, minHeight = target).clickable {}) {
+                    StatusChip(RouteStatus.SERVED)
+                }
             }
         }
 
         composeRule.onNodeWithText("Done").assertHasClickAction()
+        composeRule.assertAccessible()
     }
 
     @Test
@@ -142,5 +154,25 @@ class ComponentBehaviourTest {
         composeRule.onNodeWithText("Route: In progress").assertIsDisplayed()
         composeRule.onNodeWithText("Product: Partial").assertIsDisplayed()
         composeRule.onNodeWithText("Total: 2 crates, 1 piece").assertIsDisplayed()
+        composeRule.assertAccessible()
+    }
+
+    private fun assertSheetTitled(title: String) {
+        composeRule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)).assertExists()
+    }
+
+    @Test
+    fun `the filter sheet is announced by its title`() {
+        showSheet(ListFilter())
+
+        assertSheetTitled("Filter and sort")
+    }
+
+    @Test
+    @Config(qualifiers = "+ar")
+    fun `the filter sheet is announced by its title in Arabic`() {
+        showSheet(ListFilter())
+
+        assertSheetTitled("التصفية والترتيب")
     }
 }

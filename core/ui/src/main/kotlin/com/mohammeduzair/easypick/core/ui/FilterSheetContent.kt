@@ -13,12 +13,14 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -155,7 +157,10 @@ private fun Choices(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.small)) { content() }
+    // A chip keeps its look and gets the larger target around it.
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides EasyPickTheme.spacing.touchTarget) {
+        FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.small)) { content() }
+    }
 }
 
 @Composable

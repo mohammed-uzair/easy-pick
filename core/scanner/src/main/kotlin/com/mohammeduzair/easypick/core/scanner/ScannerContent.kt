@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -83,10 +85,18 @@ private fun Viewfinder(
                 Icon(painterResource(R.drawable.ic_close), stringResource(R.string.scanner_close))
             }
             if (state.hasTorch) {
+                val torchState =
+                    stringResource(
+                        if (state.isTorchOn) R.string.scanner_torch_on else R.string.scanner_torch_off,
+                    )
                 FilledTonalIconToggleButton(
                     checked = state.isTorchOn,
                     onCheckedChange = { onAction(ScannerAction.TOGGLE_TORCH) },
-                    modifier = Modifier.align(Alignment.TopEnd).size(EasyPickTheme.spacing.touchTarget),
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .size(EasyPickTheme.spacing.touchTarget)
+                            .semantics { stateDescription = torchState },
                 ) {
                     Icon(painterResource(R.drawable.ic_torch), stringResource(R.string.scanner_torch))
                 }

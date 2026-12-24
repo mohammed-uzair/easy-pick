@@ -3,6 +3,8 @@
     <string name="scanner_title">مسح رمز</string>
     <string name="scanner_close">إغلاق</string>
     <string name="scanner_torch">المصباح</string>
+    <string name="scanner_torch_on">قيد التشغيل</string>
+    <string name="scanner_torch_off">متوقف</string>
     <string name="scanner_hint">ضع الرمز داخل الإطار</string>
     <string name="scanner_explain_title">الوصول إلى الكاميرا</string>
     <string name="scanner_explain_message">تقرأ الكاميرا الرموز الشريطية ورموز QR. لا تُحفظ أي صورة ولا تُرسل.</string>

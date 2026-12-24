@@ -8,6 +8,8 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.mohammeduzair.easypick.core.designsystem.announcedTitle
 import com.mohammeduzair.easypick.core.model.ListFilter
 
 /** Changes apply at once, so the list behind the sheet and [resultCount] follow every tap. */
@@ -20,6 +22,7 @@ fun FilterSheet(
     actions: FilterActions,
     modifier: Modifier = Modifier,
 ) {
+    val title = stringResource(R.string.filter_title)
     ModalBottomSheet(
         onDismissRequest = actions.onDismiss,
         modifier = modifier,
@@ -34,7 +37,7 @@ fun FilterSheet(
             options = options,
             resultCount = resultCount,
             actions = actions,
-            modifier = Modifier.verticalScroll(rememberScrollState()),
+            modifier = Modifier.announcedTitle(title).verticalScroll(rememberScrollState()),
         )
     }
 }

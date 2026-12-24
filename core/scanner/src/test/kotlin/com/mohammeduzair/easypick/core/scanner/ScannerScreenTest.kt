@@ -12,6 +12,12 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.SurfaceRequest
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -28,6 +34,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.testing.assertAccessible
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -123,6 +130,7 @@ class ScannerScreenTest {
             }
         }
         composeRule.waitForIdle()
+        composeRule.assertAccessible()
     }
 
     @Test
@@ -169,11 +177,14 @@ class ScannerScreenTest {
         composeRule.onNodeWithContentDescription("Torch").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Torch").assertIsOn()
+        assertTorchSays("On")
+        composeRule.assertAccessible()
 
         moveTo(Lifecycle.State.CREATED)
         moveTo(Lifecycle.State.RESUMED)
 
         composeRule.onNodeWithContentDescription("Torch").assertIsOff()
+        assertTorchSays("Off")
         assertThat(reader.isLit).isFalse()
     }
 
@@ -187,6 +198,35 @@ class ScannerScreenTest {
 
         composeRule.onNodeWithContentDescription("Close").performClick()
         assertThat(closes).isEqualTo(1)
+    }
+
+    private fun assertTorchSays(state: String) {
+        composeRule
+            .onNodeWithContentDescription("Torch")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state))
+    }
+
+    @Test
+    fun `every state of the screen has labelled controls of full size`() {
+        var state by mutableStateOf(ScannerSamples.scanning)
+        composeRule.setContent { EasyPickTheme { ScannerContent(state, onAction = {}) } }
+
+        with(ScannerSamples) { listOf(scanning, explain, ask, denied, noCamera) }.forEach {
+            state = it
+            composeRule.waitForIdle()
+            composeRule.assertAccessible()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "+ar")
+    fun `the torch says in Arabic whether it is on`() {
+        composeRule.setContent { EasyPickTheme { ScannerContent(ScannerSamples.scanning, onAction = {}) } }
+
+        composeRule
+            .onNodeWithContentDescription("المصباح")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "متوقف"))
+        composeRule.assertAccessible()
     }
 
     @Test
@@ -206,6 +246,7 @@ class ScannerScreenTest {
         composeRule.waitForIdle()
 
         assertThat(permissionDialog.asked).containsExactly(Manifest.permission.CAMERA)
+        composeRule.assertAccessible()
         see(1L, 2L)
         assertThat(results).containsExactly("4006381333931")
     }

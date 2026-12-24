@@ -7,6 +7,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 
 private const val MINIMUM = 4.5f
+private const val GRAPHICS_MINIMUM = 3f
 
 class ContrastTest {
     @Test
@@ -14,6 +15,25 @@ class ContrastTest {
 
     @Test
     fun `every text pair of the dark theme is readable`() = assertReadable(DarkColors, DarkStatus)
+
+    @Test
+    fun `every icon and outline of the light theme stands out`() = assertStandsOut(LightColors, LightStatus)
+
+    @Test
+    fun `every icon and outline of the dark theme stands out`() = assertStandsOut(DarkColors, DarkStatus)
+
+    /** Icons, outlines, the focus colour and the indicator of the chosen tab. `outlineVariant` is decoration. */
+    private fun assertStandsOut(
+        colors: ColorScheme,
+        status: StatusColors,
+    ) {
+        val graphics = listOf(colors.outline, colors.primary, colors.error, colors.onSurfaceVariant)
+        val onSurfaces =
+            surfaces(colors).flatMap { surface -> graphics.map { "$it on $surface" to (it to surface) } }.toMap()
+        for ((name, pair) in onSurfaces + statusPairs(status)) {
+            assertWithMessage(name).that(contrast(pair.first, pair.second)).isAtLeast(GRAPHICS_MINIMUM)
+        }
+    }
 
     private fun assertReadable(
         colors: ColorScheme,
@@ -49,22 +69,23 @@ class ContrastTest {
 
     /** Body text and text buttons sit on any surface. */
     private fun surfacePairs(c: ColorScheme): Map<String, Pair<Color, Color>> {
-        val surfaces =
-            listOf(
-                c.surface,
-                c.surfaceDim,
-                c.surfaceBright,
-                c.surfaceContainerLowest,
-                c.surfaceContainerLow,
-                c.surfaceContainer,
-                c.surfaceContainerHigh,
-                c.surfaceContainerHighest,
-            )
         val texts = listOf(c.onSurface, c.onSurfaceVariant, c.primary, c.error)
-        return surfaces
+        return surfaces(c)
             .flatMap { surface -> texts.map { text -> "$text on $surface" to (text to surface) } }
             .toMap()
     }
+
+    private fun surfaces(c: ColorScheme) =
+        listOf(
+            c.surface,
+            c.surfaceDim,
+            c.surfaceBright,
+            c.surfaceContainerLowest,
+            c.surfaceContainerLow,
+            c.surfaceContainer,
+            c.surfaceContainerHigh,
+            c.surfaceContainerHighest,
+        )
 
     private fun statusPairs(s: StatusColors) =
         listOf("open" to s.open, "inProgress" to s.inProgress, "partial" to s.partial, "done" to s.done)

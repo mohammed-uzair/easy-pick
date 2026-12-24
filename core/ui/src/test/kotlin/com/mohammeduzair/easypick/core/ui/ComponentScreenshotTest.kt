@@ -17,6 +17,7 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 
 private const val LARGE_FONT = 1.5f
+private const val LARGEST_FONT = 2f
 
 class ComponentScreenshotTest : ScreenshotTest() {
     @Test
@@ -62,6 +63,32 @@ class ComponentScreenshotTest : ScreenshotTest() {
     @Test
     @Config(qualifiers = "+h2200dp")
     fun catalogueLargeFont() = capture("component_catalogue_large", fontScale = LARGE_FONT) { ComponentCatalogue() }
+
+    @Test
+    @Config(qualifiers = "+h2000dp")
+    fun filterSheetLargestFont() =
+        capture("filter_sheet_scale2", fontScale = LARGEST_FONT) { Sheet(FilterOptions.PRODUCTS) }
+
+    @Test
+    @Config(qualifiers = "+ar-ldrtl-h2000dp")
+    fun filterSheetLargestFontArabic() =
+        capture("filter_sheet_scale2_arabic", fontScale = LARGEST_FONT, layoutDirection = LayoutDirection.Rtl) {
+            Sheet(FilterOptions.PRODUCTS)
+        }
+
+    @Test
+    @Config(qualifiers = "+h3200dp")
+    fun catalogueLargestFont() =
+        capture("component_catalogue_scale2", fontScale = LARGEST_FONT) { ComponentCatalogue() }
+
+    @Test
+    @Config(qualifiers = "+ar-ldrtl-h3200dp")
+    fun catalogueLargestFontArabic() =
+        capture(
+            "component_catalogue_scale2_arabic",
+            fontScale = LARGEST_FONT,
+            layoutDirection = LayoutDirection.Rtl,
+        ) { ComponentCatalogue() }
 
     @Composable
     private fun StatusChips() {

@@ -28,6 +28,7 @@ import com.mohammeduzair.easypick.core.testing.assertAccessible
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 class ComponentBehaviourTest {
@@ -41,10 +42,12 @@ class ComponentBehaviourTest {
         composeRule.setContent {
             EasyPickTheme { PrimaryButton(text = "Continue", onClick = { clicks++ }, isBusy = isBusy) }
         }
+        composeRule.assertAccessible()
         composeRule.onNodeWithText("Continue").performClick()
         isBusy = true
         composeRule.onNodeWithText("Continue").performClick()
         assertThat(clicks).isEqualTo(1)
+        composeRule.assertAccessible()
     }
 
     @Test
@@ -54,10 +57,12 @@ class ComponentBehaviourTest {
             EasyPickTheme { EasyPickTopBar(title = "Title", onBack = onBack, backDescription = "Back") }
         }
         composeRule.onNodeWithContentDescription("Back").assertDoesNotExist()
+        composeRule.assertAccessible()
         var backs = 0
         onBack = { backs++ }
         composeRule.onNodeWithContentDescription("Back").performClick()
         assertThat(backs).isEqualTo(1)
+        composeRule.assertAccessible()
     }
 
     @Test
@@ -73,6 +78,7 @@ class ComponentBehaviourTest {
         composeRule.onNode(hasSetTextAction()).performImeAction()
         assertThat(queries).containsExactly("north")
         assertThat(submits).isEqualTo(1)
+        composeRule.assertAccessible()
     }
 
     @Test
@@ -87,6 +93,7 @@ class ComponentBehaviourTest {
         composeRule.waitForIdle()
         query = "a"
         composeRule.onNode(hasSetTextAction()).assertTextContains("ab")
+        composeRule.assertAccessible()
     }
 
     @Test
@@ -100,6 +107,7 @@ class ComponentBehaviourTest {
         composeRule.onNode(hasSetTextAction()).assertTextContains("")
         query = "harbour"
         composeRule.onNode(hasSetTextAction()).assertTextContains("harbour")
+        composeRule.assertAccessible()
     }
 
     @Test
@@ -150,5 +158,33 @@ class ComponentBehaviourTest {
         composeRule
             .onNode(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
             .assertExists()
+        composeRule.assertAccessible()
+    }
+
+    @Test
+    fun `the filter button says how many filters are active`() {
+        var count by mutableStateOf(0)
+        composeRule.setContent {
+            EasyPickTheme { FilterButton(activeCount = count, onClick = {}, contentDescription = "Filter") }
+        }
+        composeRule.onNodeWithContentDescription("Filter").assertExists()
+        composeRule.assertAccessible()
+
+        count = 2
+
+        composeRule.onNodeWithContentDescription("Filter, Active filters: 2").assertExists()
+        composeRule.onNodeWithText("2").assertDoesNotExist()
+        composeRule.assertAccessible()
+    }
+
+    @Test
+    @Config(qualifiers = "+ar")
+    fun `the active filters are said in Arabic`() {
+        composeRule.setContent {
+            EasyPickTheme { FilterButton(activeCount = 3, onClick = {}, contentDescription = "التصفية") }
+        }
+
+        composeRule.onNodeWithContentDescription("التصفية، عوامل التصفية المفعّلة:", substring = true).assertExists()
+        composeRule.assertAccessible()
     }
 }

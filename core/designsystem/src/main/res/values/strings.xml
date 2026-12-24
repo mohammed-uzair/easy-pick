@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="filter_button_active">%1$s, Active filters: %2$s</string>
+</resources>
