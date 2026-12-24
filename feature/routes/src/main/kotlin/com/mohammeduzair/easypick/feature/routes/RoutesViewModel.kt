@@ -154,21 +154,50 @@ internal class RoutesViewModel
 
         override fun onIntent(intent: RoutesIntent) {
             when (intent) {
-                is RoutesIntent.RouteClicked -> open(intent.number)
-                is RoutesIntent.ClaimConfirmed -> claim(intent.number)
-                RoutesIntent.DialogDismissed -> input.update { it.copy(dialog = null, isFilterOpen = false) }
-                is RoutesIntent.SearchChanged -> search(intent.text)
-                RoutesIntent.FilterClicked -> input.update { it.copy(isFilterOpen = true) }
+                is RoutesIntent.RouteClicked -> {
+                    open(intent.number)
+                }
+
+                is RoutesIntent.ClaimConfirmed -> {
+                    claim(intent.number)
+                }
+
+                RoutesIntent.DialogDismissed -> {
+                    input.update { it.copy(dialog = null, isFilterOpen = false) }
+                }
+
+                is RoutesIntent.SearchChanged -> {
+                    search(intent.text)
+                }
+
+                RoutesIntent.FilterClicked -> {
+                    input.update { it.copy(isFilterOpen = true) }
+                }
+
                 is RoutesIntent.FilterChanged -> {
                     input.update { it.copy(filter = intent.filter) }
                     viewModelScope.launch { settingsRepository.setRouteFilter(intent.filter) }
                 }
 
-                RoutesIntent.RefreshRequested, RoutesIntent.RetryClicked -> refresh()
-                is RoutesIntent.LanguageChanged -> input.update { it.copy(arabic = intent.arabic) }
-                RoutesIntent.ScanClicked -> sendEffect(RoutesEffect.OpenScanner)
-                is RoutesIntent.CodeScanned -> scanned(intent.text.trim())
-                is RoutesIntent.Spoken -> spoken(intent.text)
+                RoutesIntent.RefreshRequested, RoutesIntent.RetryClicked -> {
+                    refresh()
+                }
+
+                is RoutesIntent.LanguageChanged -> {
+                    input.update { it.copy(arabic = intent.arabic) }
+                }
+
+                RoutesIntent.ScanClicked -> {
+                    sendEffect(RoutesEffect.OpenScanner)
+                }
+
+                is RoutesIntent.CodeScanned -> {
+                    scanned(intent.text.trim())
+                }
+
+                is RoutesIntent.Spoken -> {
+                    spoken(intent.text)
+                }
             }
         }
 

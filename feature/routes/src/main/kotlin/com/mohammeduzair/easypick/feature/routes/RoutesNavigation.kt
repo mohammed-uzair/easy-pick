@@ -22,7 +22,7 @@ internal object RoutesNavigation {
         { navigator ->
             entry<RoutesKey> {
                 val viewModel = hiltViewModel<RoutesViewModel>()
-                ScanResultEffect(ScanPurpose.ROUTE) { viewModel.onIntent(RoutesIntent.CodeScanned(it)) }
+                ScanResultEffect(ScanPurpose.ROUTE) { code -> viewModel.onIntent(RoutesIntent.CodeScanned(code)) }
                 RoutesRoute(
                     onOpenProducts = { number -> navigator.navigate(ProductsKey(number)) },
                     onOpenScanner = { navigator.navigate(ScannerKey(ScanPurpose.ROUTE)) },
