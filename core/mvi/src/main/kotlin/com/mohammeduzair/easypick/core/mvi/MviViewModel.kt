@@ -1,5 +1,6 @@
 package com.mohammeduzair.easypick.core.mvi
 
+import androidx.annotation.CallSuper
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.channels.Channel
@@ -20,6 +21,11 @@ abstract class MviViewModel<S : Any, I : Any, E : Any> : ViewModel() {
 
     protected fun sendEffect(effect: E) {
         effectChannel.trySend(effect)
+    }
+
+    @CallSuper
+    override fun onCleared() {
+        watchCleared()
     }
 
     /** Keeps the source alive for 5 seconds without a collector, so a rotation doesn't restart it. */
