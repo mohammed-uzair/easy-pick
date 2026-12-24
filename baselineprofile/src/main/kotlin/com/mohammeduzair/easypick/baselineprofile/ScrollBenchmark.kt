@@ -43,7 +43,8 @@ class ScrollBenchmark {
         compilationMode = compilationMode,
         iterations = ITERATIONS,
         setupBlock = {
-            pressHome()
+            // A running app resumes where the last iteration left it, and the products have no tabs.
+            killProcess()
             skipOnboarding()
             openList()
         },
