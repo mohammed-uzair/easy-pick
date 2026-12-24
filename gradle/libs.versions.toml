@@ -63,7 +63,7 @@ androidxTestUiautomator = "2.4.1"
 junit4 = "4.13.2"
 mockk = "1.14.13"
 robolectric = "4.18.1"
-roborazzi = "1.82.0"
+roborazzi = "1.83.0"
 truth = "1.4.5"
 turbine = "1.2.1"
 # Robolectric asks for an older release with known vulnerabilities; drop when it asks for this or newer
