@@ -46,7 +46,7 @@ private object Keyboard : InputModeManager {
 }
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp")
+@Config(sdk = [37], application = Application::class, qualifiers = "w411dp-h891dp")
 class RoutesAccessibilityTest {
     @get:Rule
     val composeRule = createComposeRule()

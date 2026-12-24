@@ -28,7 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class, qualifiers = "w1280dp-h800dp")
+@Config(sdk = [37], application = Application::class, qualifiers = "w1280dp-h800dp")
 class LargeScreenTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()

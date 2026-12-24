@@ -26,7 +26,7 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp")
+@Config(sdk = [37], application = Application::class, qualifiers = "w411dp-h891dp")
 class HomeScreenTest {
     @get:Rule
     val composeRule = createComposeRule()

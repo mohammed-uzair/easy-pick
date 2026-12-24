@@ -29,7 +29,7 @@ private const val SUMMARY =
     "Chart of sheets saved. Total 68,083. Highest 3,911 on Nov 28, 2026. Lowest 640 on Dec 14, 2026."
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp-xhdpi")
+@Config(sdk = [37], application = Application::class, qualifiers = "w411dp-h891dp-xhdpi")
 class StatisticsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()

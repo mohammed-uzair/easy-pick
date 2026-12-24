@@ -46,7 +46,7 @@ private const val HOLD_MILLIS = 2_000L
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp")
+@Config(sdk = [37], application = Application::class, qualifiers = "w411dp-h891dp")
 class PickScreenTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()

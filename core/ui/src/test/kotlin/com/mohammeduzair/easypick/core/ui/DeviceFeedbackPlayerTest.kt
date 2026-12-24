@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToneGenerator
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [37], application = Application::class)
 class DeviceFeedbackPlayerTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val vibrator = shadowOf(context.getSystemService(Vibrator::class.java))

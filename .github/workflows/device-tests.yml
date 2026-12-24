@@ -41,19 +41,19 @@ jobs:
       # Each journey gets a run of its own: the app keeps one settings store per process.
       - name: Pick a route
         run: >-
-          ./gradlew :app:ciApi36DebugAndroidTest
+          ./gradlew :app:ciApi37DebugAndroidTest
           -Pandroid.testInstrumentationRunnerArguments.class=com.mohammeduzair.easypick.PickRouteJourneyTest
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 
       - name: Pick a route offline
         run: >-
-          ./gradlew :app:ciApi36DebugAndroidTest
+          ./gradlew :app:ciApi37DebugAndroidTest
           -Pandroid.testInstrumentationRunnerArguments.class=com.mohammeduzair.easypick.PickRouteOfflineJourneyTest
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 
       - name: Leak check
         run: >-
-          ./gradlew :app:ciApi36DebugAndroidTest
+          ./gradlew :app:ciApi37DebugAndroidTest
           -Pandroid.testInstrumentationRunnerArguments.class=com.mohammeduzair.easypick.LeakTest
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 

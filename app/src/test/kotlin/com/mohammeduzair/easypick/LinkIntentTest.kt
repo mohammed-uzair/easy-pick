@@ -14,7 +14,7 @@ import org.robolectric.annotation.Config
 private const val LINK = "easypick://routes?source="
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [37], application = Application::class)
 class LinkIntentTest {
     private fun view(link: String) = Intent(Intent.ACTION_VIEW, link.toUri())
 

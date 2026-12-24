@@ -50,7 +50,7 @@ private class FakeRecognizer : ActivityResultRegistry() {
 }
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [37], application = Application::class)
 class SearchInputTest {
     @get:Rule
     val composeRule = createComposeRule()

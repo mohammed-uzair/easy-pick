@@ -12,7 +12,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [37], application = Application::class)
 class AppManifestTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val flags = context.applicationInfo.flags

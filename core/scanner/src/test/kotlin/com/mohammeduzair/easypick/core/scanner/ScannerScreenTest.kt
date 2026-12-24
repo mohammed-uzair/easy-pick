@@ -101,7 +101,7 @@ private class AllowingPermissionDialog(
 }
 
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [37], application = Application::class)
 class ScannerScreenTest {
     @get:Rule
     val composeRule = createComposeRule()

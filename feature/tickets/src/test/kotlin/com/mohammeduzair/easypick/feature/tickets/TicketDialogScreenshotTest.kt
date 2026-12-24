@@ -19,7 +19,7 @@ private const val CHANGE_THRESHOLD = 0.0001f
 /** A dialog has a window of its own, which the screen captures of [TicketScreenshotTest] don't include. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp-xhdpi")
+@Config(sdk = [37], application = Application::class, qualifiers = "w411dp-h891dp-xhdpi")
 class TicketDialogScreenshotTest(
     private val theme: String,
 ) {
