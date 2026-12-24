@@ -38,10 +38,23 @@ android {
         applicationId = "com.mohammeduzair.easypick"
         versionCode = versionParts[0] * 10_000 + versionParts[1] * 100 + versionParts[2]
         versionName = appVersion
+        testInstrumentationRunner = "com.mohammeduzair.easypick.HiltTestRunner"
+    }
+    // The end-to-end tests serve these files themselves, so they need no network.
+    sourceSets.named("androidTest") { assets.directories.add(rootProject.file("mock-api/v1").path) }
+    testOptions {
+        animationsDisabled = true
+        managedDevices.localDevices.create("ciApi36") {
+            device = "Pixel 6"
+            apiLevel = 36
+            systemImageSource = "aosp-atd"
+        }
     }
     // Libraries bring many more languages; the app has these two.
     androidResources.localeFilters += listOf("en", "ar")
 }
+// Device tests run on their own schedule; compiling them here catches one that no longer builds.
+tasks.named("qualityFull") { dependsOn("assembleDebugAndroidTest") }
 roborazzi {
     outputDir.set(file("src/test/screenshots"))
 }
@@ -80,9 +93,13 @@ dependencies {
     implementation(libs.bundles.navigation3)
     implementation(libs.timber)
     debugImplementation(libs.leakcanary.android)
+    testImplementation(project(":core:testing"))
     testImplementation(libs.bundles.unit.test)
     testImplementation(libs.bundles.robolectric.test)
     androidTestImplementation(libs.bundles.android.test)
+    androidTestImplementation(platform(libs.okhttp.bom))
+    androidTestImplementation(libs.okhttp.mockwebserver)
+    androidTestImplementation(libs.androidx.work.testing)
     kspAndroidTest(libs.hilt.compiler)
     kspAndroidTest(libs.kotlin.metadata.jvm)
     baselineProfile(project(":baselineprofile"))
