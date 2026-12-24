@@ -20,6 +20,10 @@ class StatisticsScreenshotTest : ScreenshotTest() {
     fun content() = screen("content", StatisticsSamples.content)
 
     @Test
+    @Config(qualifiers = "w1280dp-h800dp-mdpi")
+    fun wide() = screen("content_wide", StatisticsSamples.content)
+
+    @Test
     fun `stale content`() = screen("content_stale", StatisticsSamples.staleContent)
 
     @Test
