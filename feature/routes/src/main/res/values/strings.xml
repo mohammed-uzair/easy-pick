@@ -6,6 +6,8 @@
     <string name="routes_search">Search</string>
     <string name="routes_filter">Filter and sort</string>
     <string name="routes_row">%1$s - %2$s</string>
+    <string name="routes_row_spoken">Route %1$s, %2$s, %3$s</string>
+    <string name="routes_row_spoken_sync">%1$s, %2$s</string>
     <string name="routes_waiting_to_sync">Waiting to sync</string>
     <string name="routes_sync_failed">Not sent</string>
     <string name="routes_claiming">Opening the route</string>

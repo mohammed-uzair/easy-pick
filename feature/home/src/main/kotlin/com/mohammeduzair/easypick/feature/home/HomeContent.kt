@@ -15,6 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.formattedId
@@ -81,7 +84,11 @@ private fun ProgressSection(
                     stringResource(R.string.home_served, served, formattedNumber(state.totalCount))
                 }
             }
-        Text(text, style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = text,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.titleMedium,
+        )
         if (state.isLoading) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
         } else if (state.totalCount > 0) {
@@ -99,7 +106,11 @@ private fun SyncCard(
 ) {
     Card(
         onClick = dropUnlessResumed { onIntent(HomeIntent.ShortcutClicked(HomeShortcut.ROUTES)) },
-        modifier = modifier.fillMaxWidth().heightIn(min = EasyPickTheme.spacing.touchTarget),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = EasyPickTheme.spacing.touchTarget)
+                .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         Column(Modifier.padding(EasyPickTheme.spacing.medium)) {
             if (state.waitingCount > 0) {

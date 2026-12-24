@@ -32,6 +32,14 @@ class HomeScreenshotTest : ScreenshotTest() {
     fun largeText() = home("content_large_text", HomeSamples.waiting, fontScale = 1.5f)
 
     @Test
+    fun scale2() = home("content_scale2", HomeSamples.waiting, fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "+ar")
+    fun scale2Arabic() =
+        home("content_scale2_arabic", HomeSamples.waiting, fontScale = 2f, layoutDirection = LayoutDirection.Rtl)
+
+    @Test
     @Config(qualifiers = "+ar")
     fun arabic() = home("content_arabic", HomeSamples.waiting, layoutDirection = LayoutDirection.Rtl)
 }

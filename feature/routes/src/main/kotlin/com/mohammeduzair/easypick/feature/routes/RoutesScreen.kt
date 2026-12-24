@@ -139,7 +139,7 @@ internal fun RoutesScreen(
 private class RoutesStateProvider : PreviewParameterProvider<RoutesState> {
     override val values =
         with(RoutesSamples) {
-            sequenceOf(loading, content, noMatch, empty, offline, failed, confirm, served, locked)
+            sequenceOf(loading, content, noMatch, empty, offline, failed, claiming, confirm, served, locked)
         }
 }
 

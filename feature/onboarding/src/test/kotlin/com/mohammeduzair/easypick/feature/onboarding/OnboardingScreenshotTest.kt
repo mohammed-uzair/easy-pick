@@ -29,6 +29,14 @@ class OnboardingScreenshotTest : ScreenshotTest() {
     fun largeText() = onboarding("large_text", OnboardingSamples.offline, fontScale = 1.5f)
 
     @Test
+    fun scale2() = onboarding("scale2", OnboardingSamples.offline, fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "+ar")
+    fun scale2Arabic() =
+        onboarding("scale2_arabic", OnboardingSamples.offline, fontScale = 2f, layoutDirection = LayoutDirection.Rtl)
+
+    @Test
     @Config(qualifiers = "+ar")
     fun arabic() = onboarding("arabic", OnboardingSamples.first, layoutDirection = LayoutDirection.Rtl)
 }

@@ -1,8 +1,11 @@
 package com.mohammeduzair.easypick.feature.routes
 
 import android.app.Application
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.LayoutDirection
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -35,13 +38,40 @@ class RoutesDialogScreenshotTest(
     @Test
     fun locked() = capture("dialog_locked", RoutesSamples.locked)
 
+    @Test
+    @Config(fontScale = 2f)
+    fun confirmScale2() = capture("dialog_confirm_scale2", RoutesSamples.confirm)
+
+    @Test
+    @Config(fontScale = 2f)
+    fun servedScale2() = capture("dialog_served_scale2", RoutesSamples.served)
+
+    @Test
+    @Config(fontScale = 2f)
+    fun lockedScale2() = capture("dialog_locked_scale2", RoutesSamples.locked)
+
+    @Test
+    @Config(fontScale = 2f, qualifiers = "+ar")
+    fun confirmScale2Arabic() = capture("dialog_confirm_scale2_arabic", RoutesSamples.confirm, LayoutDirection.Rtl)
+
+    @Test
+    @Config(fontScale = 2f, qualifiers = "+ar")
+    fun servedScale2Arabic() = capture("dialog_served_scale2_arabic", RoutesSamples.served, LayoutDirection.Rtl)
+
+    @Test
+    @Config(fontScale = 2f, qualifiers = "+ar")
+    fun lockedScale2Arabic() = capture("dialog_locked_scale2_arabic", RoutesSamples.locked, LayoutDirection.Rtl)
+
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
         name: String,
         state: RoutesState,
+        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
     ) {
         composeRule.setContent {
-            EasyPickTheme(darkTheme = theme == "dark") { RoutesScreen(state, onIntent = {}) }
+            CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+                EasyPickTheme(darkTheme = theme == "dark") { RoutesScreen(state, onIntent = {}) }
+            }
         }
         val options =
             RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = CHANGE_THRESHOLD))

@@ -46,6 +46,7 @@ internal object RoutesSamples {
     val arabic =
         offline.copy(routes = routes.zip(arabicNames) { route, name -> route.copy(name = name) }.toImmutableList())
     val failed = RoutesState(isLoading = false, error = AppError.Offline)
+    val claiming = content.copy(claimingRoute = 129)
     val confirm = content.copy(dialog = RoutesDialog.ConfirmClaim(129))
     val served = content.copy(dialog = RoutesDialog.AlreadyServed(163))
     val locked = content.copy(dialog = RoutesDialog.LockedByOther(140))

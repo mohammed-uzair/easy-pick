@@ -35,6 +35,14 @@ class RoutesScreenshotTest : ScreenshotTest() {
     fun largeText() = routes("content_large_text", RoutesSamples.offline, fontScale = 1.5f)
 
     @Test
+    fun scale2() = routes("content_scale2", RoutesSamples.offline, fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "+ar")
+    fun scale2Arabic() =
+        routes("content_scale2_arabic", RoutesSamples.arabic, fontScale = 2f, layoutDirection = LayoutDirection.Rtl)
+
+    @Test
     @Config(qualifiers = "+ar")
     fun arabic() = routes("content_arabic", RoutesSamples.arabic, layoutDirection = LayoutDirection.Rtl)
 }

@@ -4,6 +4,10 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -12,6 +16,7 @@ import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.formattedDate
 import com.mohammeduzair.easypick.core.designsystem.formattedId
+import com.mohammeduzair.easypick.core.testing.assertAccessible
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,6 +35,7 @@ class HomeScreenTest {
 
     private fun show(state: HomeState) {
         composeRule.setContent { EasyPickTheme { HomeScreen(state, intents::add) } }
+        composeRule.assertAccessible()
     }
 
     @Test
@@ -37,8 +43,10 @@ class HomeScreenTest {
         var state by mutableStateOf(HomeSamples.content)
         composeRule.setContent { EasyPickTheme { HomeScreen(state, intents::add) } }
         composeRule.onNodeWithText("Continue route 140").assertDoesNotExist()
+        composeRule.assertAccessible()
 
         state = HomeSamples.continuing
+        composeRule.assertAccessible()
         composeRule.onNodeWithText("Continue route 140").performClick()
         assertThat(intents).containsExactly(HomeIntent.ContinueClicked(140))
 
@@ -73,5 +81,27 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Statistics").performScrollTo().performClick()
 
         assertThat(intents).containsExactly(HomeIntent.ShortcutClicked(HomeShortcut.STATISTICS))
+    }
+
+    @Test
+    fun `every state is accessible and its progress is announced politely`() {
+        var state by mutableStateOf(HomeSamples.loading)
+        composeRule.setContent { EasyPickTheme { HomeScreen(state, intents::add) } }
+        val polite = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        val progress =
+            listOf(
+                HomeSamples.loading to "Loading routes",
+                HomeSamples.empty to "No routes for this day",
+                HomeSamples.content to "Routes served: 3 of 8",
+                HomeSamples.offline to "Routes served: 3 of 8",
+                HomeSamples.continuing to "Routes served: 3 of 8",
+                HomeSamples.waiting to "Waiting to sync",
+            )
+
+        progress.forEach { (sample, text) ->
+            state = sample
+            composeRule.onNode(hasText(text) and polite).assertExists()
+            composeRule.assertAccessible()
+        }
     }
 }

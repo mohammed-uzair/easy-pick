@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,8 +21,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -33,10 +38,12 @@ import com.mohammeduzair.easypick.core.designsystem.OfflineBanner
 import com.mohammeduzair.easypick.core.designsystem.SearchActions
 import com.mohammeduzair.easypick.core.designsystem.SearchField
 import com.mohammeduzair.easypick.core.designsystem.formattedId
+import com.mohammeduzair.easypick.core.designsystem.spokenRow
 import com.mohammeduzair.easypick.core.domain.SubmissionState
 import com.mohammeduzair.easypick.core.ui.SearchInputButtons
 import com.mohammeduzair.easypick.core.ui.StatusChip
 import com.mohammeduzair.easypick.core.ui.asString
+import com.mohammeduzair.easypick.core.ui.statusLabel
 import com.mohammeduzair.easypick.core.ui.toUiText
 
 private const val HEADER_HEIGHT = 0.16f
@@ -89,18 +96,21 @@ private fun Counts(
 ) {
     val title = stringResource(R.string.routes_title)
     CurvedHeader(HEADER_HEIGHT, modifier) {
-        Row(
-            modifier =
+        Column(Modifier.fillMaxWidth().padding(top = topInset)) {
+            // The title is not drawn. It has a size of its own, or a screen reader would not find it.
+            Spacer(
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = topInset)
+                    .height(EasyPickTheme.spacing.small)
                     .semantics {
                         heading()
                         contentDescription = title
                     },
-        ) {
-            CountDisplay(stringResource(R.string.routes_served), served, Modifier.weight(1f))
-            CountDisplay(stringResource(R.string.routes_serving), serving, Modifier.weight(1f))
+            )
+            Row(Modifier.fillMaxWidth()) {
+                CountDisplay(stringResource(R.string.routes_served), served, Modifier.weight(1f))
+                CountDisplay(stringResource(R.string.routes_serving), serving, Modifier.weight(1f))
+            }
         }
     }
 }
@@ -152,20 +162,44 @@ private fun RouteRow(
     // dropUnlessResumed ignores a tap that arrives while the next screen is already sliding in.
     val onClick = dropUnlessResumed { onIntent(RoutesIntent.RouteClicked(route.number)) }
     val claiming = stringResource(R.string.routes_claiming)
+    val number = formattedId(route.number)
+    val summary = stringResource(R.string.routes_row_spoken, number, route.name, statusLabel(route.status))
+    val sync = route.submission?.let { syncLabel(it) }
+    val spoken = if (sync == null) summary else stringResource(R.string.routes_row_spoken_sync, summary, sync)
     ListItem(
         onClick = onClick,
-        modifier = modifier,
-        supportingContent = { RouteStatusLine(route) },
+        modifier = modifier.spokenRow(spoken),
+        supportingContent = { RouteStatusLine(route, Modifier.clearAndSetSemantics {}) },
         trailingContent =
             if (isClaiming) {
-                { CircularProgressIndicator(Modifier.semantics { contentDescription = claiming }) }
+                {
+                    // A node of its own, so that it is announced and the row is not.
+                    CircularProgressIndicator(
+                        Modifier.semantics(mergeDescendants = true) {
+                            contentDescription = claiming
+                            liveRegion = LiveRegionMode.Polite
+                        },
+                    )
+                }
             } else {
                 null
             },
     ) {
-        Text(stringResource(R.string.routes_row, formattedId(route.number), route.name))
+        Text(
+            text = stringResource(R.string.routes_row, number, route.name),
+            modifier = Modifier.clearAndSetSemantics {},
+        )
     }
 }
+
+@Composable
+private fun syncLabel(submission: SubmissionState): String =
+    stringResource(
+        when (submission) {
+            SubmissionState.PENDING -> R.string.routes_waiting_to_sync
+            SubmissionState.FAILED -> R.string.routes_sync_failed
+        },
+    )
 
 /** Below the name, so that neither is cut off at large text sizes. */
 @Composable
@@ -181,12 +215,12 @@ private fun RouteStatusLine(
         StatusChip(route.status)
         when (route.submission) {
             SubmissionState.PENDING -> {
-                Text(stringResource(R.string.routes_waiting_to_sync), style = MaterialTheme.typography.bodyMedium)
+                Text(syncLabel(SubmissionState.PENDING), style = MaterialTheme.typography.bodyMedium)
             }
 
             SubmissionState.FAILED -> {
                 Text(
-                    stringResource(R.string.routes_sync_failed),
+                    syncLabel(SubmissionState.FAILED),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                 )

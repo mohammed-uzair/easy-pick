@@ -6,6 +6,8 @@
     <string name="routes_search">بحث</string>
     <string name="routes_filter">التصفية والترتيب</string>
     <string name="routes_row">%1$s - %2$s</string>
+    <string name="routes_row_spoken">المسار %1$s، %2$s، %3$s</string>
+    <string name="routes_row_spoken_sync">%1$s، %2$s</string>
     <string name="routes_waiting_to_sync">بانتظار المزامنة</string>
     <string name="routes_sync_failed">لم يُرسل</string>
     <string name="routes_claiming">جارٍ فتح المسار</string>

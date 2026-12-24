@@ -20,6 +20,7 @@ import com.mohammeduzair.easypick.core.model.ListFilter
 import com.mohammeduzair.easypick.core.testing.FakePickingRepository
 import com.mohammeduzair.easypick.core.testing.FakeRouteRepository
 import com.mohammeduzair.easypick.core.testing.FakeSettingsRepository
+import com.mohammeduzair.easypick.core.testing.assertAccessible
 import com.mohammeduzair.easypick.core.testing.testRoute
 import org.junit.Rule
 import org.junit.Test
@@ -38,9 +39,12 @@ class RoutesScreenTest {
 
     private fun show(state: RoutesState) {
         composeRule.setContent { EasyPickTheme { RoutesScreen(state, intents::add) } }
+        composeRule.assertAccessible()
     }
 
     private fun tap(text: String) = composeRule.onNodeWithText(text).performClick()
+
+    private fun row(text: String) = composeRule.onNodeWithContentDescription(text, substring = true)
 
     @Test
     fun `tapping a route and confirming opens that route`() {
@@ -52,7 +56,9 @@ class RoutesScreenTest {
             EasyPickTheme { RoutesRoute(onOpenProducts = opened::add, onOpenScanner = {}, viewModel = viewModel) }
         }
 
-        tap("129 - Harbour")
+        composeRule.assertAccessible()
+        row("Route 129, Harbour").performClick()
+        composeRule.assertAccessible()
         tap("Serve")
         composeRule.waitForIdle()
 
@@ -71,17 +77,18 @@ class RoutesScreenTest {
             EasyPickTheme { RoutesRoute(onOpenProducts = {}, onOpenScanner = {}, viewModel = viewModel) }
         }
 
-        tap("129 - Harbour")
+        row("Route 129, Harbour").performClick()
         tap("Serve")
 
         composeRule.onNodeWithText("The server has a problem. Try again later.").assertExists()
+        composeRule.assertAccessible()
     }
 
     @Test
     fun `a row reports its route number`() {
         show(RoutesSamples.content)
 
-        tap("140 - North Market")
+        row("Route 140, North Market").performClick()
 
         assertThat(intents).contains(RoutesIntent.RouteClicked(140))
     }
@@ -92,7 +99,7 @@ class RoutesScreenTest {
         show(RoutesSamples.content)
 
         val number = formattedId(140, Locale.forLanguageTag("ar"))
-        composeRule.onNodeWithText("$number - North Market").assertExists()
+        row("$number، North Market").assertExists()
     }
 
     @Test
@@ -100,7 +107,7 @@ class RoutesScreenTest {
         show(RoutesSamples.content)
 
         composeRule.onNode(hasSetTextAction()).performTextInput("14")
-        composeRule.onNodeWithContentDescription("Filter and sort").performClick()
+        composeRule.onNodeWithContentDescription("Filter and sort", substring = true).performClick()
         composeRule.waitForIdle()
 
         assertThat(intents).containsAtLeast(RoutesIntent.SearchChanged("14"), RoutesIntent.FilterClicked)
@@ -130,9 +137,11 @@ class RoutesScreenTest {
     fun `retry is offered with and without content`() {
         var state by mutableStateOf(RoutesSamples.failed)
         composeRule.setContent { EasyPickTheme { RoutesScreen(state, intents::add) } }
+        composeRule.assertAccessible()
         tap("Retry")
 
         state = RoutesSamples.offline
+        composeRule.assertAccessible()
         tap("Retry")
 
         assertThat(intents).containsExactly(RoutesIntent.RetryClicked, RoutesIntent.RetryClicked)
@@ -147,6 +156,7 @@ class RoutesScreenTest {
             EasyPickTheme { RoutesRoute(onOpenProducts = {}, onOpenScanner = { opened++ }, viewModel = viewModel) }
         }
 
+        composeRule.assertAccessible()
         composeRule.onNodeWithContentDescription("Scan a code").performClick()
         composeRule.waitForIdle()
 
