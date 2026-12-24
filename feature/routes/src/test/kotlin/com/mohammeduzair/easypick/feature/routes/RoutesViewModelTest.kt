@@ -225,6 +225,14 @@ class RoutesViewModelTest {
     }
 
     @Test
+    fun `a number typed in Arabic digits finds the route`() =
+        withScreen { viewModel, state, _ ->
+            viewModel.onIntent(RoutesIntent.SearchChanged("\u0662\u0665\u0660"))
+
+            assertThat(latest(state).routes.map { it.number }).containsExactly(250)
+        }
+
+    @Test
     fun `a served route and a route of another device only inform`() =
         withScreen { viewModel, state, _ ->
             viewModel.onIntent(RoutesIntent.RouteClicked(141))
@@ -448,8 +456,7 @@ class RoutesViewModelTest {
             viewModel.onIntent(RoutesIntent.Spoken("start serving 999"))
             runCurrent()
 
-            val message = UiText.Resource(R.string.routes_unknown_route, listOf("999"))
-            assertThat(effects.awaitItem()).isEqualTo(RoutesEffect.ShowMessage(message))
+            assertThat(effects.awaitItem()).isEqualTo(RoutesEffect.ShowUnknownRoute(999))
             assertThat(latest(state).dialog).isNull()
         }
 

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.designsystem.formattedId
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.model.ListFilter
 import com.mohammeduzair.easypick.core.testing.FakePickingRepository
@@ -25,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp")
@@ -82,6 +84,15 @@ class RoutesScreenTest {
         tap("140 - North Market")
 
         assertThat(intents).contains(RoutesIntent.RouteClicked(140))
+    }
+
+    @Test
+    @Config(qualifiers = "+ar")
+    fun `a row shows its number in the digits of the app language`() {
+        show(RoutesSamples.content)
+
+        val number = formattedId(140, Locale.forLanguageTag("ar"))
+        composeRule.onNodeWithText("$number - North Market").assertExists()
     }
 
     @Test

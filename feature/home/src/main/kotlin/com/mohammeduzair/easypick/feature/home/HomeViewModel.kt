@@ -42,7 +42,7 @@ internal fun homeState(
     today: LocalDate,
     input: HomeInput,
 ): HomeState {
-    val submitted = pending.mapTo(mutableSetOf()) { it.routeNumber }
+    val submitted = pending.map { it.routeNumber }.toSet()
     return HomeState(
         isLoading = routes.isEmpty() && input.isRefreshing,
         depotCode = settings.depotCode,

@@ -17,6 +17,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.designsystem.formattedId
+import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 
 @Composable
 internal fun HomeContent(
@@ -51,7 +53,7 @@ private fun ContinueCard(
             ),
     ) {
         Text(
-            text = stringResource(R.string.home_continue, number),
+            text = stringResource(R.string.home_continue, formattedId(number)),
             modifier = Modifier.padding(EasyPickTheme.spacing.large),
             style = MaterialTheme.typography.titleLarge,
         )
@@ -68,7 +70,10 @@ private fun ProgressSection(
             when {
                 state.isLoading -> stringResource(R.string.home_loading)
                 state.totalCount == 0 -> stringResource(R.string.home_no_routes)
-                else -> stringResource(R.string.home_served, state.servedCount, state.totalCount)
+                else -> {
+                    val served = formattedNumber(state.servedCount)
+                    stringResource(R.string.home_served, served, formattedNumber(state.totalCount))
+                }
             }
         Text(text, style = MaterialTheme.typography.titleMedium)
         if (state.isLoading) {
@@ -93,11 +98,22 @@ private fun SyncCard(
         Column(Modifier.padding(EasyPickTheme.spacing.medium)) {
             if (state.waitingCount > 0) {
                 Text(stringResource(R.string.home_waiting), style = MaterialTheme.typography.titleMedium)
-                Text(pluralStringResource(R.plurals.home_waiting_routes, state.waitingCount, state.waitingCount))
+                Text(
+                    pluralStringResource(
+                        R.plurals.home_waiting_routes,
+                        state.waitingCount,
+                        formattedNumber(state.waitingCount),
+                    ),
+                )
             }
             if (state.failedCount > 0) {
                 Text(
-                    text = pluralStringResource(R.plurals.home_failed_routes, state.failedCount, state.failedCount),
+                    text =
+                        pluralStringResource(
+                            R.plurals.home_failed_routes,
+                            state.failedCount,
+                            formattedNumber(state.failedCount),
+                        ),
                     color = MaterialTheme.colorScheme.error,
                 )
             }

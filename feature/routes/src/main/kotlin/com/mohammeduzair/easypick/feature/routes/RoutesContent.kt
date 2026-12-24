@@ -32,6 +32,7 @@ import com.mohammeduzair.easypick.core.designsystem.MessageState
 import com.mohammeduzair.easypick.core.designsystem.OfflineBanner
 import com.mohammeduzair.easypick.core.designsystem.SearchActions
 import com.mohammeduzair.easypick.core.designsystem.SearchField
+import com.mohammeduzair.easypick.core.designsystem.formattedId
 import com.mohammeduzair.easypick.core.domain.SubmissionState
 import com.mohammeduzair.easypick.core.ui.SearchInputButtons
 import com.mohammeduzair.easypick.core.ui.StatusChip
@@ -162,7 +163,7 @@ private fun RouteRow(
                 null
             },
     ) {
-        Text(stringResource(R.string.routes_row, route.number.toString(), route.name))
+        Text(stringResource(R.string.routes_row, formattedId(route.number), route.name))
     }
 }
 
@@ -191,7 +192,7 @@ private fun RouteStatusLine(
                 )
             }
 
-            null -> {}
+            null -> Unit
         }
     }
 }

@@ -1,11 +1,11 @@
 package com.mohammeduzair.easypick.feature.routes
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.mohammeduzair.easypick.core.designsystem.DialogText
 import com.mohammeduzair.easypick.core.designsystem.EasyPickDialog
+import com.mohammeduzair.easypick.core.designsystem.formattedId
 import com.mohammeduzair.easypick.core.model.ListFilter
 import com.mohammeduzair.easypick.core.ui.FilterActions
 import com.mohammeduzair.easypick.core.ui.FilterOptions
@@ -55,9 +55,8 @@ private fun RoutesDialogBox(
 }
 
 @Composable
-@ReadOnlyComposable
 private fun RoutesDialog.text(): DialogText {
-    val route = number.toString()
+    val route = formattedId(number)
     return when (this) {
         is RoutesDialog.ConfirmClaim -> {
             DialogText(

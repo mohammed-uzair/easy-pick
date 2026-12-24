@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.LoadingState
 import com.mohammeduzair.easypick.core.designsystem.MessageState
+import com.mohammeduzair.easypick.core.designsystem.formattedId
 import com.mohammeduzair.easypick.core.mvi.CollectEffects
 import com.mohammeduzair.easypick.core.ui.asString
 import com.mohammeduzair.easypick.core.ui.resolve
@@ -62,6 +63,13 @@ internal fun RoutesRoute(
             // Launched: showSnackbar suspends until the message is gone, and the next effect must not wait.
             is RoutesEffect.ShowMessage -> {
                 scope.launch { snackbarHostState.showSnackbar(effect.message.resolve(resources)) }
+            }
+
+            is RoutesEffect.ShowUnknownRoute -> {
+                val number = formattedId(effect.number, resources.configuration.locales[0])
+                scope.launch {
+                    snackbarHostState.showSnackbar(resources.getString(R.string.routes_unknown_route, number))
+                }
             }
         }
     }

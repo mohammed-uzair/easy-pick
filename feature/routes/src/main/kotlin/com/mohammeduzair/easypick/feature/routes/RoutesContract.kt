@@ -113,4 +113,9 @@ internal sealed interface RoutesEffect {
     data class ShowMessage(
         val message: UiText,
     ) : RoutesEffect
+
+    /** A number, not a text: the screen writes it in the digits of the app language. */
+    data class ShowUnknownRoute(
+        val number: Int,
+    ) : RoutesEffect
 }

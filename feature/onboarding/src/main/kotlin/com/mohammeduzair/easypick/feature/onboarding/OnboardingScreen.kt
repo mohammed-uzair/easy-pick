@@ -41,6 +41,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.PrimaryButton
+import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 import com.mohammeduzair.easypick.core.mvi.CollectEffects
 import kotlinx.coroutines.launch
 
@@ -151,7 +152,8 @@ private fun PageIndicator(
     current: Int,
     modifier: Modifier = Modifier,
 ) {
-    val description = stringResource(R.string.onboarding_page, current + 1, OnboardingPage.entries.size)
+    val page = formattedNumber(current + 1)
+    val description = stringResource(R.string.onboarding_page, page, formattedNumber(OnboardingPage.entries.size))
     Row(
         modifier = modifier.semantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.small),

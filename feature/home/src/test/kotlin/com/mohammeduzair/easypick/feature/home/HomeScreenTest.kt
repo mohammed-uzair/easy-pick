@@ -10,11 +10,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.designsystem.formattedDate
+import com.mohammeduzair.easypick.core.designsystem.formattedId
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.format.FormatStyle
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp")
@@ -40,6 +44,17 @@ class HomeScreenTest {
 
         state = HomeSamples.content
         composeRule.onNodeWithText("Continue route 140").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "+ar")
+    fun `the date and the held route use the digits of the app language`() {
+        show(HomeSamples.continuing)
+
+        val arabic = Locale.forLanguageTag("ar")
+        val date = formattedDate(HomeSamples.continuing.date, FormatStyle.FULL, arabic)
+        composeRule.onNodeWithText(date).assertExists()
+        composeRule.onNodeWithText(formattedId(140, arabic), substring = true).assertExists()
     }
 
     @Test

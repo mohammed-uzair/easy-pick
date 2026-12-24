@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="routes_title">المسارات</string>
-    <string name="routes_served">المكتملة</string>
-    <string name="routes_serving">قيد الخدمة</string>
+    <string name="routes_served">المُجهَّزة</string>
+    <string name="routes_serving">قيد التجهيز</string>
     <string name="routes_search">بحث</string>
     <string name="routes_filter">التصفية والترتيب</string>
     <string name="routes_row">%1$s - %2$s</string>
@@ -17,15 +17,15 @@
     <string name="routes_refresh">تحديث</string>
     <string name="routes_no_match_title">لا توجد مسارات مطابقة</string>
     <string name="routes_no_match_message">غيّر البحث أو التصفية.</string>
-    <string name="routes_claim_title">خدمة المسار</string>
-    <string name="routes_claim_message">هل تريد خدمة المسار %1$s؟</string>
-    <string name="routes_claim_confirm">ابدأ</string>
+    <string name="routes_claim_title">تجهيز المسار</string>
+    <string name="routes_claim_message">هل تريد تجهيز المسار %1$s؟</string>
+    <string name="routes_claim_confirm">تجهيز</string>
     <string name="routes_cancel">إلغاء</string>
-    <string name="routes_served_title">تمت خدمة المسار</string>
-    <string name="routes_served_message">تمت خدمة المسار %1$s بالفعل. اختر مسارًا آخر.</string>
+    <string name="routes_served_title">تم تجهيز المسار</string>
+    <string name="routes_served_message">تم تجهيز المسار %1$s من قبل. اختر مسارًا آخر.</string>
     <string name="routes_locked_title">المسار غير متاح</string>
     <string name="routes_locked_message">يعمل شخص آخر على المسار %1$s. اختر مسارًا آخر.</string>
     <string name="routes_ok">حسنًا</string>
-    <string name="routes_voice_number_hint">قل رقم المسار بعد \"start serving\".</string>
+    <string name="routes_voice_number_hint">قل رقم المسار بعد \"تجهيز المسار\".</string>
     <string name="routes_unknown_route">لا يوجد مسار برقم %1$s.</string>
 </resources>

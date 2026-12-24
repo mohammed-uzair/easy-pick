@@ -15,10 +15,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -32,10 +30,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammeduzair.easypick.core.designsystem.CurvedHeader
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.OfflineBanner
+import com.mohammeduzair.easypick.core.designsystem.formattedDate
+import com.mohammeduzair.easypick.core.designsystem.formattedId
 import com.mohammeduzair.easypick.core.mvi.CollectEffects
 import com.mohammeduzair.easypick.core.ui.asString
 import com.mohammeduzair.easypick.core.ui.toUiText
-import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 private const val HEADER_HEIGHT = 0.22f
@@ -91,11 +90,6 @@ private fun Header(
     state: HomeState,
     modifier: Modifier = Modifier,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
-    val date =
-        remember(state.date, locale) {
-            DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale).format(state.date)
-        }
     CurvedHeader(heightFraction = HEADER_HEIGHT, modifier = modifier) {
         Column(
             modifier =
@@ -114,10 +108,14 @@ private fun Header(
             // Nothing is known before the settings are read.
             if (state.depotCode.isNotEmpty()) {
                 Text(
-                    text = stringResource(R.string.home_depot, state.depotCode),
+                    text = stringResource(R.string.home_depot, formattedId(state.depotCode)),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text(date, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                Text(
+                    text = formattedDate(state.date, FormatStyle.FULL),
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }

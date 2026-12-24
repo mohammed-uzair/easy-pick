@@ -251,8 +251,7 @@ internal class RoutesViewModel
                         if (routeRepository.route(command.number).first() != null) {
                             open(command.number)
                         } else {
-                            val args = listOf(command.number.toString())
-                            sendEffect(RoutesEffect.ShowMessage(UiText.Resource(R.string.routes_unknown_route, args)))
+                            sendEffect(RoutesEffect.ShowUnknownRoute(command.number))
                         }
                     }
                 }
