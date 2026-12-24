@@ -35,6 +35,12 @@ sealed interface AnalyticsEvent {
     data class ScreenViewed(
         val name: String,
     ) : AnalyticsEvent
+
+    /** Frames drawn during one visit to the foreground, and how many of them were too slow. */
+    data class FramesRendered(
+        val total: Int,
+        val janky: Int,
+    ) : AnalyticsEvent
 }
 
 enum class ScanTarget { ROUTE, PRODUCT }

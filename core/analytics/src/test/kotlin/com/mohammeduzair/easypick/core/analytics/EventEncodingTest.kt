@@ -24,6 +24,8 @@ class EventEncodingTest {
                 ("route_submitted" to mapOf("route_number" to 7, "status" to "partially_served")),
             AnalyticsEvent.ScanUsed(ScanTarget.PRODUCT) to ("scan_used" to mapOf("target" to "product")),
             AnalyticsEvent.ScreenViewed("statistics") to ("screen_viewed" to mapOf("screen_name" to "statistics")),
+            AnalyticsEvent.FramesRendered(total = 600, janky = 12) to
+                ("frames_rendered" to mapOf("total_frames" to 600, "janky_frames" to 12)),
         )
 
     @Test

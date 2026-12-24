@@ -146,6 +146,7 @@ androidx.localbroadcastmanager:localbroadcastmanager:1.0.0=benchmarkReleaseTeste
 androidx.media3:media3-common:1.9.0=benchmarkReleaseTestedApks,nonMinifiedReleaseTestedApks
 androidx.media3:media3-container:1.9.0=benchmarkReleaseTestedApks,nonMinifiedReleaseTestedApks
 androidx.media3:media3-muxer:1.9.0=benchmarkReleaseTestedApks,nonMinifiedReleaseTestedApks
+androidx.metrics:metrics-performance:1.0.0=benchmarkReleaseTestedApks,nonMinifiedReleaseTestedApks
 androidx.navigation3:navigation3-runtime-desktop:1.2.2=benchmarkReleaseTestedApks,nonMinifiedReleaseTestedApks
 androidx.navigation3:navigation3-runtime:1.2.2=benchmarkReleaseTestedApks,nonMinifiedReleaseTestedApks
 androidx.navigation3:navigation3-ui-jvmstubs:1.2.2=benchmarkReleaseTestedApks,nonMinifiedReleaseTestedApks

@@ -78,6 +78,8 @@ class MainActivity : AppCompatActivity() {
                 )
             }
         }
+        // After setContent: frame tracking needs the views of the window.
+        lifecycle.addObserver(FrameMonitor(window, analyticsTracker))
     }
 
     override fun onNewIntent(intent: Intent) {
