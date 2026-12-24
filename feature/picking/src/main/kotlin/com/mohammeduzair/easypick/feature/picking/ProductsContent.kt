@@ -31,6 +31,7 @@ import com.mohammeduzair.easypick.core.designsystem.SearchActions
 import com.mohammeduzair.easypick.core.designsystem.SearchField
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.ui.QuantityText
+import com.mohammeduzair.easypick.core.ui.SearchInputButtons
 import com.mohammeduzair.easypick.core.ui.StatusChip
 import com.mohammeduzair.easypick.core.ui.asString
 import com.mohammeduzair.easypick.core.ui.toUiText
@@ -114,6 +115,11 @@ private fun SearchRow(
 ) {
     val focus = LocalFocusManager.current
     val filter = state.filter
+    val onScan =
+        dropUnlessResumed {
+            focus.clearFocus()
+            onIntent(ProductsIntent.ScanClicked)
+        }
     Row(
         modifier = modifier.padding(horizontal = EasyPickTheme.spacing.medium),
         verticalAlignment = Alignment.CenterVertically,
@@ -131,6 +137,10 @@ private fun SearchRow(
                 ),
             label = stringResource(R.string.products_search),
             modifier = Modifier.weight(1f),
+            // Spoken words are always search text here.
+            trailing = {
+                SearchInputButtons(onScan = onScan, onSpeak = { onIntent(ProductsIntent.SearchChanged(it)) })
+            },
         )
         FilterButton(
             activeCount = filter.categories.size + filter.types.size + if (filter.customerOnly) 1 else 0,

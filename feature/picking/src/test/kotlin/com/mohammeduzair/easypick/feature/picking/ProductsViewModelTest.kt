@@ -21,6 +21,7 @@ import com.mohammeduzair.easypick.core.testing.testProduct
 import com.mohammeduzair.easypick.core.testing.testRoute
 import com.mohammeduzair.easypick.core.ui.UiText
 import com.mohammeduzair.easypick.core.ui.toUiText
+import com.mohammeduzair.easypick.feature.picking.pick.FakeFeedbackPlayer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.onEach
@@ -42,12 +43,13 @@ class ProductsViewModelTest {
     private val picking = FakePickingRepository(mapOf(140 to listOf(milk, bread, brownBread)))
     private val settings = FakeSettingsRepository()
     private val order = VisibleProductOrder()
+    private val feedback = FakeFeedbackPlayer()
 
     private fun viewModel(
         route: Int = 140,
         repository: PickingRepository = picking,
         savedState: SavedStateHandle = SavedStateHandle(),
-    ) = ProductsViewModel(route, routes, repository, settings, order, savedState)
+    ) = ProductsViewModel(route, routes, repository, settings, order, feedback, savedState)
 
     private fun picked(vararg numbers: Int) {
         picking.emit(
@@ -166,6 +168,68 @@ class ProductsViewModelTest {
         withScreen { viewModel, _, effects ->
             send(viewModel, ProductsIntent.SearchChanged("bread"), ProductsIntent.SearchSubmitted)
 
+            effects.expectNoEvents()
+        }
+
+    private val barcoded = listOf(milk.copy(barcode = "4000001"), bread.copy(barcode = "4000002"), brownBread)
+
+    @Test
+    fun `the scan button opens the scanner`() =
+        withScreen { viewModel, _, effects ->
+            send(viewModel, ProductsIntent.ScanClicked)
+
+            assertThat(effects.awaitItem()).isEqualTo(ProductsEffect.OpenScanner)
+        }
+
+    @Test
+    fun `a scanned barcode opens its product, even one the search hides`() =
+        withScreen { viewModel, _, effects ->
+            picking.emit(140, barcoded)
+
+            send(viewModel, ProductsIntent.SearchChanged("bread"), ProductsIntent.CodeScanned(" 4000001 "))
+
+            assertThat(effects.awaitItem()).isEqualTo(ProductsEffect.OpenPick(1))
+            assertThat(feedback.negativeCount).isEqualTo(0)
+        }
+
+    @Test
+    fun `an unknown barcode warns and names the code`() =
+        withScreen { viewModel, _, effects ->
+            picking.emit(140, barcoded)
+
+            send(viewModel, ProductsIntent.CodeScanned("999"))
+
+            val message = UiText.Resource(R.string.products_unknown_barcode, listOf("999"))
+            assertThat(effects.awaitItem()).isEqualTo(ProductsEffect.ShowMessage(message))
+            assertThat(feedback.negativeCount).isEqualTo(1)
+            effects.expectNoEvents()
+        }
+
+    @Test
+    fun `a blank code is ignored`() =
+        withScreen { viewModel, _, effects ->
+            send(viewModel, ProductsIntent.CodeScanned("  "))
+
+            effects.expectNoEvents()
+            assertThat(feedback.negativeCount).isEqualTo(0)
+        }
+
+    @Test
+    fun `nothing is scanned or opened while the route is being discarded`() =
+        withScreen { viewModel, _, effects ->
+            picking.emit(140, barcoded)
+            val answer = CompletableDeferred<Outcome<Unit>>()
+            routes.onDiscard = { answer.await() }
+
+            // The first code is still being looked up when the discard starts.
+            send(viewModel, ProductsIntent.CodeScanned("4000001"), ProductsIntent.DiscardClicked)
+            send(viewModel, ProductsIntent.CodeScanned("999"), ProductsIntent.ScanClicked)
+
+            effects.expectNoEvents()
+            assertThat(feedback.negativeCount).isEqualTo(0)
+            answer.complete(Outcome.Success(Unit))
+            runCurrent()
+            assertThat(effects.awaitItem()).isEqualTo(ProductsEffect.Close())
             effects.expectNoEvents()
         }
 

@@ -9,6 +9,7 @@
     <string name="products_truck">الشاحنة</string>
     <string name="products_fresh">الطازج</string>
     <string name="products_total">الإجمالي</string>
+    <string name="products_unknown_barcode">لا يوجد في هذا المسار منتج بالرمز الشريطي %1$s.</string>
     <string name="products_loading">جارٍ تحميل المنتجات</string>
     <string name="products_failed_title">تعذر تحميل المنتجات</string>
     <string name="products_retry">إعادة المحاولة</string>

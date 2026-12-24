@@ -16,6 +16,7 @@ import com.mohammeduzair.easypick.core.model.PickStatus
 import com.mohammeduzair.easypick.core.model.Product
 import com.mohammeduzair.easypick.core.model.Route
 import com.mohammeduzair.easypick.core.mvi.MviViewModel
+import com.mohammeduzair.easypick.core.ui.FeedbackPlayer
 import com.mohammeduzair.easypick.core.ui.UiText
 import com.mohammeduzair.easypick.core.ui.toUiText
 import dagger.assisted.Assisted
@@ -113,6 +114,7 @@ internal class ProductsViewModel
         private val pickingRepository: PickingRepository,
         private val settingsRepository: SettingsRepository,
         private val visibleOrder: VisibleProductOrder,
+        private val feedback: FeedbackPlayer,
         private val savedState: SavedStateHandle,
     ) : MviViewModel<ProductsState, ProductsIntent, ProductsEffect>() {
         /** The search text survives process death, like the text in the field. */
@@ -162,6 +164,7 @@ internal class ProductsViewModel
                 ProductsIntent.FinishConfirmed, ProductsIntent.TryAgainClicked -> submit(intent)
                 ProductsIntent.DiscardRequested, ProductsIntent.DiscardClicked -> discard(intent)
                 ProductsIntent.BackClicked, ProductsIntent.KeepAndLeaveClicked -> leave(intent)
+                ProductsIntent.ScanClicked, is ProductsIntent.CodeScanned -> scan(intent)
                 is ProductsIntent.LanguageChanged -> input.update { it.copy(arabic = intent.arabic) }
             }
         }
@@ -198,6 +201,29 @@ internal class ProductsViewModel
                 val target = number ?: visible.singleOrNull()?.number ?: return@launch
                 visibleOrder[routeNumber] = visible.map { it.number }
                 sendEffect(ProductsEffect.OpenPick(target))
+            }
+        }
+
+        /** Opens the scanner, or the product with the barcode it read, whatever the list shows. */
+        private fun scan(intent: ProductsIntent) {
+            if (input.value.isBusy) return
+            if (intent !is ProductsIntent.CodeScanned) {
+                sendEffect(ProductsEffect.OpenScanner)
+                return
+            }
+            val code = intent.text.trim()
+            if (code.isEmpty()) return
+            viewModelScope.launch {
+                val product = pickingRepository.products(routeNumber).first().firstOrNull { it.barcode == code }
+                // A submit or discard may have started while the products were read.
+                if (input.value.isBusy) return@launch
+                if (product != null) {
+                    open(product.number)
+                } else {
+                    val message = UiText.Resource(R.string.products_unknown_barcode, listOf(code))
+                    sendEffect(ProductsEffect.ShowMessage(message))
+                    feedback.negative()
+                }
             }
         }
 

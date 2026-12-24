@@ -10,5 +10,10 @@ internal class FakeFeedbackPlayer : FeedbackPlayer {
         positiveCount++
     }
 
-    override suspend fun negative() = Unit
+    var negativeCount = 0
+        private set
+
+    override suspend fun negative() {
+        negativeCount++
+    }
 }

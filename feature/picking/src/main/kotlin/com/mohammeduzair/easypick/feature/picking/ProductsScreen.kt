@@ -42,6 +42,7 @@ import kotlinx.coroutines.launch
 internal fun ProductsRoute(
     viewModel: ProductsViewModel,
     onOpenPick: (Int) -> Unit,
+    onOpenScanner: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -56,6 +57,10 @@ internal fun ProductsRoute(
         when (effect) {
             is ProductsEffect.OpenPick -> {
                 onOpenPick(effect.productNumber)
+            }
+
+            ProductsEffect.OpenScanner -> {
+                onOpenScanner()
             }
 
             // A toast, because the message has to survive this screen.

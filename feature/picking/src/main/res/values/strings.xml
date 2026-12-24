@@ -9,6 +9,7 @@
     <string name="products_truck">Truck</string>
     <string name="products_fresh">Fresh</string>
     <string name="products_total">Total</string>
+    <string name="products_unknown_barcode">No product on this route has the barcode %1$s.</string>
     <string name="products_loading">Loading products</string>
     <string name="products_failed_title">Products could not be loaded</string>
     <string name="products_retry">Retry</string>

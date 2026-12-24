@@ -10,6 +10,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.mohammeduzair.easypick.core.navigation.EntryBuilder
 import com.mohammeduzair.easypick.core.navigation.PickKey
 import com.mohammeduzair.easypick.core.navigation.ProductsKey
+import com.mohammeduzair.easypick.core.navigation.ScanPurpose
+import com.mohammeduzair.easypick.core.navigation.ScanResultEffect
+import com.mohammeduzair.easypick.core.navigation.ScannerKey
 import com.mohammeduzair.easypick.core.navigation.listPane
 import dagger.Module
 import dagger.Provides
@@ -36,9 +39,12 @@ internal object ProductsNavigation {
                     hiltViewModel<ProductsViewModel, ProductsViewModel.Factory>(
                         creationCallback = { factory -> factory.create(key.routeNumber) },
                     )
+                ScanResultEffect(ScanPurpose.PRODUCT) { viewModel.onIntent(ProductsIntent.CodeScanned(it)) }
                 ProductsRoute(
                     viewModel = viewModel,
                     onOpenPick = { product -> navigator.replaceTop(PickKey(key.routeNumber, product)) },
+                    // Replacing keeps a second tap from opening a second scanner.
+                    onOpenScanner = { navigator.replaceTop(ScannerKey(ScanPurpose.PRODUCT)) },
                     // Also closes a pick that is shown beside the list.
                     onClose = { navigator.closeFrom(key) },
                 )

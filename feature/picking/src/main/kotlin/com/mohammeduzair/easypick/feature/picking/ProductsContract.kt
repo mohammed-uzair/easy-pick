@@ -103,6 +103,13 @@ internal sealed interface ProductsIntent {
     /** Also used to leave from the dialog that asks about unsent picks. */
     data object KeepAndLeaveClicked : ProductsIntent
 
+    data object ScanClicked : ProductsIntent
+
+    /** What the scanner read. */
+    data class CodeScanned(
+        val text: String,
+    ) : ProductsIntent
+
     /** Search and sorting use the names that are shown. */
     data class LanguageChanged(
         val arabic: Boolean,
@@ -113,6 +120,8 @@ internal sealed interface ProductsEffect {
     data class OpenPick(
         val productNumber: Int,
     ) : ProductsEffect
+
+    data object OpenScanner : ProductsEffect
 
     /** Leaves the route. The message is shown on whatever screen comes next. */
     data class Close(

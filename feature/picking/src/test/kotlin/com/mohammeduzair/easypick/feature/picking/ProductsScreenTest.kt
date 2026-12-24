@@ -17,6 +17,7 @@ import com.mohammeduzair.easypick.core.testing.FakeRouteRepository
 import com.mohammeduzair.easypick.core.testing.FakeSettingsRepository
 import com.mohammeduzair.easypick.core.testing.testPick
 import com.mohammeduzair.easypick.core.testing.testProduct
+import com.mohammeduzair.easypick.feature.picking.pick.FakeFeedbackPlayer
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +43,7 @@ class ProductsScreenTest {
         routes: FakeRouteRepository = FakeRouteRepository(),
         opened: MutableList<Int> = mutableListOf(),
         closed: MutableList<Unit> = mutableListOf(),
+        scans: MutableList<Unit> = mutableListOf(),
     ) {
         val products = listOf(testProduct(number = 1, name = "Milk", pick = testPick()))
         val viewModel =
@@ -51,11 +53,17 @@ class ProductsScreenTest {
                 FakePickingRepository(mapOf(140 to products)),
                 FakeSettingsRepository(),
                 VisibleProductOrder(),
+                FakeFeedbackPlayer(),
                 SavedStateHandle(),
             )
         composeRule.setContent {
             EasyPickTheme {
-                ProductsRoute(viewModel = viewModel, onOpenPick = opened::add, onClose = { closed += Unit })
+                ProductsRoute(
+                    viewModel = viewModel,
+                    onOpenPick = opened::add,
+                    onOpenScanner = { scans += Unit },
+                    onClose = { closed += Unit },
+                )
             }
         }
     }
@@ -69,6 +77,17 @@ class ProductsScreenTest {
         composeRule.waitForIdle()
 
         assertThat(opened).containsExactly(1)
+    }
+
+    @Test
+    fun `the scan button asks for the scanner`() {
+        val scans = mutableListOf<Unit>()
+        showRoute(scans = scans)
+
+        composeRule.onNodeWithContentDescription("Scan a code").performClick()
+        composeRule.waitForIdle()
+
+        assertThat(scans).hasSize(1)
     }
 
     @Test
