@@ -1,11 +1,13 @@
 package com.mohammeduzair.easypick.feature.settings
 
 import android.app.Application
+import android.content.pm.ApplicationInfo
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -45,12 +47,21 @@ class SettingsDialogScreenshotTest(
 
     @Test
     @Config(fontScale = 2f, qualifiers = "+ar")
-    fun discardPicksLargeArabic() =
-        capture("dialog_discard_picks_scale2_arabic", SettingsSamples.discardPicks, LayoutDirection.Rtl)
+    fun discardPicksLargeArabic() = captureArabic("dialog_discard_picks_scale2_arabic", SettingsSamples.discardPicks)
 
     @Test
     @Config(fontScale = 2f, qualifiers = "+ar")
-    fun pickDateLargeArabic() = capture("dialog_pick_date_scale2_arabic", SettingsSamples.pickDate, LayoutDirection.Rtl)
+    fun pickDateLargeArabic() = captureArabic("dialog_pick_date_scale2_arabic", SettingsSamples.pickDate)
+
+    private fun captureArabic(
+        name: String,
+        state: SettingsState,
+    ) {
+        // A dialog has its own window, which stays left to right unless the application supports the other way.
+        val application = ApplicationProvider.getApplicationContext<Application>()
+        application.applicationInfo.flags = application.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
+        capture(name, state, LayoutDirection.Rtl)
+    }
 
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
