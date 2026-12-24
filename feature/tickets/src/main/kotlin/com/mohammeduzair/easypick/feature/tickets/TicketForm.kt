@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.formattedNumber
+import com.mohammeduzair.easypick.core.designsystem.readableWidth
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.model.TicketType
 import com.mohammeduzair.easypick.core.ui.asString
@@ -66,7 +67,11 @@ internal fun TicketForm(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.verticalScroll(rememberScrollState()).padding(EasyPickTheme.spacing.medium),
+        modifier =
+            modifier
+                .verticalScroll(rememberScrollState())
+                .readableWidth()
+                .padding(EasyPickTheme.spacing.medium),
         verticalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.medium),
     ) {
         Text(

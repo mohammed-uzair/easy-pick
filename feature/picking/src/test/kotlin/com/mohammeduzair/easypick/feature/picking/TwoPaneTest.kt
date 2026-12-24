@@ -23,12 +23,14 @@ import com.mohammeduzair.easypick.core.testing.assertAccessible
 import com.mohammeduzair.easypick.core.testing.testProduct
 import com.mohammeduzair.easypick.feature.picking.pick.FakeFeedbackPlayer
 import com.mohammeduzair.easypick.feature.picking.pick.PickRoute
+import com.mohammeduzair.easypick.feature.picking.pick.PickSheetServices
 import com.mohammeduzair.easypick.feature.picking.pick.PickViewModel
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Clock
 
 private val Wide = DpSize(1280.dp, 800.dp)
 private val Compact = DpSize(400.dp, 800.dp)
@@ -46,7 +48,13 @@ class TwoPaneTest {
     @Test
     fun `a typed quantity survives a change between pane and sheet`() {
         val viewModel =
-            PickViewModel(140, 1, picking, VisibleProductOrder(), FakeFeedbackPlayer(), SavedStateHandle())
+            PickViewModel(
+                140,
+                1,
+                picking,
+                SavedStateHandle(),
+                PickSheetServices(VisibleProductOrder(), FakeFeedbackPlayer(), tracker = {}, clock = Clock.systemUTC()),
+            )
         var size by mutableStateOf(Wide)
         composeRule.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(size)) {

@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTopBar
 import com.mohammeduzair.easypick.core.designsystem.LoadingState
+import com.mohammeduzair.easypick.core.designsystem.readableWidth
 import com.mohammeduzair.easypick.core.mvi.CollectEffects
 import kotlinx.coroutines.launch
 
@@ -127,7 +128,7 @@ internal fun SettingsScreen(
         if (state.isLoading) {
             LoadingState(stringResource(R.string.settings_loading), content)
         } else {
-            Column(content.verticalScroll(rememberScrollState())) {
+            Column(content.verticalScroll(rememberScrollState()).readableWidth()) {
                 WorkSetupSection(state, onIntent)
                 AppearanceSection(state, onIntent)
                 BehaviourSection(state, onIntent)

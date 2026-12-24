@@ -1,5 +1,6 @@
 package com.mohammeduzair.easypick.feature.onboarding
 
+import androidx.activity.compose.ReportDrawn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.PrimaryButton
 import com.mohammeduzair.easypick.core.designsystem.formattedNumber
+import com.mohammeduzair.easypick.core.designsystem.readableWidth
 import com.mohammeduzair.easypick.core.mvi.CollectEffects
 import kotlinx.coroutines.launch
 
@@ -53,6 +55,7 @@ internal fun OnboardingRoute(
     viewModel: OnboardingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ReportDrawn()
     val pagerState = rememberPagerState { OnboardingPage.entries.size }
     val scope = rememberCoroutineScope()
     LaunchedEffect(pagerState) {
@@ -75,7 +78,7 @@ internal fun OnboardingScreen(
 ) {
     Scaffold(modifier = modifier) { innerPadding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(innerPadding),
+            modifier = Modifier.fillMaxSize().padding(innerPadding).readableWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             SkipRow(state, onIntent)
