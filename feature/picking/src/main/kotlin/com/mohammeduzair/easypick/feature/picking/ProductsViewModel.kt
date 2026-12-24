@@ -23,6 +23,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -104,19 +105,30 @@ internal fun productsState(
     )
 }
 
+/** The stored data a product list reads and changes. */
+internal class ProductsRepositories
+    @Inject
+    constructor(
+        val routes: RouteRepository,
+        val picking: PickingRepository,
+        val settings: SettingsRepository,
+    )
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel(assistedFactory = ProductsViewModel.Factory::class)
 internal class ProductsViewModel
     @AssistedInject
     constructor(
         @Assisted private val routeNumber: Int,
-        private val routes: RouteRepository,
-        private val pickingRepository: PickingRepository,
-        private val settingsRepository: SettingsRepository,
+        repositories: ProductsRepositories,
         private val visibleOrder: VisibleProductOrder,
         private val feedback: FeedbackPlayer,
         private val savedState: SavedStateHandle,
     ) : MviViewModel<ProductsState, ProductsIntent, ProductsEffect>() {
+        private val routes = repositories.routes
+        private val pickingRepository = repositories.picking
+        private val settingsRepository = repositories.settings
+
         /** The search text survives process death, like the text in the field. */
         private val input = MutableStateFlow(ProductsInput(query = savedState[KEY_QUERY] ?: ""))
 

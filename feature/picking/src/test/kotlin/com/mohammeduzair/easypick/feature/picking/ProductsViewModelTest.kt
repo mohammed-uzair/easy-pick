@@ -49,7 +49,7 @@ class ProductsViewModelTest {
         route: Int = 140,
         repository: PickingRepository = picking,
         savedState: SavedStateHandle = SavedStateHandle(),
-    ) = ProductsViewModel(route, routes, repository, settings, order, feedback, savedState)
+    ) = ProductsViewModel(route, ProductsRepositories(routes, repository, settings), order, feedback, savedState)
 
     private fun picked(vararg numbers: Int) {
         picking.emit(

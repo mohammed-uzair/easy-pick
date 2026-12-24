@@ -49,9 +49,11 @@ class ProductsScreenTest {
         val viewModel =
             ProductsViewModel(
                 140,
-                routes,
-                FakePickingRepository(mapOf(140 to products)),
-                FakeSettingsRepository(),
+                ProductsRepositories(
+                    routes,
+                    FakePickingRepository(mapOf(140 to products)),
+                    FakeSettingsRepository(),
+                ),
                 VisibleProductOrder(),
                 FakeFeedbackPlayer(),
                 SavedStateHandle(),
