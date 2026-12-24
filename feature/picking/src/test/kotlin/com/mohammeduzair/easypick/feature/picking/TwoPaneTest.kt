@@ -50,7 +50,7 @@ class TwoPaneTest {
         composeRule.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(size)) {
                 EasyPickTheme {
-                    ProductsAndPick { PickRoute(viewModel = viewModel, onClose = {}, onMoved = {}) }
+                    ProductsAndPick { PickRoute(viewModel = viewModel, onClose = {}, onMove = {}) }
                 }
             }
         }

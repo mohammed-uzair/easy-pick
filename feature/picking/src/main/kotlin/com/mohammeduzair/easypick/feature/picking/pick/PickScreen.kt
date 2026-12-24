@@ -59,14 +59,14 @@ import java.text.NumberFormat
 internal fun PickRoute(
     viewModel: PickViewModel,
     onClose: () -> Unit,
-    onMoved: (Int) -> Unit,
+    onMove: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             PickEffect.Close -> onClose()
-            is PickEffect.Moved -> onMoved(effect.productNumber)
+            is PickEffect.Moved -> onMove(effect.productNumber)
         }
     }
     PickScreen(state, viewModel::onIntent, modifier)

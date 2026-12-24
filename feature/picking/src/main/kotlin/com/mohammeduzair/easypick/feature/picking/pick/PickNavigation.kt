@@ -42,7 +42,7 @@ internal object PickNavigation {
                     viewModel = viewModel,
                     onClose = navigator::goBack,
                     // The key follows Skip and Previous, so that opening the earlier product again works.
-                    onMoved = { product -> navigator.replaceTop(PickKey(key.routeNumber, product)) },
+                    onMove = { product -> navigator.replaceTop(PickKey(key.routeNumber, product)) },
                     // For the pane. The sheet has used these insets up already.
                     modifier =
                         Modifier.windowInsetsPadding(

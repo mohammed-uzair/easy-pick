@@ -50,7 +50,7 @@ class PickScreenTest {
         val viewModel =
             PickViewModel(140, 1, picking, VisibleProductOrder(), FakeFeedbackPlayer(), SavedStateHandle())
         composeRule.setContent {
-            EasyPickTheme { PickRoute(viewModel = viewModel, onClose = { closed += Unit }, onMoved = {}) }
+            EasyPickTheme { PickRoute(viewModel = viewModel, onClose = { closed += Unit }, onMove = {}) }
         }
         composeRule.waitForIdle()
     }

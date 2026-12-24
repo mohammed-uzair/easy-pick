@@ -14,7 +14,7 @@ internal class DefaultAnalyticsTracker(
     private val lock = Any()
 
     /** Events that wait for the stored choice before they may leave the device. Null once it is read. */
-    private var held: MutableList<AnalyticsEvent>? = mutableListOf()
+    private var held: List<AnalyticsEvent>? = emptyList()
 
     /** False until the stored choice has been read. */
     @Volatile
@@ -27,7 +27,7 @@ internal class DefaultAnalyticsTracker(
 
     override fun track(event: AnalyticsEvent) {
         synchronized(lock) {
-            held?.add(event)
+            held = held?.plus(event)
             send(event, if (consentGiven) backends else onDevice)
         }
     }
