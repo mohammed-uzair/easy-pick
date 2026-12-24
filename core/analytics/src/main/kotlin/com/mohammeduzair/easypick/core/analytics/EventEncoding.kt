@@ -11,6 +11,7 @@ internal val AnalyticsEvent.eventName: String
             is AnalyticsEvent.RouteSubmitted -> "route_submitted"
             is AnalyticsEvent.ScanUsed -> "scan_used"
             is AnalyticsEvent.ScreenViewed -> "screen_viewed"
+            is AnalyticsEvent.FramesRendered -> "frames_rendered"
         }
 
 internal val AnalyticsEvent.params: Map<String, Any>
@@ -48,5 +49,9 @@ internal val AnalyticsEvent.params: Map<String, Any>
 
             is AnalyticsEvent.ScreenViewed -> {
                 mapOf("screen_name" to name)
+            }
+
+            is AnalyticsEvent.FramesRendered -> {
+                mapOf("total_frames" to total, "janky_frames" to janky)
             }
         }
