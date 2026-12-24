@@ -33,6 +33,7 @@ import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.OfflineBanner
 import com.mohammeduzair.easypick.core.designsystem.formattedDate
 import com.mohammeduzair.easypick.core.designsystem.formattedId
+import com.mohammeduzair.easypick.core.designsystem.readableWidth
 import com.mohammeduzair.easypick.core.mvi.CollectEffects
 import com.mohammeduzair.easypick.core.ui.asString
 import com.mohammeduzair.easypick.core.ui.toUiText
@@ -73,7 +74,7 @@ internal fun HomeScreen(
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Header(state)
             val sides = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            Column(sides) {
+            Column(sides.readableWidth()) {
                 state.error?.let { error ->
                     OfflineBanner(
                         text = error.toUiText().asString(),
