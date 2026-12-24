@@ -9,6 +9,7 @@ android {
 
 dependencies {
     implementation(libs.bundles.lifecycle.compose)
+    debugImplementation(libs.leakcanary.objectwatcher)
 
     testImplementation(libs.bundles.unit.test)
 }
