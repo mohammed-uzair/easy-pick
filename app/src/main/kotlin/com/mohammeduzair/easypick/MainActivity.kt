@@ -12,6 +12,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mohammeduzair.easypick.core.analytics.AnalyticsEvent
+import com.mohammeduzair.easypick.core.analytics.AnalyticsTracker
 import com.mohammeduzair.easypick.core.model.ThemeSetting
 import com.mohammeduzair.easypick.core.navigation.EntryBuilder
 import dagger.hilt.android.AndroidEntryPoint
@@ -25,11 +27,15 @@ private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
 class MainActivity : AppCompatActivity() {
     @Inject lateinit var entryBuilders: Set<@JvmSuppressWildcards EntryBuilder>
 
+    @Inject lateinit var analyticsTracker: AnalyticsTracker
+
     private val viewModel: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Here and not in the Application, which also starts for background work. A rotation doesn't count.
+        if (savedInstanceState == null) analyticsTracker.track(AnalyticsEvent.AppOpened)
         splashScreen.setKeepOnScreenCondition { viewModel.settings.value == null }
         enableEdgeToEdge()
         setContent {

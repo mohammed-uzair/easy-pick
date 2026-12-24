@@ -47,6 +47,30 @@ class DefaultAnalyticsTrackerTest {
         }
 
     @Test
+    fun `an event from before the choice is read is sent once it is granted`() =
+        runTest {
+            val tracker = tracker(first)
+            tracker.track(AnalyticsEvent.AppOpened)
+
+            choice.emit(true)
+
+            assertThat(first.sent).containsExactly("app_opened")
+            assertThat(log.messages).hasSize(1)
+        }
+
+    @Test
+    fun `an event from before the choice is read is dropped when it is refused`() =
+        runTest {
+            val tracker = tracker(first)
+            tracker.track(AnalyticsEvent.AppOpened)
+
+            choice.emit(false)
+            choice.emit(true)
+
+            assertThat(first.sent).isEmpty()
+        }
+
+    @Test
     fun `nothing leaves the device without consent`() =
         runTest {
             val tracker = tracker(first)
