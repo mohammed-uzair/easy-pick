@@ -3,7 +3,7 @@
     <string name="routes_title">Routes</string>
     <string name="routes_served">Served</string>
     <string name="routes_serving">Serving</string>
-    <string name="routes_search">Search number or name</string>
+    <string name="routes_search">Search</string>
     <string name="routes_filter">Filter and sort</string>
     <string name="routes_row">%1$s - %2$s</string>
     <string name="routes_waiting_to_sync">Waiting to sync</string>

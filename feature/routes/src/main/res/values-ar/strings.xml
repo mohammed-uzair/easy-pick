@@ -3,7 +3,7 @@
     <string name="routes_title">المسارات</string>
     <string name="routes_served">المكتملة</string>
     <string name="routes_serving">قيد الخدمة</string>
-    <string name="routes_search">ابحث بالرقم أو الاسم</string>
+    <string name="routes_search">بحث</string>
     <string name="routes_filter">التصفية والترتيب</string>
     <string name="routes_row">%1$s - %2$s</string>
     <string name="routes_waiting_to_sync">بانتظار المزامنة</string>
