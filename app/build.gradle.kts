@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("easypick.android.application")
     id("easypick.android.compose")
@@ -21,14 +23,23 @@ if (file("google-services.json").exists()) {
     )
 }
 
+// The one place to raise the version. The version code follows from it, so minor and patch stay below 100.
+val versionFile = rootProject.layout.projectDirectory.file("version.properties")
+val versionText = providers.fileContents(versionFile).asText.get()
+val appVersion: String = Properties().apply { load(versionText.reader()) }.getProperty("version")
+val versionParts = appVersion.split(".").map(String::toInt)
+require(versionParts.size == 3 && versionParts.drop(1).all { it < 100 }) { "Not a version: $appVersion" }
+
 android {
     namespace = "com.mohammeduzair.easypick"
     buildFeatures.buildConfig = true
     defaultConfig {
         applicationId = "com.mohammeduzair.easypick"
-        versionCode = 20000
-        versionName = "2.0.0"
+        versionCode = versionParts[0] * 10_000 + versionParts[1] * 100 + versionParts[2]
+        versionName = appVersion
     }
+    // Libraries bring many more languages; the app has these two.
+    androidResources.localeFilters += listOf("en", "ar")
 }
 dependencies {
     implementation(project(":core:analytics"))
