@@ -160,8 +160,8 @@ private fun Stock(
     modifier: Modifier = Modifier,
 ) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.extraSmall)) {
-        Text(label)
-        QuantityText(quantity, style = MaterialTheme.typography.titleSmall)
+        Text(label, Modifier.alignByBaseline())
+        QuantityText(quantity, Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium)
     }
 }
 
