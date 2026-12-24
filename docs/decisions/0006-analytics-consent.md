@@ -11,4 +11,4 @@ Usage and crash data help, but need the user's permission, and the app must buil
 ## Consequences
 - A clone without keys builds and runs.
 - Services can be swapped without touching the callers.
-- The screen where the user gives consent is planned.
+- The user gives or withdraws consent in Settings.

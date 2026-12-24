@@ -11,4 +11,3 @@ Features must not depend on each other, yet screens have to link to each other.
 ## Consequences
 - A feature navigates by key without knowing who shows it.
 - The back stack is plain state the app owns.
-- A key with no screen yet shows a placeholder; feature screens are planned.

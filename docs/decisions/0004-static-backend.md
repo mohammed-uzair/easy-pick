@@ -11,4 +11,4 @@ Anyone should be able to clone and run the app without a server or an account.
 - Retrofit, error handling and retries run as they would against a server.
 - Nothing is shared between devices, and query parameters are ignored.
 - There is no bundled data: the first start needs a network.
-- Moving to a real server is planned to stay inside `:core:network`.
+- A move to a real server should stay inside `:core:network`.
