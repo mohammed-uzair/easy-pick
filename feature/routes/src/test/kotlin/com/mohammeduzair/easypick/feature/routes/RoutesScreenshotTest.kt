@@ -20,6 +20,10 @@ class RoutesScreenshotTest : ScreenshotTest() {
     fun content() = routes("content", RoutesSamples.content)
 
     @Test
+    @Config(qualifiers = "w1280dp-h800dp-mdpi")
+    fun wide() = routes("content_wide", RoutesSamples.content)
+
+    @Test
     fun noMatch() = routes("no_match", RoutesSamples.noMatch)
 
     @Test

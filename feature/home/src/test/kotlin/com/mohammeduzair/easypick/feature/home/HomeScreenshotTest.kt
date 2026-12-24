@@ -20,6 +20,10 @@ class HomeScreenshotTest : ScreenshotTest() {
     fun content() = home("content", HomeSamples.continuing)
 
     @Test
+    @Config(qualifiers = "w1280dp-h800dp-mdpi")
+    fun wide() = home("content_wide", HomeSamples.continuing)
+
+    @Test
     fun waiting() = home("waiting", HomeSamples.waiting)
 
     @Test

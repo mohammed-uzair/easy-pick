@@ -20,6 +20,10 @@ class TicketScreenshotTest : ScreenshotTest() {
     fun filled() = ticket("filled", TicketSamples.filled)
 
     @Test
+    @Config(qualifiers = "w1280dp-h800dp-mdpi")
+    fun wide() = ticket("filled_wide", TicketSamples.filled)
+
+    @Test
     fun full() = ticket("full", TicketSamples.full)
 
     @Test

@@ -1,5 +1,6 @@
 package com.mohammeduzair.easypick.feature.home
 
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -32,6 +33,7 @@ import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.OfflineBanner
 import com.mohammeduzair.easypick.core.designsystem.formattedDate
 import com.mohammeduzair.easypick.core.designsystem.formattedId
+import com.mohammeduzair.easypick.core.designsystem.readableWidth
 import com.mohammeduzair.easypick.core.mvi.CollectEffects
 import com.mohammeduzair.easypick.core.ui.asString
 import com.mohammeduzair.easypick.core.ui.toUiText
@@ -47,6 +49,7 @@ internal fun HomeRoute(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ReportDrawnWhen { !state.isLoading && (state.totalCount > 0 || state.error != null) }
     // Resuming covers the first start as well.
     LifecycleResumeEffect(Unit) {
         viewModel.onIntent(HomeIntent.ScreenResumed)
@@ -71,7 +74,7 @@ internal fun HomeScreen(
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Header(state)
             val sides = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            Column(sides) {
+            Column(sides.readableWidth()) {
                 state.error?.let { error ->
                     OfflineBanner(
                         text = error.toUiText().asString(),

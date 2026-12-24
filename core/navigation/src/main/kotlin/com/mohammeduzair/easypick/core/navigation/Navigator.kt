@@ -32,6 +32,19 @@ class Navigator(
         }
     }
 
+    /**
+     * Shows the tab named by the first of [keys] with exactly this back stack. Destinations that are
+     * already there stay, so they keep their saved state.
+     */
+    fun openStack(keys: List<NavKey>) {
+        val tab = keys.first()
+        val stack = state.backStacks.getValue(tab)
+        val kept = stack.zip(keys).takeWhile { (old, new) -> old == new }.size
+        while (stack.size > kept) stack.removeLastOrNull()
+        stack.addAll(keys.drop(kept))
+        state.topLevelKey = tab
+    }
+
     fun goBack() {
         val stack = state.backStacks.getValue(state.topLevelKey)
         if (stack.last() == state.topLevelKey) {
