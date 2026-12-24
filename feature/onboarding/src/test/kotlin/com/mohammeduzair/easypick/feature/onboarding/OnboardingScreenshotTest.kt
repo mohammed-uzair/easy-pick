@@ -17,6 +17,10 @@ class OnboardingScreenshotTest : ScreenshotTest() {
     fun routes() = onboarding("routes", OnboardingSamples.first)
 
     @Test
+    @Config(qualifiers = "w1280dp-h800dp-mdpi")
+    fun wide() = onboarding("routes_wide", OnboardingSamples.first)
+
+    @Test
     fun scan() = onboarding("scan", OnboardingSamples.scan)
 
     @Test
