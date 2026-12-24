@@ -39,6 +39,7 @@ import com.mohammeduzair.easypick.core.designsystem.LoadingState
 import com.mohammeduzair.easypick.core.designsystem.MessageState
 import com.mohammeduzair.easypick.core.designsystem.OfflineBanner
 import com.mohammeduzair.easypick.core.designsystem.formattedNumber
+import com.mohammeduzair.easypick.core.designsystem.readableWidth
 import com.mohammeduzair.easypick.core.model.StatisticsRange
 import com.mohammeduzair.easypick.core.ui.asString
 import com.mohammeduzair.easypick.core.ui.toUiText
@@ -69,7 +70,13 @@ internal fun StatisticsScreen(
             EasyPickTopBar(title = stringResource(R.string.statistics_title), onBack = null, backDescription = "")
         },
     ) { innerPadding ->
-        Column(Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .readableWidth(),
+        ) {
             RangeChips(state.range, onIntent)
             Body(state, onIntent, Modifier.fillMaxWidth().weight(1f))
         }

@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -39,6 +39,7 @@ import com.mohammeduzair.easypick.core.designsystem.OfflineBanner
 import com.mohammeduzair.easypick.core.designsystem.SearchActions
 import com.mohammeduzair.easypick.core.designsystem.SearchField
 import com.mohammeduzair.easypick.core.designsystem.formattedId
+import com.mohammeduzair.easypick.core.designsystem.readableWidth
 import com.mohammeduzair.easypick.core.designsystem.spokenRow
 import com.mohammeduzair.easypick.core.domain.SubmissionState
 import com.mohammeduzair.easypick.core.ui.SearchInputButtons
@@ -59,7 +60,7 @@ internal fun RoutesContent(
 ) {
     Column(modifier) {
         Counts(state.servedCount, state.servingCount, topInset)
-        SearchRow(state, onIntent)
+        SearchRow(state, onIntent, Modifier.readableWidth())
         state.error?.let { error ->
             OfflineBanner(
                 text = error.toUiText().asString(),
@@ -78,7 +79,7 @@ internal fun RoutesContent(
                     message = stringResource(R.string.routes_no_match_message),
                 )
             } else {
-                LazyColumn(Modifier.fillMaxSize()) {
+                LazyColumn(Modifier.fillMaxHeight().readableWidth()) {
                     items(state.routes, key = { it.number }) { route ->
                         RouteRow(route, isClaiming = route.number == state.claimingRoute, onIntent = onIntent)
                     }

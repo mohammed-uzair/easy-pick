@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTopBar
+import com.mohammeduzair.easypick.core.designsystem.readableWidth
 
 private const val APACHE = "Apache License 2.0"
 
@@ -70,6 +71,7 @@ internal fun LicencesScreen(
                     .padding(innerPadding)
                     .consumeWindowInsets(innerPadding)
                     .verticalScroll(rememberScrollState())
+                    .readableWidth()
                     .padding(EasyPickTheme.spacing.medium),
             verticalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.medium),
         ) {
