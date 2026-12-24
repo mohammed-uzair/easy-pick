@@ -6,7 +6,7 @@ plugins {
     `kotlin-dsl`
 }
 group = "com.mohammeduzair.easypick.buildlogic"
-kotlin { jvmToolchain(21) }
+kotlin { jvmToolchain(25) }
 dependencies {
     compileOnly(libs.gradleplugin.android)
     compileOnly(libs.gradleplugin.compose)

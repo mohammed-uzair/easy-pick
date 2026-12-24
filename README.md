@@ -27,7 +27,7 @@ An Android app for warehouse picking without paper. A picker claims a delivery r
 
 ## Try it
 
-You need JDK 21, the Android SDK with `ANDROID_HOME` pointing to it (licences accepted), and one device or emulator with Android 8.0 or newer connected. Then:
+You need JDK 25, the Android SDK with `ANDROID_HOME` pointing to it (licences accepted), and one device or emulator with Android 8.0 or newer connected. Then:
 
 ```bash
 git clone https://github.com/mohammed-uzair/easy-pick.git && cd easy-pick && ./gradlew :app:installDebug
@@ -128,7 +128,7 @@ Startup and scrolling of a release-like build, with and without the baseline pro
 
 ## Development
 
-You need a current Android Studio and JDK 21. Use the Gradle wrapper. See [contributing](CONTRIBUTING.md).
+You need a current Android Studio and JDK 25. Use the Gradle wrapper. See [contributing](CONTRIBUTING.md).
 
 ```bash
 ./gradlew :app:assembleDebug              # build
