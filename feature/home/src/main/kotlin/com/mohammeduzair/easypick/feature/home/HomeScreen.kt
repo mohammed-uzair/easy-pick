@@ -1,5 +1,6 @@
 package com.mohammeduzair.easypick.feature.home
 
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -47,6 +48,7 @@ internal fun HomeRoute(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ReportDrawnWhen { !state.isLoading && (state.totalCount > 0 || state.error != null) }
     // Resuming covers the first start as well.
     LifecycleResumeEffect(Unit) {
         viewModel.onIntent(HomeIntent.ScreenResumed)

@@ -1,5 +1,6 @@
 package com.mohammeduzair.easypick.feature.onboarding
 
+import androidx.activity.compose.ReportDrawn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +54,7 @@ internal fun OnboardingRoute(
     viewModel: OnboardingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ReportDrawn()
     val pagerState = rememberPagerState { OnboardingPage.entries.size }
     val scope = rememberCoroutineScope()
     LaunchedEffect(pagerState) {
