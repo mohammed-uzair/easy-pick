@@ -1,5 +1,9 @@
 package com.mohammeduzair.easypick.core.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
@@ -7,6 +11,7 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavMetadataKey
 import androidx.navigation3.runtime.get
@@ -36,7 +41,8 @@ internal data class BottomSheetScene<T : Any>(
                 enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
             )
         ModalBottomSheet(onDismissRequest = onBack, properties = properties, sheetState = sheetState) {
-            entry.Content()
+            // The sheet keeps clear of the system bars itself, so content that pads for them adds nothing.
+            Box(Modifier.consumeWindowInsets(WindowInsets.safeDrawing)) { entry.Content() }
         }
     }
 
