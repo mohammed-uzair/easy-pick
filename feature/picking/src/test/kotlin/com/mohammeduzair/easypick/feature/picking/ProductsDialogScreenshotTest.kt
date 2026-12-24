@@ -1,11 +1,13 @@
 package com.mohammeduzair.easypick.feature.picking
 
 import android.app.Application
+import android.content.pm.ApplicationInfo
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -42,13 +44,8 @@ class ProductsDialogScreenshotTest(
     fun confirmDiscard() = capture("dialog_discard", ProductsSamples.confirmDiscard)
 
     @Test
-    @Config(qualifiers = "+ar-ldrtl")
-    fun confirmFinishArabic() =
-        capture(
-            "dialog_finish_arabic",
-            ProductsSamples.arabicContent.copy(dialog = ProductsSamples.confirmFinish.dialog),
-            LayoutDirection.Rtl,
-        )
+    @Config(qualifiers = "+ar")
+    fun confirmFinishArabic() = captureArabic("dialog_finish_arabic", ProductsSamples.confirmFinish)
 
     @Test
     @Config(fontScale = 2f)
@@ -67,26 +64,31 @@ class ProductsDialogScreenshotTest(
     fun confirmDiscardScale2() = capture("dialog_discard_scale2", ProductsSamples.confirmDiscard)
 
     @Test
-    @Config(qualifiers = "+ar-ldrtl", fontScale = 2f)
+    @Config(qualifiers = "+ar", fontScale = 2f)
     fun nothingPickedScale2Arabic() =
         captureArabic("dialog_nothing_picked_scale2_arabic", ProductsSamples.nothingPicked)
 
     @Test
-    @Config(qualifiers = "+ar-ldrtl", fontScale = 2f)
+    @Config(qualifiers = "+ar", fontScale = 2f)
     fun confirmFinishScale2Arabic() = captureArabic("dialog_finish_scale2_arabic", ProductsSamples.confirmFinish)
 
     @Test
-    @Config(qualifiers = "+ar-ldrtl", fontScale = 2f)
+    @Config(qualifiers = "+ar", fontScale = 2f)
     fun confirmLeaveScale2Arabic() = captureArabic("dialog_leave_scale2_arabic", ProductsSamples.confirmLeave)
 
     @Test
-    @Config(qualifiers = "+ar-ldrtl", fontScale = 2f)
+    @Config(qualifiers = "+ar", fontScale = 2f)
     fun confirmDiscardScale2Arabic() = captureArabic("dialog_discard_scale2_arabic", ProductsSamples.confirmDiscard)
 
     private fun captureArabic(
         name: String,
         state: ProductsState,
-    ) = capture(name, ProductsSamples.arabicContent.copy(dialog = state.dialog), LayoutDirection.Rtl)
+    ) {
+        // A dialog has its own window, which stays left to right unless the application supports the other way.
+        val application = ApplicationProvider.getApplicationContext<Application>()
+        application.applicationInfo.flags = application.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
+        capture(name, ProductsSamples.arabicContent.copy(dialog = state.dialog), LayoutDirection.Rtl)
+    }
 
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(

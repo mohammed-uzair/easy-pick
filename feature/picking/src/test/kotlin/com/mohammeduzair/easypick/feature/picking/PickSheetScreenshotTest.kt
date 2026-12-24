@@ -1,11 +1,13 @@
 package com.mohammeduzair.easypick.feature.picking
 
 import android.app.Application
+import android.content.pm.ApplicationInfo
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -35,8 +37,13 @@ class PickSheetScreenshotTest(
     fun sheet() = capture("pick_sheet_scale2", ProductsSamples.content, LayoutDirection.Ltr)
 
     @Test
-    @Config(qualifiers = "+ar-ldrtl")
-    fun sheetArabic() = capture("pick_sheet_scale2_arabic", ProductsSamples.arabicContent, LayoutDirection.Rtl)
+    @Config(qualifiers = "+ar")
+    fun sheetArabic() {
+        // A sheet has its own window, which stays left to right unless the application supports the other way.
+        val application = ApplicationProvider.getApplicationContext<Application>()
+        application.applicationInfo.flags = application.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
+        capture("pick_sheet_scale2_arabic", ProductsSamples.arabicContent, LayoutDirection.Rtl)
+    }
 
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
