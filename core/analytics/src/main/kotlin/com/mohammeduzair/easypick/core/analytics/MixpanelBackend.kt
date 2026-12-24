@@ -19,8 +19,15 @@ internal class MixpanelBackend(
             // Opting out drops the flags and opting in does not fetch them again.
             instance.flags.loadFlags()
         } else {
-            mixpanel?.optOutTracking()
+            mixpanel?.deleteProfileAndOptOut()
         }
+    }
+
+    // Opting out stops every later flush, so the deletion has to be sent first.
+    private fun MixpanelAPI.deleteProfileAndOptOut() {
+        people.deleteUser()
+        flush()
+        optOutTracking()
     }
 
     override fun send(

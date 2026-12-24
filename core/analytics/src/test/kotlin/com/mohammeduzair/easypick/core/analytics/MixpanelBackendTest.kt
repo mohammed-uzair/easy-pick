@@ -53,6 +53,19 @@ class MixpanelBackendTest {
     }
 
     @Test
+    fun `withdrawing consent sends the profile deletion before opting out`() {
+        backend.setEnabled(true)
+
+        backend.setEnabled(false)
+
+        verifyOrder {
+            people.deleteUser()
+            mixpanel.flush()
+            mixpanel.optOutTracking()
+        }
+    }
+
+    @Test
     fun `opting in loads the flags each time`() {
         backend.setEnabled(true)
         backend.setEnabled(false)
