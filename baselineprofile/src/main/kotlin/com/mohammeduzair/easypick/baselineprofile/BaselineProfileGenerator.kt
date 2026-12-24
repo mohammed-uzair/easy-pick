@@ -4,8 +4,6 @@ import androidx.benchmark.macro.junit4.BaselineProfileRule
 import org.junit.Rule
 import org.junit.Test
 
-private const val ROUTE = 140
-
 class BaselineProfileGenerator {
     @get:Rule val rule = BaselineProfileRule()
 

@@ -10,17 +10,20 @@ import androidx.test.uiautomator.Until
 import java.util.regex.Pattern
 
 // Every selector of the measured journey is here. They are the English texts on screen, so the
-// device has to run in English.
+// device has to run in English. A list row is one node that only has a description.
 private val ONBOARDING_OR_SHELL = By.text(Pattern.compile("Next|Home"))
 private val ONBOARDING_NEXT = By.text("Next")
 private val ONBOARDING_SKIP = By.text("Skip")
 private val HOME_TAB = By.text("Home")
 private val ROUTES_TAB = By.text("Routes")
-private val ROUTE_ROW = By.text(Pattern.compile("\\d{3} - .+"))
+private val ROUTE_ROW = By.desc(Pattern.compile("Route \\d{3}, .+"))
 private val SERVE_BUTTON = By.text("Serve")
-private val PRODUCT_ROW = By.text(Pattern.compile("\\d{4} - .+"))
+private val PRODUCT_ROW = By.desc(Pattern.compile("Product \\d{4}, .+"))
 private val PICK_SHEET = By.text("Crates")
 private val SCROLLABLE = By.scrollable(true)
+
+/** The route that is claimed and picked. */
+internal const val ROUTE = 140
 
 private const val TIMEOUT_MS = 30_000L
 private const val SHORT_TIMEOUT_MS = 3_000L
@@ -58,7 +61,7 @@ internal fun MacrobenchmarkScope.scrollList() {
 
 /** From the route list to the products. A route claimed by an earlier run can be claimed again. */
 internal fun MacrobenchmarkScope.claimRoute(number: Int) {
-    findByScrolling(By.text(Pattern.compile("$number - .+"))).click()
+    findByScrolling(By.desc(Pattern.compile("Route $number, .+"))).click()
     device.wait(Until.findObject(SERVE_BUTTON), SHORT_TIMEOUT_MS)?.click()
     await(PRODUCT_ROW)
 }

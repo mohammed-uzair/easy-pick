@@ -11,7 +11,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 private const val ITERATIONS = 10
-private const val ROUTE = 140
 
 /** Frame times of the two long lists, without compiled code and with the baseline profile. */
 @RunWith(AndroidJUnit4::class)
