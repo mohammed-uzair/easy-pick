@@ -14,7 +14,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.DEFAULT_ARGS_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.MutableCreationExtras
 import com.mohammeduzair.easypick.core.analytics.AnalyticsEvent
 import com.mohammeduzair.easypick.core.analytics.AnalyticsTracker
 import com.mohammeduzair.easypick.core.model.ThemeSetting
@@ -36,6 +39,11 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var analyticsTracker: AnalyticsTracker
 
     private val viewModel: MainViewModel by viewModels()
+
+    // Any app can start this activity, and its extras would become the defaults of every SavedStateHandle.
+    override val defaultViewModelCreationExtras: CreationExtras
+        get() =
+            MutableCreationExtras(super.defaultViewModelCreationExtras).apply { set(DEFAULT_ARGS_KEY, Bundle()) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
