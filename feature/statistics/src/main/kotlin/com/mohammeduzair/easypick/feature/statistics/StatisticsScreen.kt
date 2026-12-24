@@ -25,6 +25,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammeduzair.easypick.core.designsystem.CountDisplay
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
@@ -42,6 +43,11 @@ internal fun StatisticsRoute(
     viewModel: StatisticsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Papers saved elsewhere show up when the screen is shown again.
+    LifecycleResumeEffect(Unit) {
+        viewModel.onIntent(StatisticsIntent.ScreenResumed)
+        onPauseOrDispose {}
+    }
     StatisticsScreen(state, viewModel::onIntent, modifier)
 }
 

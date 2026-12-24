@@ -52,7 +52,7 @@ internal class StatisticsViewModel
                     mutableState.update { it.copy(isPickingDates = false) }
                 }
 
-                StatisticsIntent.RetryClicked -> {
+                StatisticsIntent.RetryClicked, StatisticsIntent.ScreenResumed -> {
                     if (!mutableState.value.isLoading) load(mutableState.value.range)
                 }
             }

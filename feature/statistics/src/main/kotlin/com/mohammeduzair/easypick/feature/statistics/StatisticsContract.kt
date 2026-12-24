@@ -39,4 +39,6 @@ internal sealed interface StatisticsIntent {
     data object DatePickerDismissed : StatisticsIntent
 
     data object RetryClicked : StatisticsIntent
+
+    data object ScreenResumed : StatisticsIntent
 }

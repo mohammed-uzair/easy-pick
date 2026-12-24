@@ -170,6 +170,53 @@ class StatisticsViewModelTest {
         }
 
     @Test
+    fun `resuming after an answer asks again for the chosen range`() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+            viewModel.onIntent(StatisticsIntent.LastDaysClicked(7))
+            runCurrent()
+
+            viewModel.onIntent(StatisticsIntent.ScreenResumed)
+            runCurrent()
+
+            assertThat(repository.requestedRanges)
+                .containsExactlyElementsIn(listOf(30, 7, 7).map { StatisticsRange.LastDays(it) })
+                .inOrder()
+        }
+
+    @Test
+    fun `resuming while loading asks once`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onIntent(StatisticsIntent.ScreenResumed)
+            runCurrent()
+
+            assertThat(repository.requestedRanges).hasSize(1)
+        }
+
+    @Test
+    fun `old days stay while a resume reloads and when it fails`() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+            val answer = CompletableDeferred<Outcome<PapersSaved>>()
+            repository.onPapersSaved = { answer.await() }
+
+            viewModel.onIntent(StatisticsIntent.ScreenResumed)
+            runCurrent()
+
+            assertThat(viewModel.state.value.isLoading).isTrue()
+            assertThat(viewModel.state.value.days).containsExactlyElementsIn(data.days)
+
+            answer.complete(Outcome.Failure(AppError.Offline))
+            runCurrent()
+
+            assertThat(viewModel.state.value.error).isEqualTo(AppError.Offline)
+            assertThat(viewModel.state.value.days).containsExactlyElementsIn(data.days)
+        }
+
+    @Test
     fun `a failed first load has no chart`() =
         runTest {
             repository.onPapersSaved = { Outcome.Failure(AppError.ServerFailure) }
