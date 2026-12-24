@@ -30,6 +30,15 @@ internal fun Project.configureTestTasks() {
     }
 }
 
+/** Android Lint runs from its own classpath, which a constraint on the module doesn't reach. */
+private fun Project.constrainLintTool() {
+    val vulnerable = listOf("bouncycastle-pkix", "bouncycastle-provider", "commons-lang3", "httpclient")
+    configurations.matching { it.name == "androidLintTool" }.configureEach {
+        // A configuration has its own `dependencies`, so the project's are named in full.
+        vulnerable.forEach { this@constrainLintTool.dependencies.constraints.add(name, libs.lib(it)) }
+    }
+}
+
 /** Shared by application, library and test modules. AGP 9: CommonExtension has no type parameters. */
 internal fun Project.configureAndroid(extension: CommonExtension) {
     val catalog = libs
@@ -66,6 +75,7 @@ internal fun Project.configureAndroid(extension: CommonExtension) {
     dependencies.constraints.add("implementation", catalog.lib("bouncycastle-provider"))
     // Same for Guava, which Firebase, CameraX and coroutines bring at older versions.
     dependencies.constraints.add("implementation", catalog.lib("guava"))
+    constrainLintTool()
     // Registered by AGP's built-in Kotlin; no org.jetbrains.kotlin.android plugin.
     extensions.configure<KotlinAndroidProjectExtension> {
         jvmToolchain(catalog.int("jvmToolchain"))
