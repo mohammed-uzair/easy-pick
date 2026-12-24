@@ -5,6 +5,17 @@ buildscript {
         // The Roborazzi plugin publishes this exclude, but Gradle drops it once lock constraints apply.
         exclude(group = "junit", module = "junit")
     }
+    // The plugins ask for releases with known vulnerabilities. A constraint only raises what they bring.
+    dependencies {
+        constraints {
+            add("classpath", libs.bouncycastle.pkix)
+            add("classpath", libs.bouncycastle.provider)
+            add("classpath", libs.commons.lang3)
+            add("classpath", libs.freemarker)
+            add("classpath", libs.jdom2)
+            add("classpath", libs.jose4j)
+        }
+    }
 }
 plugins {
     alias(libs.plugins.android.application) apply false

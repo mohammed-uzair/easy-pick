@@ -6,7 +6,7 @@ import org.gradle.kotlin.dsl.configure
 
 /** Instrumented test modules that drive the app from outside. */
 class AndroidTestConventionPlugin : Plugin<Project> {
-    override fun apply(target: Project) =
+    override fun apply(target: Project) {
         with(target) {
             apply(plugin = "com.android.test")
             apply(plugin = "easypick.quality")
@@ -14,5 +14,8 @@ class AndroidTestConventionPlugin : Plugin<Project> {
                 configureAndroid(this)
                 defaultConfig.targetSdk = libs.int("targetSdk")
             }
+            // The benchmark library asks for a Wire release with a known vulnerability.
+            dependencies.constraints.add("implementation", libs.lib("wire-runtime"))
         }
+    }
 }
