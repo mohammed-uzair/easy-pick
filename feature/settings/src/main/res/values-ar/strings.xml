@@ -25,7 +25,7 @@
     <string name="settings_behaviour">السلوك</string>
     <string name="settings_sounds">الأصوات</string>
     <string name="settings_analytics">مشاركة بيانات الاستخدام</string>
-    <string name="settings_analytics_explanation">يرسل أحداث استخدام مجهولة الهوية تساعد على تحسين التطبيق.</string>
+    <string name="settings_analytics_explanation">يرسل أحداث استخدام مجهولة الهوية ويتيح للتطبيق تجربة تغييرات تساعد على تحسينه.</string>
     <string name="settings_about">حول التطبيق</string>
     <string name="settings_version">الإصدار</string>
     <string name="settings_repository">الشيفرة المصدرية</string>

@@ -124,4 +124,45 @@ class DefaultAnalyticsTrackerTest {
 
             assertThat(log.messages).containsExactly("Event route_opened {route_number=3}")
         }
+
+    private fun DefaultAnalyticsTracker.fillsTarget() = isTreatment(Experiment.PICK_FILL_TARGET)
+
+    @Test
+    fun `no variant is read without consent`() =
+        runTest {
+            first.assigned = "treatment"
+            val tracker = tracker(first)
+
+            assertThat(tracker.fillsTarget()).isFalse()
+            choice.emit(false)
+            assertThat(tracker.fillsTarget()).isFalse()
+
+            assertThat(first.reads).isEqualTo(0)
+        }
+
+    @Test
+    fun `with consent only the treatment variant is the treatment`() =
+        runTest {
+            val tracker = tracker(first)
+            choice.emit(true)
+
+            first.assigned = "treatment"
+            assertThat(tracker.fillsTarget()).isTrue()
+            first.assigned = "control"
+            assertThat(tracker.fillsTarget()).isFalse()
+            first.assigned = null
+            assertThat(tracker.fillsTarget()).isFalse()
+        }
+
+    @Test
+    fun `withdrawn consent ends the treatment`() =
+        runTest {
+            first.assigned = "treatment"
+            val tracker = tracker(first)
+            choice.emit(true)
+            choice.emit(false)
+
+            assertThat(tracker.fillsTarget()).isFalse()
+            assertThat(first.reads).isEqualTo(0)
+        }
 }

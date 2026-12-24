@@ -4,14 +4,17 @@ import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
+import com.mixpanel.android.mpmetrics.FeatureFlagOptions
 import com.mixpanel.android.mpmetrics.MixpanelAPI
 import com.mixpanel.android.mpmetrics.MixpanelOptions
+import com.mixpanel.android.mpmetrics.VariantLookupPolicy
 import com.mohammeduzair.easypick.core.analytics.AnalyticsConsent
 import com.mohammeduzair.easypick.core.analytics.AnalyticsTracker
 import com.mohammeduzair.easypick.core.analytics.BuildConfig
 import com.mohammeduzair.easypick.core.analytics.CrashReporter
 import com.mohammeduzair.easypick.core.analytics.DefaultAnalyticsTracker
 import com.mohammeduzair.easypick.core.analytics.DefaultCrashReporter
+import com.mohammeduzair.easypick.core.analytics.Experiments
 import com.mohammeduzair.easypick.core.analytics.FirebaseBackend
 import com.mohammeduzair.easypick.core.analytics.MixpanelBackend
 import com.mohammeduzair.easypick.core.analytics.activeBackends
@@ -51,6 +54,9 @@ internal object AnalyticsModule {
     @Provides
     fun analyticsTracker(tracker: DefaultAnalyticsTracker): AnalyticsTracker = tracker
 
+    @Provides
+    fun experiments(tracker: DefaultAnalyticsTracker): Experiments = tracker
+
     // Takes the tracker because that is what switches crash collection on and off.
     @Provides
     @Singleton
@@ -74,5 +80,18 @@ internal object AnalyticsModule {
     private fun createMixpanel(
         context: Context,
         token: String,
-    ) = MixpanelAPI.getInstance(context, token, false, MixpanelOptions.Builder().serverURL(MIXPANEL_EU_URL).build())
+    ) = MixpanelAPI.getInstance(context, token, false, mixpanelOptions())
+
+    // Stored variants answer until the server does, so an offline start keeps the same one.
+    private fun mixpanelOptions() =
+        MixpanelOptions
+            .Builder()
+            .serverURL(MIXPANEL_EU_URL)
+            .featureFlagOptions(
+                FeatureFlagOptions
+                    .Builder()
+                    .enabled(true)
+                    .variantLookupPolicy(VariantLookupPolicy.persistenceUntilNetworkSuccess())
+                    .build(),
+            ).build()
 }

@@ -2,19 +2,27 @@ package com.mohammeduzair.easypick.core.analytics
 
 import com.google.common.truth.Truth.assertThat
 import com.mixpanel.android.mpmetrics.MixpanelAPI
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
+import org.junit.Before
 import org.junit.Test
 
 class MixpanelBackendTest {
     private val mixpanel = mockk<MixpanelAPI>(relaxed = true)
+    private val flags = mockk<MixpanelAPI.Flags>(relaxed = true)
     private var created = 0
     private val backend =
         MixpanelBackend {
             created++
             mixpanel
         }
+
+    @Before
+    fun answerFlags() {
+        every { mixpanel.flags } returns flags
+    }
 
     @Test
     fun `the SDK is not created before consent`() {
@@ -39,5 +47,34 @@ class MixpanelBackendTest {
             mixpanel.optInTracking()
         }
         verify(exactly = 1) { mixpanel.optOutTracking() }
+    }
+
+    @Test
+    fun `opting in loads the flags each time`() {
+        backend.setEnabled(true)
+        backend.setEnabled(false)
+        backend.setEnabled(true)
+
+        verifyOrder {
+            mixpanel.optInTracking()
+            flags.loadFlags()
+            mixpanel.optOutTracking()
+            mixpanel.optInTracking()
+            flags.loadFlags()
+        }
+    }
+
+    @Test
+    fun `no variant is read before the first consent`() {
+        assertThat(backend.variant("pick_fill_target")).isNull()
+        assertThat(created).isEqualTo(0)
+    }
+
+    @Test
+    fun `the variant comes from the loaded flags`() {
+        every { flags.getVariantValueSync("pick_fill_target", "control") } returns "treatment"
+        backend.setEnabled(true)
+
+        assertThat(backend.variant("pick_fill_target")).isEqualTo("treatment")
     }
 }

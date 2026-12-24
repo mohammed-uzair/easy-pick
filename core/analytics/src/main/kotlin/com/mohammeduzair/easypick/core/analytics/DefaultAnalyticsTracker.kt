@@ -4,11 +4,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
+private const val TREATMENT_VARIANT = "treatment"
+
 internal class DefaultAnalyticsTracker(
     private val backends: List<TrackerBackend>,
     consent: AnalyticsConsent,
     scope: CoroutineScope,
-) : AnalyticsTracker {
+) : AnalyticsTracker,
+    Experiments {
     private val onDevice = backends.filterIsInstance<LogBackend>()
     private val remote = backends - onDevice.toSet()
     private val lock = Any()
@@ -31,6 +34,10 @@ internal class DefaultAnalyticsTracker(
             send(event, if (consentGiven) backends else onDevice)
         }
     }
+
+    // Without consent no backend is even asked, so nothing is assigned or recorded.
+    override fun isTreatment(experiment: Experiment): Boolean =
+        consentGiven && backends.any { it.variant(experiment.flagKey) == TREATMENT_VARIANT }
 
     private fun onConsent(granted: Boolean) {
         // Stop sending before switching a backend off, and switch it on before sending to it.

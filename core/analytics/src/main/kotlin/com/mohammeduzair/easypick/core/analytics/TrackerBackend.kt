@@ -7,6 +7,9 @@ internal interface TrackerBackend {
         name: String,
         params: Map<String, Any>,
     )
+
+    /** The variant this backend assigns for [flagKey], or null when it assigns none. */
+    fun variant(flagKey: String): String? = null
 }
 
 /** The log is always there; the others only when this build is configured for them. */
