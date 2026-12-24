@@ -40,4 +40,5 @@
         <item quantity="one">%s product is still open. Finish anyway?</item>
         <item quantity="other">%s products are still open. Finish anyway?</item>
     </plurals>
+    <string name="pick_fill_target">Fill target</string>
 </resources>

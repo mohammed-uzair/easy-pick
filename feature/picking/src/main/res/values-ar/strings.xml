@@ -44,4 +44,5 @@
         <item quantity="many">يوجد %s منتجًا مفتوحًا. هل تريد الإنهاء على أي حال؟</item>
         <item quantity="other">يوجد %s منتج مفتوح. هل تريد الإنهاء على أي حال؟</item>
     </plurals>
+    <string name="pick_fill_target">تعبئة المطلوب</string>
 </resources>

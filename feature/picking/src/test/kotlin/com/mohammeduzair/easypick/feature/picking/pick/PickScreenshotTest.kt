@@ -20,6 +20,14 @@ class PickScreenshotTest : ScreenshotTest() {
     fun untouched() = pick("pick_untouched", PickSamples.untouched)
 
     @Test
+    fun fillTarget() = pick("pick_fill_target", PickSamples.fillTarget)
+
+    @Test
+    @Config(qualifiers = "+ar")
+    fun fillTargetArabic() =
+        pick("pick_fill_target_arabic", PickSamples.fillTarget, layoutDirection = LayoutDirection.Rtl)
+
+    @Test
     fun invalidUnits() = pick("pick_invalid_units", PickSamples.invalidUnits)
 
     @Test

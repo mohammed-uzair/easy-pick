@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.selectAll
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -172,6 +173,11 @@ private class Fields(
 ) {
     val piecesFocus = FocusRequester()
 
+    fun fill(quantity: Quantity) {
+        crates.setTextAndPlaceCursorAtEnd(quantity.crates.toString())
+        pieces.setTextAndPlaceCursorAtEnd(quantity.pieces.toString())
+    }
+
     fun toPieces() {
         piecesFocus.requestFocus()
         pieces.edit { selectAll() }
@@ -206,6 +212,14 @@ private fun Entry(
     ) {
         Amounts(fields, editable, confirm)
         EntrySummary(state)
+        state.targetFill?.let { target ->
+            FillTargetButton(
+                onClick = {
+                    fields.fill(target)
+                    onIntent(PickIntent.FillTargetClicked(number))
+                },
+            )
+        }
         Actions(editable, onConfirm = confirm, onIntent = onIntent)
     }
 }
@@ -277,6 +291,19 @@ private fun EntrySummary(
 }
 
 @Composable
+private fun FillTargetButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().heightIn(min = EasyPickTheme.spacing.touchTarget),
+    ) {
+        Text(stringResource(R.string.pick_fill_target))
+    }
+}
+
+@Composable
 private fun Actions(
     canConfirm: Boolean,
     onConfirm: () -> Unit,
@@ -301,7 +328,7 @@ private fun Actions(
 
 private class PickStateProvider : PreviewParameterProvider<PickState> {
     override val values =
-        with(PickSamples) { sequenceOf(loading, untouched, content, invalidUnits, locked) }
+        with(PickSamples) { sequenceOf(loading, untouched, content, fillTarget, invalidUnits, locked) }
 }
 
 @PreviewLightDark
