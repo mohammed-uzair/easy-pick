@@ -108,7 +108,10 @@ class ComponentBehaviourTest {
         composeRule.setContent {
             EasyPickTheme {
                 val target = EasyPickTheme.spacing.touchTarget
-                val row = Modifier.sizeIn(minWidth = target, minHeight = target).clickable(role = Role.Button) { clicks++ }
+                val row =
+                    Modifier
+                        .sizeIn(minWidth = target, minHeight = target)
+                        .clickable(role = Role.Button) { clicks++ }
                 Column(row.spokenRow("Route 129, open")) {
                     Text("129", Modifier.clearAndSetSemantics {})
                     Text("Open", Modifier.clearAndSetSemantics {})
