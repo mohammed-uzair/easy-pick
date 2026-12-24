@@ -25,7 +25,7 @@
     <string name="settings_behaviour">Behaviour</string>
     <string name="settings_sounds">Sounds</string>
     <string name="settings_analytics">Share usage data</string>
-    <string name="settings_analytics_explanation">Sends anonymous usage events that help to improve the app.</string>
+    <string name="settings_analytics_explanation">Sends anonymous usage events and lets the app try out changes to help improve it.</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version</string>
     <string name="settings_repository">Source code</string>
