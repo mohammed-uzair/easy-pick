@@ -85,6 +85,18 @@ internal sealed interface RoutesIntent {
 
     data object RetryClicked : RoutesIntent
 
+    data object ScanClicked : RoutesIntent
+
+    /** The text the scanner read from a code. */
+    data class CodeScanned(
+        val text: String,
+    ) : RoutesIntent
+
+    /** What the speech recogniser heard. */
+    data class Spoken(
+        val text: String,
+    ) : RoutesIntent
+
     /** Search and sorting use the names that are shown. */
     data class LanguageChanged(
         val arabic: Boolean,
@@ -95,6 +107,8 @@ internal sealed interface RoutesEffect {
     data class OpenProducts(
         val number: Int,
     ) : RoutesEffect
+
+    data object OpenScanner : RoutesEffect
 
     data class ShowMessage(
         val message: UiText,

@@ -26,4 +26,6 @@
     <string name="routes_locked_title">Route not available</string>
     <string name="routes_locked_message">Someone else is working on route %1$s. Choose another route.</string>
     <string name="routes_ok">OK</string>
+    <string name="routes_voice_number_hint">Say the route number after \"start serving\".</string>
+    <string name="routes_unknown_route">There is no route %1$s.</string>
 </resources>

@@ -17,6 +17,7 @@ import com.mohammeduzair.easypick.core.model.ListFilter
 import com.mohammeduzair.easypick.core.model.Route
 import com.mohammeduzair.easypick.core.model.RouteStatus
 import com.mohammeduzair.easypick.core.mvi.MviViewModel
+import com.mohammeduzair.easypick.core.ui.UiText
 import com.mohammeduzair.easypick.core.ui.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
@@ -158,9 +159,16 @@ internal class RoutesViewModel
                 RoutesIntent.DialogDismissed -> input.update { it.copy(dialog = null, isFilterOpen = false) }
                 is RoutesIntent.SearchChanged -> search(intent.text)
                 RoutesIntent.FilterClicked -> input.update { it.copy(isFilterOpen = true) }
-                is RoutesIntent.FilterChanged -> changeFilter(intent.filter)
+                is RoutesIntent.FilterChanged -> {
+                    input.update { it.copy(filter = intent.filter) }
+                    viewModelScope.launch { settingsRepository.setRouteFilter(intent.filter) }
+                }
+
                 RoutesIntent.RefreshRequested, RoutesIntent.RetryClicked -> refresh()
                 is RoutesIntent.LanguageChanged -> input.update { it.copy(arabic = intent.arabic) }
+                RoutesIntent.ScanClicked -> sendEffect(RoutesEffect.OpenScanner)
+                is RoutesIntent.CodeScanned -> scanned(intent.text.trim())
+                is RoutesIntent.Spoken -> spoken(intent.text)
             }
         }
 
@@ -189,9 +197,37 @@ internal class RoutesViewModel
             input.update { it.copy(query = query) }
         }
 
-        private fun changeFilter(filter: ListFilter) {
-            input.update { it.copy(filter = filter) }
-            viewModelScope.launch { settingsRepository.setRouteFilter(filter) }
+        /** One route for the code opens it, whatever the filter hides. Otherwise the code is searched for. */
+        private fun scanned(code: String) {
+            if (code.isEmpty()) return
+            viewModelScope.launch {
+                val matches = routeRepository.routes.first().matching(code, ListFilter(), input.value.arabic)
+                val match = matches.singleOrNull()
+                if (match != null) open(match.number) else search(code)
+            }
+        }
+
+        private fun spoken(text: String) {
+            when (val command = parseVoiceCommand(text)) {
+                is VoiceCommand.Search -> {
+                    search(command.text)
+                }
+
+                VoiceCommand.ServeWithoutNumber -> {
+                    sendEffect(RoutesEffect.ShowMessage(UiText.Resource(R.string.routes_voice_number_hint)))
+                }
+
+                is VoiceCommand.Serve -> {
+                    viewModelScope.launch {
+                        if (routeRepository.route(command.number).first() != null) {
+                            open(command.number)
+                        } else {
+                            val args = listOf(command.number.toString())
+                            sendEffect(RoutesEffect.ShowMessage(UiText.Resource(R.string.routes_unknown_route, args)))
+                        }
+                    }
+                }
+            }
         }
 
         private fun open(number: Int) {

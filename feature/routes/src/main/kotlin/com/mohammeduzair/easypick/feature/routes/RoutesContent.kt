@@ -33,6 +33,7 @@ import com.mohammeduzair.easypick.core.designsystem.OfflineBanner
 import com.mohammeduzair.easypick.core.designsystem.SearchActions
 import com.mohammeduzair.easypick.core.designsystem.SearchField
 import com.mohammeduzair.easypick.core.domain.SubmissionState
+import com.mohammeduzair.easypick.core.ui.SearchInputButtons
 import com.mohammeduzair.easypick.core.ui.StatusChip
 import com.mohammeduzair.easypick.core.ui.asString
 import com.mohammeduzair.easypick.core.ui.toUiText
@@ -111,6 +112,11 @@ private fun SearchRow(
 ) {
     val focus = LocalFocusManager.current
     val filter = state.filter
+    val onScan =
+        dropUnlessResumed {
+            focus.clearFocus()
+            onIntent(RoutesIntent.ScanClicked)
+        }
     Row(
         modifier = modifier.padding(horizontal = EasyPickTheme.spacing.medium),
         verticalAlignment = Alignment.CenterVertically,
@@ -125,6 +131,7 @@ private fun SearchRow(
                 ),
             label = stringResource(R.string.routes_search),
             modifier = Modifier.weight(1f),
+            trailing = { SearchInputButtons(onScan = onScan, onSpeak = { onIntent(RoutesIntent.Spoken(it)) }) },
         )
         FilterButton(
             activeCount = filter.categories.size + filter.types.size + if (filter.customerOnly) 1 else 0,

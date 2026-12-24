@@ -21,6 +21,7 @@ import com.mohammeduzair.easypick.core.testing.FakeSettingsRepository
 import com.mohammeduzair.easypick.core.testing.MainDispatcherRule
 import com.mohammeduzair.easypick.core.testing.testProduct
 import com.mohammeduzair.easypick.core.testing.testRoute
+import com.mohammeduzair.easypick.core.ui.UiText
 import com.mohammeduzair.easypick.core.ui.toUiText
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
@@ -373,6 +374,104 @@ class RoutesViewModelTest {
             val shown = latest(state)
             assertThat(shown.routes.single().number).isEqualTo(250)
             assertThat(shown.routes.single().status).isEqualTo(RouteStatus.SERVED)
+        }
+
+    @Test
+    fun `asking to scan opens the scanner`() =
+        withScreen { viewModel, _, effects ->
+            viewModel.onIntent(RoutesIntent.ScanClicked)
+
+            assertThat(effects.awaitItem()).isEqualTo(RoutesEffect.OpenScanner)
+        }
+
+    @Test
+    fun `a code of one route asks to serve it, even when the filter hides it`() =
+        withScreen { viewModel, state, _ ->
+            viewModel.onIntent(RoutesIntent.FilterChanged(ListFilter(categories = setOf(Category.Dairy))))
+
+            viewModel.onIntent(RoutesIntent.CodeScanned(" 140\n"))
+
+            val shown = latest(state)
+            assertThat(shown.dialog).isEqualTo(RoutesDialog.ConfirmClaim(140))
+            assertThat(shown.query).isEmpty()
+        }
+
+    @Test
+    fun `a scanned route that can't be served says why`() =
+        withScreen { viewModel, state, _ ->
+            viewModel.onIntent(RoutesIntent.CodeScanned("141"))
+            assertThat(latest(state).dialog).isEqualTo(RoutesDialog.AlreadyServed(141))
+
+            viewModel.onIntent(RoutesIntent.CodeScanned("142"))
+            assertThat(latest(state).dialog).isEqualTo(RoutesDialog.LockedByOther(142))
+        }
+
+    @Test
+    fun `a code of several routes or of none goes to the search`() =
+        withScreen { viewModel, state, _ ->
+            viewModel.onIntent(RoutesIntent.CodeScanned("14"))
+            val several = latest(state)
+            assertThat(several.query).isEqualTo("14")
+            assertThat(several.routes).hasSize(3)
+            assertThat(several.dialog).isNull()
+
+            viewModel.onIntent(RoutesIntent.CodeScanned("999"))
+            val none = latest(state)
+            assertThat(none.query).isEqualTo("999")
+            assertThat(none.routes).isEmpty()
+            assertThat(none.dialog).isNull()
+        }
+
+    @Test
+    fun `a blank code changes nothing`() =
+        withScreen { viewModel, state, _ ->
+            viewModel.onIntent(RoutesIntent.SearchChanged("25"))
+
+            viewModel.onIntent(RoutesIntent.CodeScanned("  "))
+
+            val shown = latest(state)
+            assertThat(shown.query).isEqualTo("25")
+            assertThat(shown.dialog).isNull()
+        }
+
+    @Test
+    fun `a spoken route number asks to serve that route`() =
+        withScreen { viewModel, state, _ ->
+            viewModel.onIntent(RoutesIntent.Spoken("start serving 1 4 0"))
+
+            assertThat(latest(state).dialog).isEqualTo(RoutesDialog.ConfirmClaim(140))
+        }
+
+    @Test
+    fun `a spoken number of no route says so`() =
+        withScreen { viewModel, state, effects ->
+            viewModel.onIntent(RoutesIntent.Spoken("start serving 999"))
+            runCurrent()
+
+            val message = UiText.Resource(R.string.routes_unknown_route, listOf("999"))
+            assertThat(effects.awaitItem()).isEqualTo(RoutesEffect.ShowMessage(message))
+            assertThat(latest(state).dialog).isNull()
+        }
+
+    @Test
+    fun `start serving without a number shows a hint instead of failing`() =
+        withScreen { viewModel, state, effects ->
+            viewModel.onIntent(RoutesIntent.Spoken("start serving"))
+
+            val message = UiText.Resource(R.string.routes_voice_number_hint)
+            assertThat(effects.awaitItem()).isEqualTo(RoutesEffect.ShowMessage(message))
+            assertThat(latest(state).dialog).isNull()
+        }
+
+    @Test
+    fun `other speech is searched for`() =
+        withScreen { viewModel, state, _ ->
+            viewModel.onIntent(RoutesIntent.Spoken("250"))
+
+            val shown = latest(state)
+            assertThat(shown.query).isEqualTo("250")
+            assertThat(shown.routes.map { it.number }).containsExactly(250)
+            assertThat(shown.dialog).isNull()
         }
 
     @Test

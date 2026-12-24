@@ -1,8 +1,12 @@
 package com.mohammeduzair.easypick.feature.routes
 
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.mohammeduzair.easypick.core.navigation.EntryBuilder
 import com.mohammeduzair.easypick.core.navigation.ProductsKey
 import com.mohammeduzair.easypick.core.navigation.RoutesKey
+import com.mohammeduzair.easypick.core.navigation.ScanPurpose
+import com.mohammeduzair.easypick.core.navigation.ScanResultEffect
+import com.mohammeduzair.easypick.core.navigation.ScannerKey
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -17,7 +21,13 @@ internal object RoutesNavigation {
     fun entries(): EntryBuilder =
         { navigator ->
             entry<RoutesKey> {
-                RoutesRoute(onOpenProducts = { number -> navigator.navigate(ProductsKey(number)) })
+                val viewModel = hiltViewModel<RoutesViewModel>()
+                ScanResultEffect(ScanPurpose.ROUTE) { viewModel.onIntent(RoutesIntent.CodeScanned(it)) }
+                RoutesRoute(
+                    onOpenProducts = { number -> navigator.navigate(ProductsKey(number)) },
+                    onOpenScanner = { navigator.navigate(ScannerKey(ScanPurpose.ROUTE)) },
+                    viewModel = viewModel,
+                )
             }
         }
 }

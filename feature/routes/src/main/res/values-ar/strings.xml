@@ -26,4 +26,6 @@
     <string name="routes_locked_title">المسار غير متاح</string>
     <string name="routes_locked_message">يعمل شخص آخر على المسار %1$s. اختر مسارًا آخر.</string>
     <string name="routes_ok">حسنًا</string>
+    <string name="routes_voice_number_hint">قل رقم المسار بعد \"start serving\".</string>
+    <string name="routes_unknown_route">لا يوجد مسار برقم %1$s.</string>
 </resources>

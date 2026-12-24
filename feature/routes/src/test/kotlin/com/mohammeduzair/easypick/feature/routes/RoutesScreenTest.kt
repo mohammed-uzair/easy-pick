@@ -47,7 +47,7 @@ class RoutesScreenTest {
         val viewModel = RoutesViewModel(routes, FakePickingRepository(), FakeSettingsRepository(), SavedStateHandle())
         val opened = mutableListOf<Int>()
         composeRule.setContent {
-            EasyPickTheme { RoutesRoute(onOpenProducts = opened::add, viewModel = viewModel) }
+            EasyPickTheme { RoutesRoute(onOpenProducts = opened::add, onOpenScanner = {}, viewModel = viewModel) }
         }
 
         tap("129 - Harbour")
@@ -66,7 +66,7 @@ class RoutesScreenTest {
         }
         val viewModel = RoutesViewModel(routes, FakePickingRepository(), FakeSettingsRepository(), SavedStateHandle())
         composeRule.setContent {
-            EasyPickTheme { RoutesRoute(onOpenProducts = {}, viewModel = viewModel) }
+            EasyPickTheme { RoutesRoute(onOpenProducts = {}, onOpenScanner = {}, viewModel = viewModel) }
         }
 
         tap("129 - Harbour")
@@ -125,6 +125,21 @@ class RoutesScreenTest {
         tap("Retry")
 
         assertThat(intents).containsExactly(RoutesIntent.RetryClicked, RoutesIntent.RetryClicked)
+    }
+
+    @Test
+    fun `the scan button opens the scanner`() {
+        val routes = FakeRouteRepository(listOf(testRoute(number = 129)))
+        val viewModel = RoutesViewModel(routes, FakePickingRepository(), FakeSettingsRepository(), SavedStateHandle())
+        var opened = 0
+        composeRule.setContent {
+            EasyPickTheme { RoutesRoute(onOpenProducts = {}, onOpenScanner = { opened++ }, viewModel = viewModel) }
+        }
+
+        composeRule.onNodeWithContentDescription("Scan a code").performClick()
+        composeRule.waitForIdle()
+
+        assertThat(opened).isEqualTo(1)
     }
 
     @Test

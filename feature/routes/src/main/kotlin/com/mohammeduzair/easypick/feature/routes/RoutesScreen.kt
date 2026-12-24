@@ -39,6 +39,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun RoutesRoute(
     onOpenProducts: (Int) -> Unit,
+    onOpenScanner: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: RoutesViewModel = hiltViewModel(),
 ) {
@@ -52,6 +53,10 @@ internal fun RoutesRoute(
         when (effect) {
             is RoutesEffect.OpenProducts -> {
                 onOpenProducts(effect.number)
+            }
+
+            RoutesEffect.OpenScanner -> {
+                onOpenScanner()
             }
 
             // Launched: showSnackbar suspends until the message is gone, and the next effect must not wait.
