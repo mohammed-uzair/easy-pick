@@ -2,6 +2,7 @@ package com.mohammeduzair.easypick.feature.settings
 
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.model.AppSettings
+import com.mohammeduzair.easypick.core.ui.toPickerMillis
 import org.junit.Test
 import java.time.LocalDate
 

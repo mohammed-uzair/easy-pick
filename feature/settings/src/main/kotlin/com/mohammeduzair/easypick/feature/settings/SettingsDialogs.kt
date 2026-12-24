@@ -11,9 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.mohammeduzair.easypick.core.designsystem.DialogText
 import com.mohammeduzair.easypick.core.designsystem.EasyPickDialog
-import java.time.Instant
+import com.mohammeduzair.easypick.core.ui.pickerDate
+import com.mohammeduzair.easypick.core.ui.toPickerMillis
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 @Composable
 internal fun SettingsDialogBox(
@@ -84,8 +84,3 @@ internal class SalesDates(
 
     override fun isSelectableYear(year: Int): Boolean = year in salesDateYears(today)
 }
-
-// The date picker counts in UTC, whatever the zone of the device.
-internal fun LocalDate.toPickerMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-
-internal fun pickerDate(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
