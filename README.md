@@ -47,6 +47,8 @@ With the app installed, these links open a screen. Before onboarding is finished
 | `easypick://settings` | Settings |
 | `easypick://report` | The form to report a problem |
 
+The app also declares each link as `https://mohammeduzair.com/easypick/...`, with that in place of `easypick://`. Android 12 and newer opens those in the app only once the domain is verified for it.
+
 ## Tech stack
 
 | Category | Stack |

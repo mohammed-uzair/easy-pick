@@ -29,6 +29,16 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="easypick" />
             </intent-filter>
+            <!-- Separate from the filter above: the data elements of one filter combine. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="mohammeduzair.com" />
+                <data android:pathPrefix="/easypick/" />
+            </intent-filter>
         </activity>
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

@@ -36,6 +36,20 @@ class AppManifestTest {
     }
 
     @Test
+    fun `links below the easypick path of the website open the app`() {
+        val app = MainActivity::class.java.name
+
+        assertThat(activityFor("https://mohammeduzair.com/easypick/statistics")).isEqualTo(app)
+        assertThat(activityFor("http://mohammeduzair.com/easypick/statistics")).isEqualTo(app)
+    }
+
+    @Test
+    fun `the rest of the website is left to the browser`() {
+        assertThat(activityFor("https://mohammeduzair.com/")).isNull()
+        assertThat(activityFor("https://mohammeduzair.com/easypickother")).isNull()
+    }
+
+    @Test
     fun `the database and settings are not backed up`() {
         assertThat(flags and ApplicationInfo.FLAG_ALLOW_BACKUP).isEqualTo(0)
     }
