@@ -8,7 +8,9 @@ updates:
     groups:
       toolchain:
         patterns:
-          - "org.jetbrains.kotlin*"
+          # Kotlin only: a bare prefix would also take every kotlinx library.
+          - "org.jetbrains.kotlin:*"
+          - "org.jetbrains.kotlin.*"
           - "com.google.devtools.ksp*"
           - "com.google.dagger*"
           - "com.android.*"
