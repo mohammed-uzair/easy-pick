@@ -49,8 +49,18 @@ internal sealed interface PickIntent {
     data object SkipClicked : PickIntent
 
     data object PreviousClicked : PickIntent
+
+    /** The destination asks for a product. It wins over whatever the sheet is doing. */
+    data class ProductRequested(
+        val productNumber: Int,
+    ) : PickIntent
 }
 
 internal sealed interface PickEffect {
     data object Close : PickEffect
+
+    /** The sheet went on to another product by itself. */
+    data class Moved(
+        val productNumber: Int,
+    ) : PickEffect
 }

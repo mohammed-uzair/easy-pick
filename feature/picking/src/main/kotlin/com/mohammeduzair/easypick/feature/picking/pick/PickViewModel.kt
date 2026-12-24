@@ -28,6 +28,7 @@ private const val KEY_ROUTE = "route"
 private const val KEY_PRODUCT = "product"
 private const val KEY_CRATES = "crates"
 private const val KEY_PIECES = "pieces"
+private const val KEY_ORDER = "order"
 
 /** Everything the user or a running call changed. The products themselves stay in the repository. */
 internal data class PickInput(
@@ -100,12 +101,15 @@ internal class PickViewModel
         @Assisted(KEY_ROUTE) private val routeNumber: Int,
         @Assisted(KEY_PRODUCT) productNumber: Int,
         private val pickingRepository: PickingRepository,
-        visibleOrder: VisibleProductOrder,
+        private val visibleOrder: VisibleProductOrder,
         private val feedback: FeedbackPlayer,
         private val savedState: SavedStateHandle,
     ) : MviViewModel<PickState, PickIntent, PickEffect>() {
-        /** Taken once, so that saving a pick can't reorder what comes next. */
-        private val order = visibleOrder[routeNumber]
+        /** Taken when a product is opened, so that saving a pick can't reorder what comes next. */
+        private var order = takeOrder()
+
+        /** The sheet asked to be closed and takes no more input until a product is requested. */
+        private var isClosing = false
 
         private val input =
             MutableStateFlow(
@@ -125,14 +129,17 @@ internal class PickViewModel
                 .asState(PickState(productNumber = input.value.productNumber))
 
         override fun onIntent(intent: PickIntent) {
-            if (input.value.isBusy) return
             when (intent) {
+                is PickIntent.ProductRequested -> {
+                    request(intent.productNumber)
+                }
+
                 is PickIntent.QuantityEdited -> {
-                    if (intent.productNumber == input.value.productNumber) type(intent.crates, intent.pieces)
+                    if (accepts(intent.productNumber)) type(intent.crates, intent.pieces)
                 }
 
                 is PickIntent.ConfirmClicked -> {
-                    if (intent.productNumber == input.value.productNumber) confirm(intent.crates, intent.pieces)
+                    if (accepts(intent.productNumber)) confirm(intent.crates, intent.pieces)
                 }
 
                 PickIntent.SkipClicked -> {
@@ -143,6 +150,25 @@ internal class PickViewModel
                     move(step = -1)
                 }
             }
+        }
+
+        private fun accepts(productNumber: Int): Boolean =
+            !input.value.isBusy && productNumber == input.value.productNumber
+
+        private fun request(productNumber: Int) {
+            // The same product again, after a rotation or a resize, keeps what was typed.
+            if (productNumber == input.value.productNumber && !isClosing) return
+            isClosing = false
+            order = takeOrder()
+            open(productNumber)
+        }
+
+        /** The list as it is now, or the one taken before the process was recreated. */
+        private fun takeOrder(): List<Int> {
+            val taken =
+                visibleOrder[routeNumber].ifEmpty { savedState.get<IntArray>(KEY_ORDER)?.toList().orEmpty() }
+            savedState[KEY_ORDER] = taken.toIntArray()
+            return taken
         }
 
         private fun type(
@@ -176,28 +202,38 @@ internal class PickViewModel
                     }
                 pickingRepository.savePick(routeNumber, number, quantity)
                 feedback.positive()
-                show(step = 1)
+                // Another product may have been requested while this one was saved.
+                if (input.value.productNumber == number) show(step = 1)
             }
         }
 
         private fun move(step: Int) {
+            if (input.value.isBusy) return
             input.update { it.copy(isBusy = true) }
             viewModelScope.launch { show(step) }
         }
 
         /** Shows the product [step] places away, or closes the sheet past either end. */
         private suspend fun show(step: Int) {
+            val current = input.value.productNumber
             val products = pickingRepository.products(routeNumber).first()
-            val next = neighbour(order, products, input.value.productNumber, step)
+            if (input.value.productNumber != current) return
+            val next = neighbour(order, products, current, step)
             if (next == null) {
                 // Stays busy: the sheet is on its way out.
+                isClosing = true
                 sendEffect(PickEffect.Close)
                 return
             }
-            savedState[KEY_PRODUCT] = next
+            open(next)
+            sendEffect(PickEffect.Moved(next))
+        }
+
+        private fun open(productNumber: Int) {
+            savedState[KEY_PRODUCT] = productNumber
             savedState.set<String>(KEY_CRATES, null)
             savedState.set<String>(KEY_PIECES, null)
-            input.value = PickInput(productNumber = next)
+            input.value = PickInput(productNumber = productNumber)
         }
 
         @AssistedFactory

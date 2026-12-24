@@ -33,6 +33,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -115,7 +116,8 @@ internal fun QuantityStepper(
 private fun Modifier.onEnter(action: () -> Unit): Modifier =
     onPreviewKeyEvent { event ->
         val enter = event.key == Key.Enter || event.key == Key.NumPadEnter
-        if (enter && event.type == KeyEventType.KeyDown) action()
+        // A held key repeats, which must not confirm the products that follow.
+        if (enter && event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) action()
         enter
     }
 

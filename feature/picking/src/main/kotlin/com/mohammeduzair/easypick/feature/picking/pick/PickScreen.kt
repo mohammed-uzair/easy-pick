@@ -1,5 +1,6 @@
 package com.mohammeduzair.easypick.feature.picking.pick
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -57,12 +59,14 @@ import java.text.NumberFormat
 internal fun PickRoute(
     viewModel: PickViewModel,
     onClose: () -> Unit,
+    onMoved: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             PickEffect.Close -> onClose()
+            is PickEffect.Moved -> onMoved(effect.productNumber)
         }
     }
     PickScreen(state, viewModel::onIntent, modifier)
@@ -184,12 +188,17 @@ private fun Entry(
         val crates = fields.crates.text.toString()
         onIntent(PickIntent.ConfirmClicked(number, crates, fields.pieces.text.toString()))
     }
-    SideEffect(fields) { fields.toPieces() }
+    val lockedFocus = remember { FocusRequester() }
+    // Locked fields take no focus, so the column does, and Up and Down keep working.
+    SideEffect(fields, editable) { if (editable) fields.toPieces() else lockedFocus.requestFocus() }
     LaunchedEffect(fields) {
         snapshotFlow { fields.crates.text.toString() to fields.pieces.text.toString() }
             .collect { (crates, pieces) -> currentOnIntent(PickIntent.QuantityEdited(number, crates, pieces)) }
     }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.compact)) {
+    Column(
+        modifier = modifier.focusRequester(lockedFocus).focusable(enabled = !editable),
+        verticalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.compact),
+    ) {
         Amounts(fields, editable, confirm)
         EntrySummary(state)
         Actions(editable, onConfirm = confirm, onIntent = onIntent)

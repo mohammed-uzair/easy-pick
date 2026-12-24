@@ -1,9 +1,16 @@
 package com.mohammeduzair.easypick.feature.picking
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.mohammeduzair.easypick.core.navigation.EntryBuilder
 import com.mohammeduzair.easypick.core.navigation.PickKey
 import com.mohammeduzair.easypick.core.navigation.ProductsKey
+import com.mohammeduzair.easypick.core.navigation.listPane
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -17,15 +24,23 @@ internal object ProductsNavigation {
     @IntoSet
     fun entries(): EntryBuilder =
         { navigator ->
-            entry<ProductsKey> { key ->
+            entry<ProductsKey>(
+                metadata =
+                    listPane {
+                        Box(Modifier.fillMaxSize(), Alignment.Center) {
+                            Text(stringResource(R.string.pick_select_product))
+                        }
+                    },
+            ) { key ->
                 val viewModel =
                     hiltViewModel<ProductsViewModel, ProductsViewModel.Factory>(
                         creationCallback = { factory -> factory.create(key.routeNumber) },
                     )
                 ProductsRoute(
                     viewModel = viewModel,
-                    onOpenPick = { product -> navigator.navigate(PickKey(key.routeNumber, product)) },
-                    onClose = navigator::goBack,
+                    onOpenPick = { product -> navigator.replaceTop(PickKey(key.routeNumber, product)) },
+                    // Also closes a pick that is shown beside the list.
+                    onClose = { navigator.closeFrom(key) },
                 )
             }
         }

@@ -1,0 +1,16 @@
+package com.mohammeduzair.easypick.feature.picking
+
+import com.mohammeduzair.easypick.core.testing.ScreenshotTest
+import com.mohammeduzair.easypick.feature.picking.pick.PickSamples
+import com.mohammeduzair.easypick.feature.picking.pick.PickScreen
+import org.junit.Test
+import org.robolectric.annotation.Config
+
+class TwoPaneScreenshotTest : ScreenshotTest() {
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-mdpi")
+    fun twoPanes() =
+        capture("two_panes") {
+            ProductsAndPick { PickScreen(PickSamples.content, onIntent = {}) }
+        }
+}

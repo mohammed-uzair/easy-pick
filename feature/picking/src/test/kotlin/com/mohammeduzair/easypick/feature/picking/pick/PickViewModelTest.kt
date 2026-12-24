@@ -152,7 +152,7 @@ class PickViewModelTest {
         withSheet(product = 3) { viewModel, state, effects ->
             send(viewModel, PickIntent.ConfirmClicked(3, "1", "0"))
             assertThat(latest(state).productNumber).isEqualTo(1)
-            effects.expectNoEvents()
+            assertThat(effects.awaitItem()).isEqualTo(PickEffect.Moved(1))
 
             send(viewModel, PickIntent.ConfirmClicked(1, "1", "0"))
 
@@ -185,6 +185,8 @@ class PickViewModelTest {
             assertThat(shown.productNumber).isEqualTo(1)
             assertThat(shown.crates).isEmpty()
             assertThat(picking.savedPicks).isEmpty()
+            assertThat(effects.awaitItem()).isEqualTo(PickEffect.Moved(2))
+            assertThat(effects.awaitItem()).isEqualTo(PickEffect.Moved(1))
             effects.expectNoEvents()
         }
 
@@ -232,6 +234,63 @@ class PickViewModelTest {
 
             assertThat(picking.savedPicks).isEmpty()
             assertThat(latest(state).productNumber).isEqualTo(1)
+        }
+
+    @Test
+    fun `a requested product takes over with empty fields and the order of the list now`() {
+        order[140] = listOf(1, 2, 3)
+        withSheet { viewModel, state, effects ->
+            send(viewModel, PickIntent.QuantityEdited(1, "5", "6"))
+            order[140] = listOf(3, 2)
+
+            send(viewModel, PickIntent.ProductRequested(3))
+
+            val shown = latest(state)
+            assertThat(shown.productNumber).isEqualTo(3)
+            assertThat(shown.crates to shown.pieces).isEqualTo("" to "")
+            effects.expectNoEvents()
+            send(viewModel, PickIntent.SkipClicked)
+            assertThat(latest(state).productNumber).isEqualTo(2)
+        }
+    }
+
+    @Test
+    fun `requesting the shown product keeps the typed amounts`() =
+        withSheet { viewModel, state, _ ->
+            send(viewModel, PickIntent.QuantityEdited(1, "5", "6"))
+
+            send(viewModel, PickIntent.ProductRequested(1))
+
+            val shown = latest(state)
+            assertThat(shown.crates to shown.pieces).isEqualTo("5" to "6")
+        }
+
+    @Test
+    fun `a product requested while another is saved stays shown`() =
+        withSheet { viewModel, state, effects ->
+            val answer = CompletableDeferred<Unit>()
+            picking.onSavePick = { answer.await() }
+            send(viewModel, PickIntent.ConfirmClicked(1, "1", "0"))
+
+            send(viewModel, PickIntent.ProductRequested(3))
+            answer.complete(Unit)
+            runCurrent()
+
+            assertThat(latest(state).productNumber).isEqualTo(3)
+            assertThat(picking.savedPicks).containsExactly(saved(1, 1, 0))
+            effects.expectNoEvents()
+        }
+
+    @Test
+    fun `a sheet that asked to close takes input again for a requested product`() =
+        withSheet(product = 3) { viewModel, _, effects ->
+            send(viewModel, PickIntent.SkipClicked)
+            assertThat(effects.awaitItem()).isEqualTo(PickEffect.Close)
+
+            send(viewModel, PickIntent.ProductRequested(3))
+            send(viewModel, PickIntent.ConfirmClicked(3, "1", "0"))
+
+            assertThat(picking.savedPicks).containsExactly(saved(3, 1, 0))
         }
 
     @Test

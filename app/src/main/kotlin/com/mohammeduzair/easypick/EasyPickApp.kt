@@ -64,7 +64,7 @@ internal fun EasyPickApp(
         val state = rememberNavigationState(HomeKey, TopLevelKeys)
         val navigator = remember(state) { Navigator(state) }
         val entries =
-            entryProvider(fallback = ::placeholderEntry) {
+            entryProvider {
                 entryBuilders.forEach { builder -> builder(navigator) }
             }
         if (onboardingCompleted) {
@@ -129,8 +129,9 @@ private fun Shell(
             sceneStrategies =
                 listOf(
                     remember { DialogSceneStrategy() },
-                    remember { BottomSheetSceneStrategy() },
+                    // Gives up when only one pane fits, which leaves the sheet to the next one.
                     rememberListDetailSceneStrategy(),
+                    remember { BottomSheetSceneStrategy() },
                 ),
             onBack = navigator::goBack,
         )

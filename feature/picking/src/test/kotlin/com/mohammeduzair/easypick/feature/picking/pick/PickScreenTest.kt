@@ -3,6 +3,7 @@ package com.mohammeduzair.easypick.feature.picking.pick
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
@@ -10,16 +11,20 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.domain.SubmissionState
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.testing.FakePickingRepository
 import com.mohammeduzair.easypick.core.testing.SavedPick
+import com.mohammeduzair.easypick.core.testing.testPendingSubmission
 import com.mohammeduzair.easypick.core.testing.testProduct
 import com.mohammeduzair.easypick.feature.picking.VisibleProductOrder
 import org.junit.Rule
@@ -27,6 +32,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+private const val HOLD_MILLIS = 2_000L
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -43,7 +50,7 @@ class PickScreenTest {
         val viewModel =
             PickViewModel(140, 1, picking, VisibleProductOrder(), FakeFeedbackPlayer(), SavedStateHandle())
         composeRule.setContent {
-            EasyPickTheme { PickRoute(viewModel = viewModel, onClose = { closed += Unit }) }
+            EasyPickTheme { PickRoute(viewModel = viewModel, onClose = { closed += Unit }, onMoved = {}) }
         }
         composeRule.waitForIdle()
     }
@@ -133,5 +140,67 @@ class PickScreenTest {
         composeRule.waitForIdle()
 
         assertThat(picking.savedPicks).containsExactly(saved(1, 2, 0))
+    }
+
+    @Test
+    fun `a held Enter confirms one product only`() {
+        showSheet()
+
+        composeRule.onRoot().performKeyInput {
+            keyDown(Key.Enter)
+            advanceEventTime(HOLD_MILLIS)
+            keyUp(Key.Enter)
+        }
+        composeRule.waitForIdle()
+
+        assertThat(picking.savedPicks).containsExactly(saved(1, 0, 0))
+    }
+
+    @Test
+    fun `holding plus or minus keeps counting and releasing adds nothing`() {
+        showSheet()
+        type("50")
+
+        val more = holdAndRelease("One piece more")
+        assertThat(more.first).isGreaterThan(51)
+        assertThat(more.second).isEqualTo(more.first)
+
+        val less = holdAndRelease("One piece less")
+        assertThat(less.first).isLessThan(more.second - 1)
+        assertThat(less.second).isEqualTo(less.first)
+    }
+
+    /** The amount in the focused field just before and after the button is released. */
+    private fun holdAndRelease(button: String): Pair<Int, Int> {
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNodeWithContentDescription(button).performTouchInput { down(center) }
+        composeRule.mainClock.advanceTimeBy(HOLD_MILLIS)
+        val held = amount()
+        composeRule.onNodeWithContentDescription(button).performTouchInput { up() }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        return held to amount()
+    }
+
+    private fun amount(): Int =
+        focused()
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.EditableText]
+            .text
+            .toInt()
+
+    @Test
+    fun `a locked sheet has no focused field and Up and Down still change the product`() {
+        picking.emitPending(listOf(testPendingSubmission(140, SubmissionState.PENDING)))
+        showSheet()
+
+        composeRule.onNode(isFocused() and hasSetTextAction()).assertDoesNotExist()
+        composeRule.onNode(isFocused()).performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("2 - Product 2").assertExists()
+
+        composeRule.onNode(isFocused()).performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("1 - Product 1").assertExists()
     }
 }

@@ -16,6 +16,7 @@
     <string name="pick_confirm">تأكيد والتالي</string>
     <string name="pick_skip">تخطي</string>
     <string name="pick_previous">السابق</string>
+    <string name="pick_select_product">اختر منتجًا لالتقاطه.</string>
     <plurals name="pick_target">
         <item quantity="zero">المطلوب: %s وحدة</item>
         <item quantity="one">المطلوب: %s وحدة</item>

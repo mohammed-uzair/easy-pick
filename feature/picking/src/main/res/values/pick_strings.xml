@@ -16,6 +16,7 @@
     <string name="pick_confirm">Confirm and next</string>
     <string name="pick_skip">Skip</string>
     <string name="pick_previous">Previous</string>
+    <string name="pick_select_product">Select a product to pick it.</string>
     <plurals name="pick_target">
         <item quantity="one">Target: %s unit</item>
         <item quantity="other">Target: %s units</item>

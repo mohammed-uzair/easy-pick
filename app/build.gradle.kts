@@ -6,6 +6,7 @@ plugins {
     id("easypick.hilt")
     alias(libs.plugins.androidx.baselineprofile)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.roborazzi)
 }
 // Firebase needs a configuration file that is not part of the repository.
 if (file("google-services.json").exists()) {
@@ -41,6 +42,10 @@ android {
     // Libraries bring many more languages; the app has these two.
     androidResources.localeFilters += listOf("en", "ar")
 }
+roborazzi {
+    outputDir.set(file("src/test/screenshots"))
+}
+
 dependencies {
     implementation(project(":core:analytics"))
     implementation(project(":core:common"))

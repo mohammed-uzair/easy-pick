@@ -17,6 +17,7 @@ import com.mohammeduzair.easypick.core.navigation.EntryBuilder
 import com.mohammeduzair.easypick.core.navigation.Navigator
 import com.mohammeduzair.easypick.core.navigation.OnboardingKey
 import com.mohammeduzair.easypick.core.navigation.ProductsKey
+import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,11 +35,12 @@ class EasyPickAppTest {
 
     private lateinit var navigator: Navigator
 
-    // A feature that adds no destination, only to get hold of the navigator.
-    private val entryBuilders: Set<EntryBuilder> = setOf { navigator = it }
+    // The first adds no destination, it only gets hold of the navigator.
+    private val entryBuilders: Set<EntryBuilder> = setOf({ navigator = it }, standInScreens)
 
     // Stands in for the screen of the onboarding feature, which needs Hilt.
-    private val onboardingBuilders: Set<EntryBuilder> = setOf { _ -> entry<OnboardingKey> { Text(ONBOARDING) } }
+    private val onboardingBuilders: Set<EntryBuilder> =
+        setOf({ _ -> entry<OnboardingKey> { Text(ONBOARDING) } }, standInScreens)
 
     private fun show() = composeRule.setContent { EasyPickApp(entryBuilders, onboardingCompleted = true) }
 
@@ -92,10 +94,14 @@ class EasyPickAppTest {
     }
 
     @Test
-    fun `a destination without a screen shows the placeholder`() {
-        show()
+    fun `a destination without a screen is an error`() {
+        val error =
+            assertThrows(IllegalStateException::class.java) {
+                composeRule.setContent { EasyPickApp(emptySet(), onboardingCompleted = true) }
+                composeRule.waitForIdle()
+            }
 
-        composeRule.onNodeWithText("This screen is not built yet").assertIsDisplayed()
+        assertThat(error).hasMessageThat().contains("HomeKey")
     }
 
     @Test
