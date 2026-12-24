@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mohammeduzair.easypick.core.domain.SettingsRepository
 import com.mohammeduzair.easypick.core.model.AppSettings
+import com.mohammeduzair.easypick.core.navigation.PendingRouteLink
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +21,7 @@ internal class MainViewModel
     constructor(
         repository: SettingsRepository,
         private val savedState: SavedStateHandle,
+        private val pendingRoute: PendingRouteLink,
     ) : ViewModel() {
         /** Null until the settings are read. Eagerly, because the splash screen waits before anything collects. */
         val settings: StateFlow<AppSettings?> =
@@ -32,7 +34,9 @@ internal class MainViewModel
             savedState[KEY_LINK] = uri
         }
 
-        fun consumeLink() {
+        /** Called once the screen of the link shows. A [routeNumber] goes on to the list of routes. */
+        fun consumeLink(routeNumber: Int?) {
+            if (routeNumber != null) pendingRoute.routeNumber = routeNumber
             savedState[KEY_LINK] = null
         }
     }

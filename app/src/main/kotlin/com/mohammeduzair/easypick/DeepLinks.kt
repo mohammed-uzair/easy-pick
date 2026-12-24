@@ -19,12 +19,16 @@ internal fun deepLinkTarget(uri: Uri): DeepLinkTarget? {
     // Reading the query of an opaque URI such as "easypick:routes" throws.
     if (!uri.isHierarchical) return null
     val request = DeepLinkRequest(uri = uri)
-    val match = matchers.mapNotNull { it.match(request) }.maxOrNull() ?: return null
-    return DeepLinkTarget(match.backStack)
+    val match = matchers.mapNotNull { it.match(request) }.maxOrNull()
+    val routeNumber = (match?.key as? RouteLink)?.routeNumber
+    return match
+        ?.takeIf { routeNumber == null || routeNumber > 0 }
+        ?.let { DeepLinkTarget(it.backStack, routeNumber) }
 }
 
 private val matchers: List<BackStackMatcher<NavKey, NavKey>> =
     matchers("routes", serializer<RoutesKey>(), listOf(RoutesKey)) +
+        matchers("routes/{routeNumber}", serializer<RouteLink>(), listOf(RoutesKey)) +
         matchers("statistics", serializer<StatisticsKey>(), listOf(StatisticsKey)) +
         matchers("settings", serializer<SettingsKey>(), listOf(SettingsKey)) +
         matchers("report", serializer<TicketKey>(), listOf(SettingsKey, TicketKey))

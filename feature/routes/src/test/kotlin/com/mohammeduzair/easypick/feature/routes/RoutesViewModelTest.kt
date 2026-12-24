@@ -537,4 +537,65 @@ class RoutesViewModelTest {
 
             assertThat(routes.refreshStatusesCount).isEqualTo(1)
         }
+
+    @Test
+    fun `a link to a stored route asks before claiming it`() =
+        withScreen { viewModel, state, _ ->
+            viewModel.onIntent(RoutesIntent.LinkOpened(140))
+
+            assertThat(latest(state).dialog).isEqualTo(RoutesDialog.ConfirmClaim(140))
+            assertThat(routes.claimedNumbers).isEmpty()
+            assertThat(routes.refreshRoutesCount).isEqualTo(1)
+        }
+
+    @Test
+    fun `a link to a served route says so`() =
+        withScreen { viewModel, state, _ ->
+            viewModel.onIntent(RoutesIntent.LinkOpened(141))
+
+            assertThat(latest(state).dialog).isEqualTo(RoutesDialog.AlreadyServed(141))
+        }
+
+    @Test
+    fun `a link to a route another picker holds says so`() =
+        withScreen { viewModel, state, _ ->
+            viewModel.onIntent(RoutesIntent.LinkOpened(142))
+
+            assertThat(latest(state).dialog).isEqualTo(RoutesDialog.LockedByOther(142))
+        }
+
+    @Test
+    fun `a link to a route that is not stored yet refreshes first`() =
+        withScreen { viewModel, state, _ ->
+            routes.onRefreshRoutes = {
+                routes.emit(listOf(testRoute(number = 129)))
+                Outcome.Success(Unit)
+            }
+
+            viewModel.onIntent(RoutesIntent.LinkOpened(129))
+
+            assertThat(latest(state).dialog).isEqualTo(RoutesDialog.ConfirmClaim(129))
+            assertThat(routes.refreshRoutesCount).isEqualTo(2)
+            assertThat(routes.claimedNumbers).isEmpty()
+        }
+
+    @Test
+    fun `a link to an unknown route reports its number`() =
+        withScreen { viewModel, state, effects ->
+            viewModel.onIntent(RoutesIntent.LinkOpened(999))
+
+            assertThat(effects.awaitItem()).isEqualTo(RoutesEffect.ShowUnknownRoute(999))
+            assertThat(latest(state).dialog).isNull()
+        }
+
+    @Test
+    fun `a link whose refresh fails shows the reason`() =
+        withScreen { viewModel, state, effects ->
+            routes.onRefreshRoutes = { Outcome.Failure(AppError.Offline) }
+
+            viewModel.onIntent(RoutesIntent.LinkOpened(999))
+
+            assertThat(effects.awaitItem()).isEqualTo(RoutesEffect.ShowMessage(AppError.Offline.toUiText()))
+            assertThat(latest(state).dialog).isNull()
+        }
 }

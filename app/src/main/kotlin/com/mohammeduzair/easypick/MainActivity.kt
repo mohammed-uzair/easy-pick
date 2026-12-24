@@ -66,14 +66,15 @@ class MainActivity : AppCompatActivity() {
                     }
                 // The chosen theme decides the colour of the bar icons, not the one of the system.
                 SideEffect(darkTheme) { styleSystemBars(darkTheme) }
+                val linkTarget = pendingLink?.let { deepLinkTarget(it.toUri()) }
                 EasyPickApp(
                     entryBuilders,
                     shown.onboardingCompleted,
                     darkTheme = darkTheme,
                     link =
-                        pendingLink
-                            ?.let { deepLinkTarget(it.toUri()) }
-                            ?.let { WaitingLink(it, viewModel::consumeLink) },
+                        linkTarget?.let { target ->
+                            WaitingLink(target) { viewModel.consumeLink(target.routeNumber) }
+                        },
                 )
             }
         }
