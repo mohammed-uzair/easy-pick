@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.turbineScope
 import com.google.common.truth.Truth.assertThat
+import com.mohammeduzair.easypick.core.analytics.AnalyticsEvent
 import com.mohammeduzair.easypick.core.domain.SubmissionState
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.testing.FakePickingRepository
@@ -19,12 +20,26 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 private data class Vector(
     val typed: Quantity,
     val unitsPerCrate: Int,
     val saved: Quantity,
 )
+
+private class MovableClock : Clock() {
+    var now: Instant = Instant.EPOCH
+
+    override fun instant(): Instant = now
+
+    override fun getZone(): ZoneId = ZoneOffset.UTC
+
+    override fun withZone(zone: ZoneId): Clock = this
+}
 
 class PickViewModelTest {
     @get:Rule
@@ -36,7 +51,19 @@ class PickViewModelTest {
     private val feedback = FakeFeedbackPlayer()
     private val savedState = SavedStateHandle()
 
-    private fun viewModel(product: Int = 1) = PickViewModel(140, product, picking, order, feedback, savedState)
+    private val events = mutableListOf<AnalyticsEvent>()
+    private val clock = MovableClock()
+
+    private fun viewModel(
+        product: Int = 1,
+        handle: SavedStateHandle = savedState,
+    ) = PickViewModel(
+        140,
+        product,
+        picking,
+        handle,
+        PickSheetServices(order, feedback, tracker = { events += it }, clock = clock),
+    )
 
     private fun TestScope.latest(state: ReceiveTurbine<PickState>): PickState {
         runCurrent()
@@ -102,7 +129,7 @@ class PickViewModelTest {
                 picking.emit(140, listOf(testProduct(number = 1, unitsPerCrate = vector.unitsPerCrate)))
                 val typed = vector.typed
 
-                PickViewModel(140, 1, picking, order, feedback, SavedStateHandle())
+                viewModel(handle = SavedStateHandle())
                     .onIntent(PickIntent.ConfirmClicked(1, "${typed.crates}", "${typed.pieces}"))
                 runCurrent()
 
@@ -309,5 +336,54 @@ class PickViewModelTest {
                 assertThat(shown.crates to shown.pieces).isEqualTo("3" to "7")
                 state.cancelAndIgnoreRemainingEvents()
             }
+        }
+
+    private fun confirmed(
+        product: Int,
+        seconds: Long,
+        matchesTarget: Boolean,
+    ) = AnalyticsEvent.PickConfirmed(product, seconds, matchesTarget, usedFillTarget = false)
+
+    @Test
+    fun `opening and confirming a product are tracked with the time taken`() {
+        picking.emit(140, products.map { it.copy(freshLoad = Quantity(2, 0)) })
+        withSheet { viewModel, _, _ ->
+            assertThat(events).containsExactly(AnalyticsEvent.ProductOpened(1))
+            clock.now = clock.now.plusSeconds(7)
+
+            // One crate and a crate's worth of pieces are the two crates of the target.
+            send(viewModel, PickIntent.ConfirmClicked(1, "1", "40"))
+            clock.now = clock.now.plusSeconds(3)
+            send(viewModel, PickIntent.ConfirmClicked(2, "1", "0"))
+
+            assertThat(events)
+                .containsExactly(
+                    AnalyticsEvent.ProductOpened(1),
+                    confirmed(1, seconds = 7, matchesTarget = true),
+                    AnalyticsEvent.ProductOpened(2),
+                    confirmed(2, seconds = 3, matchesTarget = false),
+                    AnalyticsEvent.ProductOpened(3),
+                ).inOrder()
+        }
+    }
+
+    @Test
+    fun `a pick never matches the target without units per crate`() =
+        withSheet { viewModel, _, _ ->
+            picking.emit(140, products.map { it.copy(unitsPerCrate = 0, freshLoad = Quantity(1, 0)) })
+
+            send(viewModel, PickIntent.ConfirmClicked(1, "1", "0"))
+
+            assertThat(events).contains(confirmed(1, seconds = 0, matchesTarget = false))
+        }
+
+    @Test
+    fun `no pick is tracked while the route waits to be sent`() =
+        withSheet { viewModel, _, _ ->
+            picking.emitPending(listOf(testPendingSubmission(140, SubmissionState.PENDING)))
+
+            send(viewModel, PickIntent.ConfirmClicked(1, "1", "0"))
+
+            assertThat(events).containsExactly(AnalyticsEvent.ProductOpened(1))
         }
 }

@@ -2,6 +2,7 @@ package com.mohammeduzair.easypick.feature.picking.pick
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.mohammeduzair.easypick.core.analytics.AnalyticsEvent
 import com.mohammeduzair.easypick.core.domain.NormalisedQuantity
 import com.mohammeduzair.easypick.core.domain.PendingSubmission
 import com.mohammeduzair.easypick.core.domain.PickingRepository
@@ -12,8 +13,6 @@ import com.mohammeduzair.easypick.core.model.PickStatus
 import com.mohammeduzair.easypick.core.model.Product
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.mvi.MviViewModel
-import com.mohammeduzair.easypick.core.ui.FeedbackPlayer
-import com.mohammeduzair.easypick.feature.picking.VisibleProductOrder
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -24,6 +23,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Duration
+import java.time.Instant
 
 private const val KEY_ROUTE = "route"
 private const val KEY_PRODUCT = "product"
@@ -79,6 +80,21 @@ internal fun pickState(
     )
 }
 
+private fun pickConfirmed(
+    product: Product,
+    typed: Quantity,
+    seconds: Long,
+): AnalyticsEvent {
+    val entered = typed.normalised(product.unitsPerCrate) as? NormalisedQuantity.Valid
+    val target = product.freshLoad.normalised(product.unitsPerCrate) as? NormalisedQuantity.Valid
+    return AnalyticsEvent.PickConfirmed(
+        number = product.number,
+        seconds = seconds,
+        matchesTarget = target != null && entered?.units == target.units,
+        usedFillTarget = false,
+    )
+}
+
 /**
  * The number [step] places away from [current]. Follows [order], the list the picker came from, or all
  * products by number when the order is gone. Null past either end.
@@ -102,9 +118,8 @@ internal class PickViewModel
         @Assisted(KEY_ROUTE) private val routeNumber: Int,
         @Assisted(KEY_PRODUCT) productNumber: Int,
         private val pickingRepository: PickingRepository,
-        private val visibleOrder: VisibleProductOrder,
-        private val feedback: FeedbackPlayer,
         private val savedState: SavedStateHandle,
+        private val services: PickSheetServices,
     ) : MviViewModel<PickState, PickIntent, PickEffect>() {
         /** Taken when a product is opened, so that saving a pick can't reorder what comes next. */
         private var order = takeOrder()
@@ -120,6 +135,13 @@ internal class PickViewModel
                     pieces = savedState[KEY_PIECES],
                 ),
             )
+
+        /** When the product now on the sheet came up. */
+        private var shownAt: Instant = services.clock.instant()
+
+        init {
+            services.tracker.track(AnalyticsEvent.ProductOpened(input.value.productNumber))
+        }
 
         override val state: StateFlow<PickState> =
             combine(
@@ -167,7 +189,7 @@ internal class PickViewModel
         /** The list as it is now, or the one taken before the process was recreated. */
         private fun takeOrder(): List<Int> {
             val taken =
-                visibleOrder[routeNumber].ifEmpty { savedState.get<IntArray>(KEY_ORDER)?.toList().orEmpty() }
+                services.visibleOrder[routeNumber].ifEmpty { savedState.get<IntArray>(KEY_ORDER)?.toList().orEmpty() }
             savedState[KEY_ORDER] = taken.toIntArray()
             return taken
         }
@@ -188,6 +210,7 @@ internal class PickViewModel
             type(crates, pieces)
             // Set before launching: a second Enter arrives before the coroutine has run.
             input.update { it.copy(isBusy = true) }
+            val openedAt = shownAt
             viewModelScope.launch {
                 val number = input.value.productNumber
                 val product = pickingRepository.products(routeNumber).first().firstOrNull { it.number == number }
@@ -202,7 +225,9 @@ internal class PickViewModel
                         is NormalisedQuantity.InvalidUnitsPerCrate -> normalised.quantity
                     }
                 pickingRepository.savePick(routeNumber, number, quantity)
-                feedback.positive()
+                val seconds = Duration.between(openedAt, services.clock.instant()).seconds
+                services.tracker.track(pickConfirmed(product, typed, seconds))
+                services.feedback.positive()
                 // Another product may have been requested while this one was saved.
                 if (input.value.productNumber == number) show(step = 1)
             }
@@ -235,6 +260,8 @@ internal class PickViewModel
             savedState.set<String>(KEY_CRATES, null)
             savedState.set<String>(KEY_PIECES, null)
             input.value = PickInput(productNumber = productNumber)
+            shownAt = services.clock.instant()
+            services.tracker.track(AnalyticsEvent.ProductOpened(productNumber))
         }
 
         @AssistedFactory

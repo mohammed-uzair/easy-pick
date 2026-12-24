@@ -7,6 +7,7 @@ internal val AnalyticsEvent.eventName: String
             AnalyticsEvent.AppOpened -> "app_opened"
             is AnalyticsEvent.RouteOpened -> "route_opened"
             is AnalyticsEvent.ProductOpened -> "product_opened"
+            is AnalyticsEvent.PickConfirmed -> "pick_confirmed"
             is AnalyticsEvent.RouteSubmitted -> "route_submitted"
             is AnalyticsEvent.ScanUsed -> "scan_used"
             is AnalyticsEvent.ScreenViewed -> "screen_viewed"
@@ -15,10 +16,36 @@ internal val AnalyticsEvent.eventName: String
 internal val AnalyticsEvent.params: Map<String, Any>
     get() =
         when (this) {
-            AnalyticsEvent.AppOpened -> emptyMap()
-            is AnalyticsEvent.RouteOpened -> mapOf("route_number" to number)
-            is AnalyticsEvent.ProductOpened -> mapOf("product_number" to number)
-            is AnalyticsEvent.RouteSubmitted -> mapOf("route_number" to number, "status" to status.name.lowercase())
-            is AnalyticsEvent.ScanUsed -> mapOf("target" to target.name.lowercase())
-            is AnalyticsEvent.ScreenViewed -> mapOf("screen_name" to name)
+            AnalyticsEvent.AppOpened -> {
+                emptyMap()
+            }
+
+            is AnalyticsEvent.RouteOpened -> {
+                mapOf("route_number" to number)
+            }
+
+            is AnalyticsEvent.ProductOpened -> {
+                mapOf("product_number" to number)
+            }
+
+            is AnalyticsEvent.PickConfirmed -> {
+                mapOf(
+                    "product_number" to number,
+                    "seconds_to_confirm" to seconds,
+                    "matches_target" to matchesTarget,
+                    "used_fill_target" to usedFillTarget,
+                )
+            }
+
+            is AnalyticsEvent.RouteSubmitted -> {
+                mapOf("route_number" to number, "status" to status.name.lowercase())
+            }
+
+            is AnalyticsEvent.ScanUsed -> {
+                mapOf("target" to target.name.lowercase())
+            }
+
+            is AnalyticsEvent.ScreenViewed -> {
+                mapOf("screen_name" to name)
+            }
         }
