@@ -1,9 +1,10 @@
 package com.mohammeduzair.easypick.baselineprofile
 
 import androidx.benchmark.macro.junit4.BaselineProfileRule
-import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
+
+private const val ROUTE = 140
 
 class BaselineProfileGenerator {
     @get:Rule val rule = BaselineProfileRule()
@@ -15,8 +16,15 @@ class BaselineProfileGenerator {
             startActivityAndWait()
         }
 
-    private fun targetAppId(): String =
-        requireNotNull(InstrumentationRegistry.getArguments().getString("targetAppId")) {
-            "targetAppId is not set. Run this through the baselineProfile Gradle task."
+    /** Left out of the startup profile, which is for the code a start needs. */
+    @Test
+    fun pickingJourney() =
+        rule.collect(packageName = targetAppId()) {
+            pressHome()
+            skipOnboarding()
+            openRoutes()
+            scrollList()
+            claimRoute(ROUTE)
+            openPickSheet()
         }
 }

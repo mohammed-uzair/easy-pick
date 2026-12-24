@@ -1,0 +1,54 @@
+package com.mohammeduzair.easypick.baselineprofile
+
+import androidx.benchmark.macro.BaselineProfileMode
+import androidx.benchmark.macro.CompilationMode
+import androidx.benchmark.macro.FrameTimingMetric
+import androidx.benchmark.macro.MacrobenchmarkScope
+import androidx.benchmark.macro.junit4.MacrobenchmarkRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+private const val ITERATIONS = 10
+private const val ROUTE = 140
+
+/** Frame times of the two long lists, without compiled code and with the baseline profile. */
+@RunWith(AndroidJUnit4::class)
+class ScrollBenchmark {
+    @get:Rule val rule = MacrobenchmarkRule()
+
+    @Test
+    fun routesWithoutProfile() = measure(CompilationMode.None()) { openRoutes() }
+
+    @Test
+    fun routesWithProfile() = measure(CompilationMode.Partial(BaselineProfileMode.Require)) { openRoutes() }
+
+    @Test
+    fun productsWithoutProfile() = measure(CompilationMode.None()) { openProducts() }
+
+    @Test
+    fun productsWithProfile() = measure(CompilationMode.Partial(BaselineProfileMode.Require)) { openProducts() }
+
+    private fun MacrobenchmarkScope.openProducts() {
+        openRoutes()
+        claimRoute(ROUTE)
+    }
+
+    private fun measure(
+        compilationMode: CompilationMode,
+        openList: MacrobenchmarkScope.() -> Unit,
+    ) = rule.measureRepeated(
+        packageName = targetAppId(),
+        metrics = listOf(FrameTimingMetric()),
+        compilationMode = compilationMode,
+        iterations = ITERATIONS,
+        setupBlock = {
+            pressHome()
+            skipOnboarding()
+            openList()
+        },
+    ) {
+        scrollList()
+    }
+}
