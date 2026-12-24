@@ -26,12 +26,7 @@ fun QuantityText(
     style: TextStyle = LocalTextStyle.current,
 ) {
     val numbers = NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0])
-    val description =
-        stringResource(
-            R.string.quantity_spoken,
-            pluralStringResource(R.plurals.quantity_crates, quantity.crates, quantity.crates),
-            pluralStringResource(R.plurals.quantity_pieces, quantity.pieces, quantity.pieces),
-        )
+    val description = quantityDescription(quantity)
     Text(
         text = "${numbers.format(quantity.crates)} / ${numbers.format(quantity.pieces)}",
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
@@ -39,6 +34,15 @@ fun QuantityText(
         style = style.tabular().copy(textDirection = TextDirection.Ltr),
     )
 }
+
+/** The quantity in words, such as "4 crates, 15 pieces". */
+@Composable
+fun quantityDescription(quantity: Quantity): String =
+    stringResource(
+        R.string.quantity_spoken,
+        pluralStringResource(R.plurals.quantity_crates, quantity.crates, quantity.crates),
+        pluralStringResource(R.plurals.quantity_pieces, quantity.pieces, quantity.pieces),
+    )
 
 @PreviewLightDark
 @Composable

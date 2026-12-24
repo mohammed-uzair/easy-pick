@@ -1,6 +1,5 @@
 package com.mohammeduzair.easypick.core.ui
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.StatusStyle
@@ -29,12 +27,14 @@ fun StatusChip(
     modifier: Modifier = Modifier,
 ) {
     val colors = EasyPickTheme.status
-    when (status) {
-        RouteStatus.NOT_SERVED -> Chip(colors.open, R.string.status_open, modifier)
-        RouteStatus.SERVING -> Chip(colors.inProgress, R.string.status_in_progress, modifier)
-        RouteStatus.PARTIALLY_SERVED -> Chip(colors.partial, R.string.status_partial, modifier)
-        RouteStatus.SERVED -> Chip(colors.done, R.string.status_done, modifier)
-    }
+    val style =
+        when (status) {
+            RouteStatus.NOT_SERVED -> colors.open
+            RouteStatus.SERVING -> colors.inProgress
+            RouteStatus.PARTIALLY_SERVED -> colors.partial
+            RouteStatus.SERVED -> colors.done
+        }
+    Chip(style, statusLabel(status), modifier)
 }
 
 @Composable
@@ -43,21 +43,46 @@ fun StatusChip(
     modifier: Modifier = Modifier,
 ) {
     val colors = EasyPickTheme.status
-    when (status) {
-        PickStatus.NOT_PICKED -> Chip(colors.open, R.string.status_open, modifier)
-        PickStatus.PARTIALLY_PICKED -> Chip(colors.partial, R.string.status_partial, modifier)
-        PickStatus.PICKED -> Chip(colors.done, R.string.status_done, modifier)
-    }
+    val style =
+        when (status) {
+            PickStatus.NOT_PICKED -> colors.open
+            PickStatus.PARTIALLY_PICKED -> colors.partial
+            PickStatus.PICKED -> colors.done
+        }
+    Chip(style, statusLabel(status), modifier)
 }
+
+/** The words on the chip, for a row that reads itself out as one sentence. */
+@Composable
+fun statusLabel(status: RouteStatus): String =
+    stringResource(
+        when (status) {
+            RouteStatus.NOT_SERVED -> R.string.status_open
+            RouteStatus.SERVING -> R.string.status_in_progress
+            RouteStatus.PARTIALLY_SERVED -> R.string.status_partial
+            RouteStatus.SERVED -> R.string.status_done
+        },
+    )
+
+/** The words on the chip, for a row that reads itself out as one sentence. */
+@Composable
+fun statusLabel(status: PickStatus): String =
+    stringResource(
+        when (status) {
+            PickStatus.NOT_PICKED -> R.string.status_open
+            PickStatus.PARTIALLY_PICKED -> R.string.status_partial
+            PickStatus.PICKED -> R.string.status_done
+        },
+    )
 
 @Composable
 private fun Chip(
     style: StatusStyle,
-    @StringRes label: Int,
+    label: String,
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.semantics(mergeDescendants = true) {},
+        modifier = modifier,
         shape = MaterialTheme.shapes.small,
         color = style.container,
         contentColor = style.content,
@@ -73,7 +98,7 @@ private fun Chip(
         ) {
             // The text says the same, so the icon is not read out.
             Icon(painterResource(style.icon), contentDescription = null, Modifier.size(FilterChipDefaults.IconSize))
-            Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
+            Text(label, style = MaterialTheme.typography.labelLarge)
         }
     }
 }

@@ -1,7 +1,12 @@
 package com.mohammeduzair.easypick.core.ui
 
 import android.app.Application
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -12,8 +17,10 @@ import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.model.Category
 import com.mohammeduzair.easypick.core.model.ListFilter
+import com.mohammeduzair.easypick.core.model.PickStatus
 import com.mohammeduzair.easypick.core.model.ProductType
 import com.mohammeduzair.easypick.core.model.Quantity
+import com.mohammeduzair.easypick.core.model.RouteStatus
 import com.mohammeduzair.easypick.core.model.SortField
 import org.junit.Rule
 import org.junit.Test
@@ -105,5 +112,33 @@ class ComponentBehaviourTest {
 
         composeRule.onNodeWithContentDescription("4 crates, 15 pieces").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("1 crate, 1 piece").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a status chip is read as part of the row around it`() {
+        composeRule.setContent {
+            EasyPickTheme {
+                Row(Modifier.clickable {}) { StatusChip(RouteStatus.SERVED) }
+            }
+        }
+
+        composeRule.onNodeWithText("Done").assertHasClickAction()
+    }
+
+    @Test
+    fun `a row can name a status and a quantity in the same words`() {
+        composeRule.setContent {
+            EasyPickTheme {
+                Column {
+                    Text("Route: ${statusLabel(RouteStatus.SERVING)}")
+                    Text("Product: ${statusLabel(PickStatus.PARTIALLY_PICKED)}")
+                    Text("Total: ${quantityDescription(Quantity(crates = 2, pieces = 1))}")
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Route: In progress").assertIsDisplayed()
+        composeRule.onNodeWithText("Product: Partial").assertIsDisplayed()
+        composeRule.onNodeWithText("Total: 2 crates, 1 piece").assertIsDisplayed()
     }
 }
