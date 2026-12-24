@@ -4,7 +4,9 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -133,7 +135,7 @@ private fun Shell(
                     selected = tab.key == state.topLevelKey,
                     onClick = { navigator.navigate(tab.key) },
                     icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                    label = { Text(stringResource(tab.label)) },
+                    label = { TabLabel(stringResource(tab.label)) },
                     colors = itemColors,
                 )
             }
@@ -153,4 +155,20 @@ private fun Shell(
             onBack = navigator::goBack,
         )
     }
+}
+
+/** A long name shrinks at large font sizes instead of breaking inside the word. */
+@Composable
+private fun TabLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    val size = LocalTextStyle.current.fontSize
+    Text(
+        text = text,
+        modifier = modifier,
+        autoSize = TextAutoSize.StepBased(minFontSize = size * 0.5f, maxFontSize = size),
+        softWrap = false,
+        maxLines = 1,
+    )
 }
