@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.PrimaryButton
 import com.mohammeduzair.easypick.core.designsystem.formattedNumber
+import com.mohammeduzair.easypick.core.designsystem.readableWidth
 import com.mohammeduzair.easypick.core.mvi.CollectEffects
 import kotlinx.coroutines.launch
 
@@ -77,7 +78,7 @@ internal fun OnboardingScreen(
 ) {
     Scaffold(modifier = modifier) { innerPadding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(innerPadding),
+            modifier = Modifier.fillMaxSize().padding(innerPadding).readableWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             SkipRow(state, onIntent)
