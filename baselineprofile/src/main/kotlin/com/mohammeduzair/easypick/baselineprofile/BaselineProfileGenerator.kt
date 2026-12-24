@@ -11,6 +11,10 @@ class BaselineProfileGenerator {
     fun startup() =
         rule.collect(packageName = targetAppId(), includeInStartupProfile = true) {
             pressHome()
+            // Most starts are a returning user's, so the profiled one comes after onboarding.
+            skipOnboarding()
+            killProcess()
+            pressHome()
             startActivityAndWait()
         }
 
