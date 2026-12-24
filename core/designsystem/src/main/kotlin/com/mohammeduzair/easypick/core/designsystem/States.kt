@@ -25,7 +25,7 @@ fun LoadingState(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    CenteredColumn(modifier) {
+    CenteredColumn(modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         CircularProgressIndicator()
         Text(text, textAlign = TextAlign.Center)
     }

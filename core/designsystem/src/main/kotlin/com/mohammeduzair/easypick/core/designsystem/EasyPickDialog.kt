@@ -18,7 +18,7 @@ fun EasyPickDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onConfirm) { Text(text.confirmLabel) } },
-        modifier = modifier,
+        modifier = modifier.announcedTitle(text.title),
         dismissButton =
             text.dismissLabel?.let { label -> { TextButton(onClick = onDismiss) { Text(label) } } },
         title = { Text(text.title) },

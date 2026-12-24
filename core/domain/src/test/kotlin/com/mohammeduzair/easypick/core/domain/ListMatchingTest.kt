@@ -54,6 +54,14 @@ class ListMatchingTest {
     }
 
     @Test
+    fun `search finds a number typed in Arabic digits`() {
+        val list = listOf(route(129), route(130))
+
+        assertThat(routeNumbers("\u0661\u0662\u0669", list = list)).containsExactly(129)
+        assertThat(productNumbers("\u0661\u0662")).containsExactly(1712)
+    }
+
+    @Test
     fun `search uses the Arabic name only in Arabic and only when there is one`() {
         assertThat(routeNumbers("السوق", arabic = true)).containsExactly(134)
         assertThat(routeNumbers("Grand", arabic = true)).isEmpty()

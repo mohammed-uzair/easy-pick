@@ -20,7 +20,7 @@ fun FilterButton(
     modifier: Modifier = Modifier,
 ) {
     IconButton(onClick = onClick, modifier = modifier.size(EasyPickTheme.spacing.touchTarget)) {
-        BadgedBox(badge = { if (activeCount > 0) Badge { Text(formatCount(activeCount)) } }) {
+        BadgedBox(badge = { if (activeCount > 0) Badge { Text(formattedNumber(activeCount)) } }) {
             Icon(painterResource(R.drawable.ic_filter), contentDescription = contentDescription)
         }
     }

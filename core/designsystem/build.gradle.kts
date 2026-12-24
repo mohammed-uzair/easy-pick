@@ -13,6 +13,7 @@ roborazzi {
 }
 
 dependencies {
+    testImplementation(project(":core:testing"))
     testImplementation(libs.bundles.unit.test)
     testImplementation(libs.bundles.robolectric.test)
 }

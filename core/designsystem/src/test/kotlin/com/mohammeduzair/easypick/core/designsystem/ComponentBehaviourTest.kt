@@ -1,8 +1,18 @@
 package com.mohammeduzair.easypick.core.designsystem
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -13,6 +23,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.mohammeduzair.easypick.core.testing.assertAccessible
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,5 +99,50 @@ class ComponentBehaviourTest {
         composeRule.onNode(hasSetTextAction()).assertTextContains("")
         query = "harbour"
         composeRule.onNode(hasSetTextAction()).assertTextContains("harbour")
+    }
+
+    @Test
+    fun `a spoken row is one node that can still be clicked`() {
+        var clicks = 0
+        composeRule.setContent {
+            EasyPickTheme {
+                Column(Modifier.clickable(role = Role.Button) { clicks++ }.spokenRow("Route 129, open")) {
+                    Text("129", Modifier.clearAndSetSemantics {})
+                    Text("Open", Modifier.clearAndSetSemantics {})
+                }
+            }
+        }
+        composeRule
+            .onNodeWithContentDescription("Route 129, open")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performClick()
+        composeRule.onNodeWithText("Open").assertDoesNotExist()
+        assertThat(clicks).isEqualTo(1)
+        composeRule.assertAccessible()
+    }
+
+    @Test
+    fun `a dialog is announced by its title`() {
+        composeRule.setContent {
+            EasyPickTheme {
+                EasyPickDialog(
+                    text = DialogText("Discard changes?", "Your changes are not saved.", "Discard", "Cancel"),
+                    onConfirm = {},
+                    onDismiss = {},
+                )
+            }
+        }
+        composeRule
+            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Discard changes?"))
+            .assertExists()
+        composeRule.assertAccessible()
+    }
+
+    @Test
+    fun `loading is announced politely`() {
+        composeRule.setContent { EasyPickTheme { LoadingState(text = "Loading") } }
+        composeRule
+            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+            .assertExists()
     }
 }

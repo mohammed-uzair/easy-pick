@@ -70,7 +70,7 @@ fun displayedName(
 ): String = nameArabic?.takeIf { arabic && it.isNotBlank() } ?: name
 
 private fun Listed.contains(text: String): Boolean =
-    number.toString().contains(text) || name.contains(text, ignoreCase = true)
+    number.toString().contains(text.asciiDigits()) || name.contains(text, ignoreCase = true)
 
 private fun Listed.passes(filter: ListFilter): Boolean =
     (filter.categories.isEmpty() || filter.categories.any { it.group() in groups }) &&
