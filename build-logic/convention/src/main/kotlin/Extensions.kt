@@ -64,6 +64,8 @@ internal fun Project.configureAndroid(extension: CommonExtension) {
     // Only raises the version where Robolectric already brings the library; a constraint adds nothing by itself.
     // On implementation so it reaches every classpath, including :core:testing, which exports Robolectric.
     dependencies.constraints.add("implementation", catalog.lib("bouncycastle-provider"))
+    // Same for Guava, which Firebase, CameraX and coroutines bring at older versions.
+    dependencies.constraints.add("implementation", catalog.lib("guava"))
     // Registered by AGP's built-in Kotlin; no org.jetbrains.kotlin.android plugin.
     extensions.configure<KotlinAndroidProjectExtension> {
         jvmToolchain(catalog.int("jvmToolchain"))
