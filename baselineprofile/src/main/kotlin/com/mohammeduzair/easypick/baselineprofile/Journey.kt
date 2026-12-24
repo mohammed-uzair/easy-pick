@@ -28,6 +28,7 @@ internal const val ROUTE = 140
 private const val TIMEOUT_MS = 30_000L
 private const val SHORT_TIMEOUT_MS = 3_000L
 private const val MOST_SCROLLS = 10
+private const val MOST_TAPS = 5
 private const val SCROLL_STEP = 0.5f
 
 // Keeps a swipe away from the edges, where the system would take it as a gesture of its own.
@@ -61,19 +62,31 @@ internal fun MacrobenchmarkScope.scrollList() {
 
 /** From the route list to the products. A route claimed by an earlier run can be claimed again. */
 internal fun MacrobenchmarkScope.claimRoute(number: Int) {
-    findByScrolling(By.desc(Pattern.compile("Route $number, .+"))).click()
-    device.wait(Until.findObject(SERVE_BUTTON), SHORT_TIMEOUT_MS)?.click()
+    val row = By.desc(Pattern.compile("Route $number, .+"))
+    findByScrolling(row)
+    tapUntilShown(row, SERVE_BUTTON).click()
     await(PRODUCT_ROW)
 }
 
 /** From the products to the pick of the first one shown. */
 internal fun MacrobenchmarkScope.openPickSheet() {
-    await(PRODUCT_ROW).click()
-    await(PICK_SHEET)
+    tapUntilShown(PRODUCT_ROW, PICK_SHEET)
 }
 
 private fun MacrobenchmarkScope.await(selector: BySelector): UiObject2 =
     requireNotNull(device.wait(Until.findObject(selector), TIMEOUT_MS)) { "Not on screen: $selector" }
+
+/** A list row ignores taps while its screen is still coming in, so it is tapped until that has an effect. */
+private fun MacrobenchmarkScope.tapUntilShown(
+    row: BySelector,
+    expected: BySelector,
+): UiObject2 {
+    repeat(MOST_TAPS) {
+        await(row).click()
+        device.wait(Until.findObject(expected), SHORT_TIMEOUT_MS)?.let { return it }
+    }
+    return await(expected)
+}
 
 private fun MacrobenchmarkScope.fling(direction: Direction) {
     val list = largestList()
