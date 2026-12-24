@@ -68,7 +68,7 @@ flowchart LR
 
 ## Quality gates
 
-`qualityFull` runs in CI on every push to `main` and every pull request: formatting (Spotless, ktlint), detekt with Compose rules, Android Lint with warnings as errors, module rules, unit tests, screenshot checks (Roborazzi), line coverage of at least 80 % on domain and data (and ViewModels, once they exist), and debug and release builds. CI also fails on stale dependency lock files.
+`qualityFull` runs in CI on every push to `main` and every pull request: formatting (Spotless, ktlint), detekt with Compose rules, Android Lint with warnings as errors, module rules, unit tests, screenshot checks (Roborazzi), line coverage of at least 80 % on domain, data and view models, and debug and release builds. CI also fails on stale dependency lock files.
 
 ## Decisions
 
