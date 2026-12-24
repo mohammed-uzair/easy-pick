@@ -29,6 +29,13 @@ class PickScreenshotTest : ScreenshotTest() {
     fun largeText() = pick("pick_large_text", PickSamples.content, fontScale = 1.5f)
 
     @Test
+    fun scale2() = pick("pick_scale2", PickSamples.content, fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "+ar")
+    fun scale2Arabic() = pick("pick_scale2_arabic", PickSamples.content, 2f, LayoutDirection.Rtl)
+
+    @Test
     @Config(qualifiers = "+ar")
     fun arabic() = pick("pick_arabic", PickSamples.content, layoutDirection = LayoutDirection.Rtl)
 }

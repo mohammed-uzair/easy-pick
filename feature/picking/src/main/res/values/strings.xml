@@ -6,6 +6,8 @@
     <string name="products_search">Search</string>
     <string name="products_filter">Filter and sort</string>
     <string name="products_row">%1$s - %2$s</string>
+    <string name="products_row_spoken">Product %1$s, %2$s, %3$s.
+        Truck stock: %4$s. Fresh load: %5$s. Total: %6$s</string>
     <string name="products_truck">Truck</string>
     <string name="products_fresh">Fresh</string>
     <string name="products_total">Total</string>

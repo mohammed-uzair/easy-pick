@@ -47,6 +47,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.PrimaryButton
+import com.mohammeduzair.easypick.core.designsystem.announcedTitle
 import com.mohammeduzair.easypick.core.designsystem.formattedId
 import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 import com.mohammeduzair.easypick.core.domain.displayedName
@@ -95,10 +96,15 @@ private fun PickContent(
     onIntent: (PickIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val locale = LocalConfiguration.current.locales[0]
+    val name = displayedName(state.name, state.nameArabic, locale.language == "ar")
+    val title = stringResource(R.string.pick_title, formattedId(state.productNumber), name)
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
+                // Said when the sheet or pane appears, and again for each further product.
+                .announcedTitle(title)
                 // Up and Down change the product from any field or button, without saving.
                 .onPreviewKeyEvent { event ->
                     val intent =
@@ -114,7 +120,7 @@ private fun PickContent(
                 .padding(bottom = EasyPickTheme.spacing.medium),
         verticalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.compact),
     ) {
-        ProductDetails(state)
+        ProductDetails(state, title)
         // New fields for each product, filled with its saved amounts.
         key(state.productNumber) { Entry(state, onIntent) }
     }
@@ -123,13 +129,12 @@ private fun PickContent(
 @Composable
 private fun ProductDetails(
     state: PickState,
+    title: String,
     modifier: Modifier = Modifier,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
-    val name = displayedName(state.name, state.nameArabic, locale.language == "ar")
     Column(modifier, verticalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.small)) {
         Text(
-            text = stringResource(R.string.pick_title, formattedId(state.productNumber), name),
+            text = title,
             modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleLarge,
         )

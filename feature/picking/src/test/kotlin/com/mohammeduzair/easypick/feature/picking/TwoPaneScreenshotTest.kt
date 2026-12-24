@@ -21,4 +21,18 @@ class TwoPaneScreenshotTest : ScreenshotTest() {
         capture("two_panes_arabic", layoutDirection = LayoutDirection.Rtl) {
             ProductsAndPick(ProductsSamples.arabicContent) { PickScreen(PickSamples.content, onIntent = {}) }
         }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-mdpi")
+    fun twoPanesScale2() =
+        capture("two_panes_scale2", fontScale = 2f) {
+            ProductsAndPick { PickScreen(PickSamples.content, onIntent = {}) }
+        }
+
+    @Test
+    @Config(qualifiers = "+ar-w1280dp-h800dp-mdpi")
+    fun twoPanesScale2Arabic() =
+        capture("two_panes_scale2_arabic", fontScale = 2f, layoutDirection = LayoutDirection.Rtl) {
+            ProductsAndPick(ProductsSamples.arabicContent) { PickScreen(PickSamples.content, onIntent = {}) }
+        }
 }

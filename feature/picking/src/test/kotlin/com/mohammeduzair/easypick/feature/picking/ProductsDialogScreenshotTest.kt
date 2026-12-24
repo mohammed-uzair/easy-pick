@@ -50,6 +50,47 @@ class ProductsDialogScreenshotTest(
             LayoutDirection.Rtl,
         )
 
+    @Test
+    @Config(fontScale = 2f)
+    fun nothingPickedScale2() = capture("dialog_nothing_picked_scale2", ProductsSamples.nothingPicked)
+
+    @Test
+    @Config(fontScale = 2f)
+    fun confirmFinishScale2() = capture("dialog_finish_scale2", ProductsSamples.confirmFinish)
+
+    @Test
+    @Config(fontScale = 2f)
+    fun confirmLeaveScale2() = capture("dialog_leave_scale2", ProductsSamples.confirmLeave)
+
+    @Test
+    @Config(fontScale = 2f)
+    fun confirmDiscardScale2() = capture("dialog_discard_scale2", ProductsSamples.confirmDiscard)
+
+    @Test
+    @Config(qualifiers = "+ar", fontScale = 2f)
+    fun nothingPickedScale2Arabic() =
+        captureArabic("dialog_nothing_picked_scale2_arabic", ProductsSamples.nothingPicked)
+
+    @Test
+    @Config(qualifiers = "+ar", fontScale = 2f)
+    fun confirmFinishScale2Arabic() =
+        captureArabic("dialog_finish_scale2_arabic", ProductsSamples.confirmFinish)
+
+    @Test
+    @Config(qualifiers = "+ar", fontScale = 2f)
+    fun confirmLeaveScale2Arabic() =
+        captureArabic("dialog_leave_scale2_arabic", ProductsSamples.confirmLeave)
+
+    @Test
+    @Config(qualifiers = "+ar", fontScale = 2f)
+    fun confirmDiscardScale2Arabic() =
+        captureArabic("dialog_discard_scale2_arabic", ProductsSamples.confirmDiscard)
+
+    private fun captureArabic(
+        name: String,
+        state: ProductsState,
+    ) = capture(name, ProductsSamples.arabicContent.copy(dialog = state.dialog), LayoutDirection.Rtl)
+
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
         name: String,

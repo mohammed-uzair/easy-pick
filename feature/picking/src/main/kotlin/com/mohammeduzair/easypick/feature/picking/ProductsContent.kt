@@ -19,7 +19,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
@@ -30,11 +33,14 @@ import com.mohammeduzair.easypick.core.designsystem.SearchActions
 import com.mohammeduzair.easypick.core.designsystem.SearchField
 import com.mohammeduzair.easypick.core.designsystem.formattedId
 import com.mohammeduzair.easypick.core.designsystem.formattedNumber
+import com.mohammeduzair.easypick.core.designsystem.spokenRow
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.ui.QuantityText
 import com.mohammeduzair.easypick.core.ui.SearchInputButtons
 import com.mohammeduzair.easypick.core.ui.StatusChip
 import com.mohammeduzair.easypick.core.ui.asString
+import com.mohammeduzair.easypick.core.ui.quantityDescription
+import com.mohammeduzair.easypick.core.ui.statusLabel
 import com.mohammeduzair.easypick.core.ui.toUiText
 
 /** The header, the search and the products of a route that has some. */
@@ -96,11 +102,13 @@ private fun ProgressHeader(
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            stringResource(
-                R.string.products_progress,
-                formattedNumber(state.pickedCount),
-                formattedNumber(state.totalCount),
-            ),
+            text =
+                stringResource(
+                    R.string.products_progress,
+                    formattedNumber(state.pickedCount),
+                    formattedNumber(state.totalCount),
+                ),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
 }
@@ -156,14 +164,30 @@ private fun ProductRow(
 ) {
     // dropUnlessResumed ignores a tap that arrives while the next screen is already sliding in.
     val onClick = dropUnlessResumed { onIntent(ProductsIntent.ProductClicked(product.number)) }
+    // The row is read as one sentence, so what it shows is left out of the semantics.
     ListItem(
         onClick = onClick,
-        modifier = modifier,
-        supportingContent = { ProductDetails(product) },
+        modifier = modifier.spokenRow(spokenProduct(product)),
+        supportingContent = { ProductDetails(product, Modifier.clearAndSetSemantics {}) },
     ) {
-        Text(stringResource(R.string.products_row, formattedId(product.number), product.name))
+        Text(
+            text = stringResource(R.string.products_row, formattedId(product.number), product.name),
+            modifier = Modifier.clearAndSetSemantics {},
+        )
     }
 }
+
+@Composable
+private fun spokenProduct(product: ProductItem): String =
+    stringResource(
+        R.string.products_row_spoken,
+        formattedId(product.number),
+        product.name,
+        statusLabel(product.status),
+        quantityDescription(product.truckStock),
+        quantityDescription(product.freshLoad),
+        quantityDescription(product.totalStock),
+    )
 
 /** Below the name and wrapping, so that nothing is cut off at large text sizes. */
 @Composable

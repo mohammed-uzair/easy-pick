@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.testing.FakePickingRepository
+import com.mohammeduzair.easypick.core.testing.assertAccessible
 import com.mohammeduzair.easypick.core.testing.testProduct
 import com.mohammeduzair.easypick.feature.picking.pick.FakeFeedbackPlayer
 import com.mohammeduzair.easypick.feature.picking.pick.PickRoute
@@ -55,6 +56,7 @@ class TwoPaneTest {
             }
         }
         composeRule.onAllNodes(isRoot()).assertCountEquals(1)
+        composeRule.assertAccessible()
         pieces().performTextInput("7")
 
         size = Compact
@@ -63,6 +65,7 @@ class TwoPaneTest {
         // The sheet is a window of its own.
         composeRule.onAllNodes(isRoot()).assertCountEquals(2)
         pieces().assertTextContains("7")
+        composeRule.assertAccessible()
 
         size = Wide
         composeRule.waitForIdle()

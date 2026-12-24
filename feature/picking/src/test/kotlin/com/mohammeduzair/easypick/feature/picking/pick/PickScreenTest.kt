@@ -2,9 +2,15 @@ package com.mohammeduzair.easypick.feature.picking.pick
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isFocused
@@ -24,6 +30,7 @@ import com.mohammeduzair.easypick.core.domain.SubmissionState
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.testing.FakePickingRepository
 import com.mohammeduzair.easypick.core.testing.SavedPick
+import com.mohammeduzair.easypick.core.testing.assertAccessible
 import com.mohammeduzair.easypick.core.testing.testPendingSubmission
 import com.mohammeduzair.easypick.core.testing.testProduct
 import com.mohammeduzair.easypick.feature.picking.VisibleProductOrder
@@ -53,6 +60,7 @@ class PickScreenTest {
             EasyPickTheme { PickRoute(viewModel = viewModel, onClose = { closed += Unit }, onMove = {}) }
         }
         composeRule.waitForIdle()
+        composeRule.assertAccessible()
     }
 
     private fun focused() = composeRule.onNode(isFocused() and hasSetTextAction())
@@ -188,6 +196,49 @@ class PickScreenTest {
             .config[SemanticsProperties.EditableText]
             .text
             .toInt()
+
+    @Test
+    fun `every state has labelled controls of a touchable size`() {
+        var state by mutableStateOf(PickSamples.content)
+        composeRule.setContent { EasyPickTheme { PickScreen(state, onIntent = {}) } }
+
+        with(PickSamples) { listOf(loading, untouched, content, invalidUnits, locked) }.forEach {
+            state = it
+            composeRule.waitForIdle()
+            composeRule.assertAccessible()
+        }
+    }
+
+    @Test
+    fun `the sheet is named after the product and the total is announced politely`() {
+        showSheet()
+
+        composeRule
+            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "1 - Product 1"))
+            .assertExists()
+        composeRule
+            .onNodeWithText("0 crates, 0 pieces = 0 units")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+
+        press(Key.DirectionDown)
+
+        composeRule
+            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "2 - Product 2"))
+            .assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "+ar-rEG")
+    fun `the fields show Arabic digits and save what was typed in either set`() {
+        showSheet()
+
+        type("1")
+        type("٢")
+
+        focused().assertTextContains("١٢")
+        press(Key.Enter)
+        assertThat(picking.savedPicks).containsExactly(saved(1, 0, 12))
+    }
 
     @Test
     fun `a locked sheet has no focused field and Up and Down still change the product`() {

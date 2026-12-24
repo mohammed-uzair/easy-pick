@@ -6,6 +6,8 @@
     <string name="products_search">بحث</string>
     <string name="products_filter">التصفية والترتيب</string>
     <string name="products_row">%1$s - %2$s</string>
+    <string name="products_row_spoken">منتج %1$s، %2$s، %3$s.
+        مخزون الشاحنة: %4$s. الحمولة الطازجة: %5$s. الإجمالي: %6$s</string>
     <string name="products_truck">مخزون الشاحنة</string>
     <string name="products_fresh">الحمولة الطازجة</string>
     <string name="products_total">الإجمالي</string>

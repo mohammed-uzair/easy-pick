@@ -11,6 +11,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.mohammeduzair.easypick.core.designsystem.DialogText
 import com.mohammeduzair.easypick.core.designsystem.EasyPickDialog
+import com.mohammeduzair.easypick.core.designsystem.announcedTitle
 import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 
 @Composable
@@ -82,6 +83,7 @@ private fun LeaveDialog(
     onIntent: (ProductsIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val title = stringResource(R.string.products_leave_title)
     AlertDialog(
         onDismissRequest = { onIntent(ProductsIntent.DialogDismissed) },
         confirmButton = {
@@ -97,8 +99,8 @@ private fun LeaveDialog(
                 }
             }
         },
-        modifier = modifier,
-        title = { Text(stringResource(R.string.products_leave_title)) },
+        modifier = modifier.announcedTitle(title),
+        title = { Text(title) },
         text = { Text(stringResource(R.string.products_leave_message)) },
     )
 }

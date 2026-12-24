@@ -2,19 +2,32 @@ package com.mohammeduzair.easypick.feature.picking
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.testing.FakePickingRepository
 import com.mohammeduzair.easypick.core.testing.FakeRouteRepository
 import com.mohammeduzair.easypick.core.testing.FakeSettingsRepository
+import com.mohammeduzair.easypick.core.testing.assertAccessible
 import com.mohammeduzair.easypick.core.testing.testPick
 import com.mohammeduzair.easypick.core.testing.testProduct
 import com.mohammeduzair.easypick.feature.picking.pick.FakeFeedbackPlayer
@@ -25,6 +38,16 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
 
+private const val MAX_TABS = 10
+
+/** Controls take the focus only outside touch mode, as with a keyboard attached. */
+private object Keyboard : InputModeManager {
+    override val inputMode = InputMode.Keyboard
+
+    override fun requestInputMode(inputMode: InputMode) = false
+}
+
+@OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp")
 class ProductsScreenTest {
@@ -35,6 +58,7 @@ class ProductsScreenTest {
 
     private fun show(state: ProductsState) {
         composeRule.setContent { EasyPickTheme { ProductsScreen(state, intents::add) } }
+        composeRule.assertAccessible()
     }
 
     private fun tap(text: String) = composeRule.onNodeWithText(text).performClick()
@@ -59,25 +83,56 @@ class ProductsScreenTest {
                 SavedStateHandle(),
             )
         composeRule.setContent {
-            EasyPickTheme {
-                ProductsRoute(
-                    viewModel = viewModel,
-                    onOpenPick = opened::add,
-                    onOpenScanner = { scans += Unit },
-                    onClose = { closed += Unit },
-                )
+            CompositionLocalProvider(LocalInputModeManager provides Keyboard) {
+                EasyPickTheme {
+                    ProductsRoute(
+                        viewModel = viewModel,
+                        onOpenPick = opened::add,
+                        onOpenScanner = { scans += Unit },
+                        onClose = { closed += Unit },
+                    )
+                }
             }
         }
+        composeRule.assertAccessible()
     }
+
+    private fun focusedDescription(): String =
+        composeRule
+            .onNode(isFocused())
+            .fetchSemanticsNode()
+            .config
+            .getOrNull(SemanticsProperties.ContentDescription)
+            .orEmpty()
+            .joinToString()
 
     @Test
     fun `tapping a product opens it`() {
         val opened = mutableListOf<Int>()
         showRoute(opened = opened)
 
-        tap("1 - Milk")
+        composeRule.onNodeWithContentDescription("Product 1, Milk", substring = true).performClick()
         composeRule.waitForIdle()
 
+        assertThat(opened).containsExactly(1)
+    }
+
+    @Test
+    fun `Tab reaches the filter and a product, and Enter opens it`() {
+        val opened = mutableListOf<Int>()
+        showRoute(opened = opened)
+        composeRule.onNode(hasSetTextAction()).requestFocus()
+
+        val visited = mutableListOf<String>()
+        while (visited.size < MAX_TABS && visited.lastOrNull()?.startsWith("Product 1, Milk") != true) {
+            composeRule.onNode(isFocused()).performKeyInput { pressKey(Key.Tab) }
+            composeRule.waitForIdle()
+            visited += focusedDescription()
+        }
+        composeRule.onNode(isFocused()).performKeyInput { pressKey(Key.Enter) }
+        composeRule.waitForIdle()
+
+        assertThat(visited).containsAtLeast("Scan a code", "Filter and sort").inOrder()
         assertThat(opened).containsExactly(1)
     }
 
@@ -166,6 +221,6 @@ class ProductsScreenTest {
         show(ProductsSamples.content)
 
         composeRule.onNodeWithText("1 of 3 picked").assertExists()
-        composeRule.onNodeWithText("1001 - Butter Croissant").assertExists()
+        composeRule.onNodeWithContentDescription("Product 1001, Butter Croissant", substring = true).assertExists()
     }
 }

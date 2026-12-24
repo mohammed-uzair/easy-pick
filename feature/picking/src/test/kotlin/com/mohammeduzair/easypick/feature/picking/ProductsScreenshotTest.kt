@@ -41,6 +41,22 @@ class ProductsScreenshotTest : ScreenshotTest() {
     fun largeText() = products("content_large_text", ProductsSamples.notSent, fontScale = 1.5f)
 
     @Test
+    fun contentScale2() = products("content_scale2", ProductsSamples.content, fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "+ar")
+    fun contentScale2Arabic() =
+        products("content_scale2_arabic", ProductsSamples.arabicContent, 2f, LayoutDirection.Rtl)
+
+    @Test
+    fun notSentScale2() = products("not_sent_scale2", ProductsSamples.notSent, fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "+ar")
+    fun notSentScale2Arabic() =
+        products("not_sent_scale2_arabic", ProductsSamples.arabicNotSent, 2f, LayoutDirection.Rtl)
+
+    @Test
     @Config(qualifiers = "+ar")
     fun arabic() = products("content_arabic", ProductsSamples.arabicNotSent, layoutDirection = LayoutDirection.Rtl)
 }
