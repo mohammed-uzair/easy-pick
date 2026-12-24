@@ -1,11 +1,13 @@
 package com.mohammeduzair.easypick.feature.routes
 
 import android.app.Application
+import android.content.pm.ApplicationInfo
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -52,15 +54,25 @@ class RoutesDialogScreenshotTest(
 
     @Test
     @Config(fontScale = 2f, qualifiers = "+ar")
-    fun confirmScale2Arabic() = capture("dialog_confirm_scale2_arabic", RoutesSamples.confirm, LayoutDirection.Rtl)
+    fun confirmScale2Arabic() = captureArabic("dialog_confirm_scale2_arabic", RoutesSamples.confirm)
 
     @Test
     @Config(fontScale = 2f, qualifiers = "+ar")
-    fun servedScale2Arabic() = capture("dialog_served_scale2_arabic", RoutesSamples.served, LayoutDirection.Rtl)
+    fun servedScale2Arabic() = captureArabic("dialog_served_scale2_arabic", RoutesSamples.served)
 
     @Test
     @Config(fontScale = 2f, qualifiers = "+ar")
-    fun lockedScale2Arabic() = capture("dialog_locked_scale2_arabic", RoutesSamples.locked, LayoutDirection.Rtl)
+    fun lockedScale2Arabic() = captureArabic("dialog_locked_scale2_arabic", RoutesSamples.locked)
+
+    private fun captureArabic(
+        name: String,
+        state: RoutesState,
+    ) {
+        // A dialog has its own window, which stays left to right unless the application supports the other way.
+        val application = ApplicationProvider.getApplicationContext<Application>()
+        application.applicationInfo.flags = application.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
+        capture(name, RoutesSamples.arabic.copy(error = null, dialog = state.dialog), LayoutDirection.Rtl)
+    }
 
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
