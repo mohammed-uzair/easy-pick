@@ -39,16 +39,13 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
 
       # Each journey gets a run of its own: the app keeps one settings store per process.
-      # A journey is skipped while its class does not exist.
       - name: Pick a route
-        if: hashFiles('app/src/androidTest/**/PickRouteJourneyTest.kt') != ''
         run: >-
           ./gradlew :app:ciApi36DebugAndroidTest
           -Pandroid.testInstrumentationRunnerArguments.class=com.mohammeduzair.easypick.PickRouteJourneyTest
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 
       - name: Pick a route offline
-        if: hashFiles('app/src/androidTest/**/PickRouteOfflineJourneyTest.kt') != ''
         run: >-
           ./gradlew :app:ciApi36DebugAndroidTest
           -Pandroid.testInstrumentationRunnerArguments.class=com.mohammeduzair.easypick.PickRouteOfflineJourneyTest
