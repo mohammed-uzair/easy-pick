@@ -15,6 +15,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.intl.LocaleList
+import androidx.core.net.toUri
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.navigation.EntryBuilder
 import com.mohammeduzair.easypick.core.navigation.Navigator
@@ -179,5 +180,62 @@ class EasyPickAppTest {
         composeRule.runOnIdle { navigator.goBack() }
         composeRule.onNodeWithText("المسارات").assertIsSelected()
         composeRule.assertAccessible()
+    }
+
+    @Test
+    fun `a link opens its screen and back walks to Home`() {
+        var target by mutableStateOf(deepLinkTarget("easypick://report".toUri()))
+        composeRule.setContent {
+            EasyPickApp(
+                entryBuilders,
+                onboardingCompleted = true,
+                link = target?.let { WaitingLink(it) { target = null } },
+            )
+        }
+
+        composeRule.onNodeWithText(REPORT_SCREEN).assertIsDisplayed()
+        composeRule.assertAccessible()
+
+        pressBack()
+        composeRule.onNodeWithText("Settings").assertIsSelected()
+        composeRule.onNodeWithText(REPORT_SCREEN).assertDoesNotExist()
+
+        pressBack()
+        composeRule.onNodeWithText("Home").assertIsSelected()
+    }
+
+    @Test
+    fun `a link waits for onboarding and opens once`() {
+        var completed by mutableStateOf(false)
+        var target by mutableStateOf(deepLinkTarget("easypick://statistics".toUri()))
+        var consumed = 0
+        val restorationTester = StateRestorationTester(composeRule)
+        restorationTester.setContent {
+            EasyPickApp(
+                onboardingBuilders,
+                onboardingCompleted = completed,
+                link =
+                    target?.let {
+                        WaitingLink(it) {
+                            consumed++
+                            target = null
+                        }
+                    },
+            )
+        }
+        composeRule.onNodeWithText(ONBOARDING).assertIsDisplayed()
+        assertThat(consumed).isEqualTo(0)
+
+        completed = true
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Statistics").assertIsSelected()
+        assertThat(consumed).isEqualTo(1)
+        composeRule.onNodeWithText("Home").performClick()
+
+        restorationTester.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithText("Home").assertIsSelected()
+        assertThat(consumed).isEqualTo(1)
     }
 }

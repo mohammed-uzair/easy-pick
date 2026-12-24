@@ -10,6 +10,16 @@ class EventEncodingTest {
             AnalyticsEvent.AppOpened to ("app_opened" to emptyMap()),
             AnalyticsEvent.RouteOpened(7) to ("route_opened" to mapOf("route_number" to 7)),
             AnalyticsEvent.ProductOpened(4012) to ("product_opened" to mapOf("product_number" to 4012)),
+            AnalyticsEvent.PickConfirmed(4012, seconds = 9, matchesTarget = true, usedFillTarget = false) to
+                (
+                    "pick_confirmed" to
+                        mapOf(
+                            "product_number" to 4012,
+                            "seconds_to_confirm" to 9L,
+                            "matches_target" to true,
+                            "used_fill_target" to false,
+                        )
+                ),
             AnalyticsEvent.RouteSubmitted(7, RouteStatus.PARTIALLY_SERVED) to
                 ("route_submitted" to mapOf("route_number" to 7, "status" to "partially_served")),
             AnalyticsEvent.ScanUsed(ScanTarget.PRODUCT) to ("scan_used" to mapOf("target" to "product")),

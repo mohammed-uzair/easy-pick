@@ -22,6 +22,10 @@ class SettingsScreenshotTest : ScreenshotTest() {
     fun content() = settings("content", SettingsSamples.content)
 
     @Test
+    @Config(qualifiers = "w1280dp-h800dp-mdpi")
+    fun wide() = settings("content_wide", SettingsSamples.content)
+
+    @Test
     fun chosen() = settings("chosen", SettingsSamples.chosen)
 
     @Test
