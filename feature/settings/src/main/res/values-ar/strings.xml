@@ -6,8 +6,8 @@
     <string name="settings_work_setup">إعداد العمل</string>
     <string name="settings_sales_date">تاريخ البيع</string>
     <string name="settings_depot_code">رمز المستودع</string>
-    <string name="settings_depot_help">المستودع 101 فقط يحتوي على بيانات.</string>
-    <string name="settings_depot_error">أدخل من 1 إلى 6 أرقام.</string>
+    <string name="settings_depot_help">المستودع %1$s فقط يحتوي على بيانات.</string>
+    <string name="settings_depot_error">أدخل من %1$s إلى %2$s أرقام.</string>
     <string name="settings_route_group">مجموعة المسارات</string>
     <string name="settings_group_none">بلا تفضيل</string>
     <string name="settings_group_bakery">مخبوزات</string>
@@ -33,9 +33,9 @@
     <string name="settings_report_problem">الإبلاغ عن مشكلة</string>
     <string name="settings_licences">التراخيص</string>
     <string name="settings_components">دليل المكونات</string>
-    <string name="settings_discard_title">تجاهل الالتقاطات غير المرسلة؟</string>
-    <string name="settings_discard_message">لم تُرسل بعض الالتقاطات بعد. تغيير المستودع أو التاريخ يحذفها.</string>
+    <string name="settings_discard_title">تجاهل الانتقاءات غير المرسلة؟</string>
+    <string name="settings_discard_message">لم تُرسل بعض الانتقاءات بعد. تغيير المستودع أو التاريخ يحذفها.</string>
     <string name="settings_discard_confirm">تجاهل وتغيير</string>
     <string name="settings_cancel">إلغاء</string>
-    <string name="settings_ok">موافق</string>
+    <string name="settings_ok">حسنًا</string>
 </resources>

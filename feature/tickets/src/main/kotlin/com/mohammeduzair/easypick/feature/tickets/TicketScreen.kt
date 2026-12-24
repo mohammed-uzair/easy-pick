@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -27,8 +28,11 @@ import com.mohammeduzair.easypick.core.designsystem.DialogText
 import com.mohammeduzair.easypick.core.designsystem.EasyPickDialog
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTopBar
+import com.mohammeduzair.easypick.core.designsystem.formattedId
+import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 import com.mohammeduzair.easypick.core.mvi.CollectEffects
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 @Composable
 internal fun TicketRoute(
@@ -40,6 +44,7 @@ internal fun TicketRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
+    val pictureLimit = formattedNumber(MAX_PICTURES)
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PICTURES)) { uris ->
             viewModel.onIntent(TicketIntent.PicturesPicked(uris.map { it.toString() }))
@@ -53,7 +58,7 @@ internal fun TicketRoute(
             // Launched: showSnackbar suspends until the message is gone, and the next effect must not wait.
             TicketEffect.PictureLimitReached -> {
                 scope.launch {
-                    snackbarHostState.showSnackbar(resources.getString(R.string.ticket_picture_limit, MAX_PICTURES))
+                    snackbarHostState.showSnackbar(resources.getString(R.string.ticket_picture_limit, pictureLimit))
                 }
             }
         }
@@ -109,7 +114,10 @@ internal fun TicketScreen(
             text =
                 DialogText(
                     stringResource(R.string.ticket_created_title),
-                    stringResource(R.string.ticket_created_message, number),
+                    stringResource(
+                        R.string.ticket_created_message,
+                        shownTicketNumber(number, LocalConfiguration.current.locales[0]),
+                    ),
                     stringResource(R.string.ticket_done),
                     null,
                 ),
@@ -117,6 +125,16 @@ internal fun TicketScreen(
             onDismiss = { onIntent(TicketIntent.DoneClicked) },
         )
     }
+}
+
+/** The ticket number in the digits of [locale], with its parts kept in order inside right-to-left text. */
+internal fun shownTicketNumber(
+    number: String,
+    locale: Locale,
+): String {
+    val shown = formattedId(number, locale)
+    // Other digits than 0 to 9 reorder around a hyphen unless left-to-right marks hold it.
+    return if (shown == number) number else shown.replace("-", "\u200E-\u200E")
 }
 
 private class TicketStateProvider : PreviewParameterProvider<TicketState> {

@@ -3,6 +3,7 @@ package com.mohammeduzair.easypick.feature.settings
 import androidx.lifecycle.viewModelScope
 import com.mohammeduzair.easypick.core.domain.SettingsRepository
 import com.mohammeduzair.easypick.core.domain.WorkDayResult
+import com.mohammeduzair.easypick.core.domain.asciiDigits
 import com.mohammeduzair.easypick.core.model.AppSettings
 import com.mohammeduzair.easypick.core.mvi.MviViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,7 +34,7 @@ internal fun settingsState(
     isLoading = false,
     depotText = input.depotDraft ?: settings.depotCode,
     depotCode = settings.depotCode,
-    isDepotInvalid = input.depotDraft != null && !isValidDepotCode(input.depotDraft),
+    isDepotInvalid = input.depotDraft != null && !isValidDepotCode(input.depotDraft.asciiDigits()),
     depotResets = input.depotResets,
     salesDate = settings.salesDate ?: today,
     today = today,
@@ -76,7 +77,7 @@ internal class SettingsViewModel
         private fun onWorkDay(intent: SettingsIntent.WorkDay) {
             when (intent) {
                 is SettingsIntent.DepotTyped -> input.update { it.copy(depotDraft = intent.text) }
-                is SettingsIntent.DepotEntered -> enterDepot(intent.text)
+                is SettingsIntent.DepotEntered -> enterDepot(intent.text.asciiDigits())
                 SettingsIntent.SalesDateClicked -> input.update { it.copy(dialog = SettingsDialog.PickSalesDate) }
                 is SettingsIntent.SalesDatePicked -> pickSalesDate(intent.date)
                 SettingsIntent.DiscardConfirmed -> discardPicks()

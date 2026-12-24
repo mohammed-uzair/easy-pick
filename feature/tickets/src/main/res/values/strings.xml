@@ -9,12 +9,12 @@
     <string name="ticket_type_feature">Feature</string>
     <string name="ticket_type_feedback">Feedback</string>
     <string name="ticket_description">Details</string>
-    <string name="ticket_counter">%1$d / %2$d</string>
+    <string name="ticket_counter">%1$s / %2$s</string>
     <string name="ticket_attach">Attach pictures</string>
-    <string name="ticket_picture_count">Pictures: %1$d / %2$d</string>
-    <string name="ticket_picture">Picture %1$d</string>
-    <string name="ticket_remove_picture">Remove picture %1$d</string>
-    <string name="ticket_picture_limit">Picture limit reached: %1$d</string>
+    <string name="ticket_picture_count">Pictures: %1$s / %2$s</string>
+    <string name="ticket_picture">Picture %1$s</string>
+    <string name="ticket_remove_picture">Remove picture %1$s</string>
+    <string name="ticket_picture_limit">Picture limit reached: %1$s</string>
     <string name="ticket_send">Send</string>
     <string name="ticket_sending">Sending the ticket</string>
     <string name="ticket_retry">Retry</string>

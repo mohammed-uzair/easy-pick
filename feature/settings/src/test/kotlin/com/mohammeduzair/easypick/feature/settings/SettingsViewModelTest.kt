@@ -63,6 +63,16 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `a depot code typed in Arabic digits is stored as 0 to 9`() =
+        runTest {
+            val viewModel = viewModel()
+
+            send(viewModel, SettingsIntent.DepotEntered("\u0662\u0660\u0662"))
+
+            assertThat(repository.workDayChanges).containsExactly(WorkDayChange("202", null, false))
+        }
+
+    @Test
     fun `an invalid or unchanged depot code is not stored`() =
         runTest {
             val viewModel = viewModel()

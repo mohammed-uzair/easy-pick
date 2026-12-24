@@ -2,7 +2,7 @@
 <resources>
     <string name="statistics_title">الإحصاءات</string>
     <string name="statistics_custom">مخصص</string>
-    <string name="statistics_total_label">أوراق تم توفيرها</string>
+    <string name="statistics_total_label">الأوراق الموفَّرة</string>
     <string name="statistics_loading">جارٍ تحميل الإحصاءات</string>
     <string name="statistics_failed">تعذر تحميل الإحصاءات</string>
     <string name="statistics_retry">إعادة المحاولة</string>
@@ -14,11 +14,11 @@
     <string name="statistics_dates_cancel">إلغاء</string>
     <string name="statistics_dates_too_long">الحد الأقصى للفترة هو %1$s يومًا.</string>
     <plurals name="statistics_days">
-        <item quantity="zero">%d يوم</item>
-        <item quantity="one">يوم %d</item>
-        <item quantity="two">يومان %d</item>
-        <item quantity="few">%d أيام</item>
-        <item quantity="many">%d يومًا</item>
-        <item quantity="other">%d يوم</item>
+        <item quantity="zero">%s يوم</item>
+        <item quantity="one">%s يوم</item>
+        <item quantity="two">%s يومان</item>
+        <item quantity="few">%s أيام</item>
+        <item quantity="many">%s يومًا</item>
+        <item quantity="other">%s يوم</item>
     </plurals>
 </resources>

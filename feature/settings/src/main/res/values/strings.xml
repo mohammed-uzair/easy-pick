@@ -6,8 +6,8 @@
     <string name="settings_work_setup">Work setup</string>
     <string name="settings_sales_date">Sales date</string>
     <string name="settings_depot_code">Depot code</string>
-    <string name="settings_depot_help">Only depot 101 has data.</string>
-    <string name="settings_depot_error">Enter 1 to 6 digits.</string>
+    <string name="settings_depot_help">Only depot %1$s has data.</string>
+    <string name="settings_depot_error">Enter %1$s to %2$s digits.</string>
     <string name="settings_route_group">Route group</string>
     <string name="settings_group_none">No preference</string>
     <string name="settings_group_bakery">Bakery</string>

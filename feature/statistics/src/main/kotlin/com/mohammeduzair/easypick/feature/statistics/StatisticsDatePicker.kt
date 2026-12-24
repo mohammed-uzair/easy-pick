@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 import com.mohammeduzair.easypick.core.model.StatisticsRange
 import com.mohammeduzair.easypick.core.ui.pickerDate
 import com.mohammeduzair.easypick.core.ui.toPickerMillis
@@ -82,7 +83,7 @@ internal fun StatisticsDatePicker(
         DateRangePicker(state, Modifier.weight(1f))
         if (range == null && state.selectedEndDateMillis != null) {
             Text(
-                text = stringResource(R.string.statistics_dates_too_long, MAX_DAYS),
+                text = stringResource(R.string.statistics_dates_too_long, formattedNumber(MAX_DAYS)),
                 modifier = Modifier.padding(horizontal = EasyPickTheme.spacing.medium),
                 color = MaterialTheme.colorScheme.error,
             )

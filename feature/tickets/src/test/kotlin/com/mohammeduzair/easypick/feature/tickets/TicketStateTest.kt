@@ -2,6 +2,7 @@ package com.mohammeduzair.easypick.feature.tickets
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import java.util.Locale
 
 class TicketStateTest {
     @Test
@@ -25,5 +26,13 @@ class TicketStateTest {
 
         assertThat(ticketState(full, TicketInput()).canAddPictures).isFalse()
         assertThat(ticketState(TicketDraft(), TicketInput(isSending = true)).canAddPictures).isFalse()
+    }
+
+    @Test
+    fun `a ticket number in Arabic digits keeps the order of its parts`() {
+        val arabic = Locale.forLanguageTag("ar-u-nu-arab")
+
+        assertThat(shownTicketNumber("T-7", arabic)).isEqualTo("T\u200E-\u200E\u0667")
+        assertThat(shownTicketNumber("T-7", Locale.ENGLISH)).isEqualTo("T-7")
     }
 }

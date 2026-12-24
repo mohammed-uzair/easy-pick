@@ -53,6 +53,16 @@ class SettingsStateTest {
     }
 
     @Test
+    fun `a draft in Arabic digits is valid and stays as typed`() {
+        val typed = "\u0662\u0660\u0662"
+
+        val state = settingsState(AppSettings(), SettingsInput(depotDraft = typed), today)
+
+        assertThat(state.depotText).isEqualTo(typed)
+        assertThat(state.isDepotInvalid).isFalse()
+    }
+
+    @Test
     fun `the language follows the tags set for the app`() {
         assertThat(languageOf("")).isEqualTo(LanguageOption.SYSTEM)
         assertThat(languageOf("ar")).isEqualTo(LanguageOption.ARABIC)

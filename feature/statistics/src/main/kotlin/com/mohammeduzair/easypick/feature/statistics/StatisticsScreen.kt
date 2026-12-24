@@ -33,6 +33,7 @@ import com.mohammeduzair.easypick.core.designsystem.EasyPickTopBar
 import com.mohammeduzair.easypick.core.designsystem.LoadingState
 import com.mohammeduzair.easypick.core.designsystem.MessageState
 import com.mohammeduzair.easypick.core.designsystem.OfflineBanner
+import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 import com.mohammeduzair.easypick.core.model.StatisticsRange
 import com.mohammeduzair.easypick.core.ui.asString
 import com.mohammeduzair.easypick.core.ui.toUiText
@@ -123,7 +124,7 @@ private fun RangeChips(
             FilterChip(
                 selected = range == StatisticsRange.LastDays(days),
                 onClick = { onIntent(StatisticsIntent.LastDaysClicked(days)) },
-                label = { Text(pluralStringResource(R.plurals.statistics_days, days, days)) },
+                label = { Text(pluralStringResource(R.plurals.statistics_days, days, formattedNumber(days))) },
             )
         }
         FilterChip(

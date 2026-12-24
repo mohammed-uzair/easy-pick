@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.model.TicketType
 import com.mohammeduzair.easypick.core.ui.asString
@@ -138,7 +139,8 @@ private fun DescriptionField(
         enabled = enabled,
         label = { Text(stringResource(R.string.ticket_description)) },
         supportingText = {
-            Text(stringResource(R.string.ticket_counter, textState.text.length, MAX_DESCRIPTION_LENGTH))
+            val length = formattedNumber(textState.text.length)
+            Text(stringResource(R.string.ticket_counter, length, formattedNumber(MAX_DESCRIPTION_LENGTH)))
         },
         inputTransformation = InputTransformation.maxLengthTrim(MAX_DESCRIPTION_LENGTH),
         lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = MIN_TEXT_LINES),

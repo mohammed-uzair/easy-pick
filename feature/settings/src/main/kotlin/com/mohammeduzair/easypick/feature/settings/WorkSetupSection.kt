@@ -25,13 +25,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.designsystem.formattedDate
+import com.mohammeduzair.easypick.core.designsystem.formattedId
+import com.mohammeduzair.easypick.core.designsystem.formattedNumber
+import com.mohammeduzair.easypick.core.domain.asciiDigits
 import com.mohammeduzair.easypick.core.model.ProductGroup
-import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 // Customer is a filter of the product list, not a group a picker works in.
@@ -70,11 +72,7 @@ private fun SalesDateRow(
     onIntent: (SettingsIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
-    val date =
-        remember(state.salesDate, locale) {
-            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(state.salesDate)
-        }
+    val date = formattedDate(state.salesDate, FormatStyle.MEDIUM)
     ListItem(
         onClick = { onIntent(SettingsIntent.SalesDateClicked) },
         modifier = modifier,
@@ -93,7 +91,9 @@ private fun DepotField(
     onIntent: (SettingsIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val textState = rememberTextFieldState(state.depotText)
+    // Shown in the digits of the app language. The ViewModel reads any digits.
+    val shownCode = formattedId(state.depotText)
+    val textState = rememberTextFieldState(shownCode)
     val currentOnIntent by rememberUpdatedState(onIntent)
     var hadFocus by remember { mutableStateOf(false) }
     val activity = LocalActivity.current
@@ -103,7 +103,7 @@ private fun DepotField(
         onDispose {
             val text = textState.text.toString()
             // A rotation is not leaving: half a code must not become the depot.
-            if (activity?.isChangingConfigurations != true && text != storedCode) {
+            if (activity?.isChangingConfigurations != true && text.asciiDigits() != storedCode) {
                 currentOnIntent(SettingsIntent.DepotEntered(text))
             }
         }
@@ -112,7 +112,7 @@ private fun DepotField(
         snapshotFlow { textState.text.toString() }.collect { currentOnIntent(SettingsIntent.DepotTyped(it)) }
     }
     SideEffect(state.depotCode, state.depotResets) {
-        textState.setTextAndPlaceCursorAtEnd(state.depotText)
+        textState.setTextAndPlaceCursorAtEnd(shownCode)
     }
     OutlinedTextField(
         state = textState,
@@ -128,10 +128,7 @@ private fun DepotField(
                 },
         readOnly = state.isSavingWorkDay,
         label = { Text(stringResource(R.string.settings_depot_code)) },
-        supportingText = {
-            val help = if (state.isDepotInvalid) R.string.settings_depot_error else R.string.settings_depot_help
-            Text(stringResource(help))
-        },
+        supportingText = { Text(depotSupportingText(state.isDepotInvalid)) },
         isError = state.isDepotInvalid,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
         onKeyboardAction = { performDefaultAction ->
@@ -141,6 +138,18 @@ private fun DepotField(
         lineLimits = TextFieldLineLimits.SingleLine,
     )
 }
+
+@Composable
+private fun depotSupportingText(isInvalid: Boolean): String =
+    if (isInvalid) {
+        stringResource(
+            R.string.settings_depot_error,
+            formattedNumber(MIN_DEPOT_DIGITS),
+            formattedNumber(MAX_DEPOT_DIGITS),
+        )
+    } else {
+        stringResource(R.string.settings_depot_help, formattedId(DEPOT_WITH_DATA))
+    }
 
 @StringRes
 private fun ProductGroup?.label(): Int =

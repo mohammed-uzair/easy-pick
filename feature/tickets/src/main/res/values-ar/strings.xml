@@ -9,12 +9,12 @@
     <string name="ticket_type_feature">ميزة</string>
     <string name="ticket_type_feedback">ملاحظات</string>
     <string name="ticket_description">التفاصيل</string>
-    <string name="ticket_counter">%1$d / %2$d</string>
+    <string name="ticket_counter">%1$s / %2$s</string>
     <string name="ticket_attach">إرفاق صور</string>
-    <string name="ticket_picture_count">الصور: %1$d / %2$d</string>
-    <string name="ticket_picture">الصورة %1$d</string>
-    <string name="ticket_remove_picture">إزالة الصورة %1$d</string>
-    <string name="ticket_picture_limit">بلغت الحد الأقصى للصور: %1$d</string>
+    <string name="ticket_picture_count">الصور: %1$s / %2$s</string>
+    <string name="ticket_picture">الصورة %1$s</string>
+    <string name="ticket_remove_picture">إزالة الصورة %1$s</string>
+    <string name="ticket_picture_limit">بلغت الحد الأقصى للصور: %1$s</string>
     <string name="ticket_send">إرسال</string>
     <string name="ticket_sending">جارٍ إرسال التذكرة</string>
     <string name="ticket_retry">إعادة المحاولة</string>

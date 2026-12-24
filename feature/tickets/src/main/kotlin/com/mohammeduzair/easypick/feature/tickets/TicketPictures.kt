@@ -23,6 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import coil3.compose.AsyncImage
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 
 @Composable
 internal fun TicketPictures(
@@ -43,7 +44,12 @@ internal fun TicketPictures(
             Text(stringResource(R.string.ticket_attach))
         }
         Text(
-            text = stringResource(R.string.ticket_picture_count, state.pictures.size, MAX_PICTURES),
+            text =
+                stringResource(
+                    R.string.ticket_picture_count,
+                    formattedNumber(state.pictures.size),
+                    formattedNumber(MAX_PICTURES),
+                ),
             style = MaterialTheme.typography.bodyMedium,
         )
         if (state.pictures.isNotEmpty()) {
@@ -82,7 +88,7 @@ private fun Thumbnail(
         ) {
             AsyncImage(
                 model = address,
-                contentDescription = stringResource(R.string.ticket_picture, position),
+                contentDescription = stringResource(R.string.ticket_picture, formattedNumber(position)),
                 contentScale = ContentScale.Crop,
             )
         }
@@ -93,7 +99,7 @@ private fun Thumbnail(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_ticket_close),
-                contentDescription = stringResource(R.string.ticket_remove_picture, position),
+                contentDescription = stringResource(R.string.ticket_remove_picture, formattedNumber(position)),
             )
         }
     }

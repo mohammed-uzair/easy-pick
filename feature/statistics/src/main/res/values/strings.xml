@@ -14,7 +14,7 @@
     <string name="statistics_dates_cancel">Cancel</string>
     <string name="statistics_dates_too_long">The range can have at most %1$s days.</string>
     <plurals name="statistics_days">
-        <item quantity="one">%d day</item>
-        <item quantity="other">%d days</item>
+        <item quantity="one">%s day</item>
+        <item quantity="other">%s days</item>
     </plurals>
 </resources>

@@ -33,5 +33,8 @@ class TicketScreenshotTest : ScreenshotTest() {
 
     @Test
     @Config(qualifiers = "+ar")
-    fun arabic() = ticket("filled_arabic", TicketSamples.failed, layoutDirection = LayoutDirection.Rtl)
+    fun arabic() {
+        val state = TicketSamples.failed.copy(description = "قائمة المسارات تغطي حقل البحث عند تكبير النص.")
+        ticket("filled_arabic", state, layoutDirection = LayoutDirection.Rtl)
+    }
 }

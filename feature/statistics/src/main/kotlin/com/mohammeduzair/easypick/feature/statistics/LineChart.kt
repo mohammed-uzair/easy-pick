@@ -37,10 +37,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.designsystem.formattedDate
+import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 import com.mohammeduzair.easypick.core.designsystem.tabular
 import com.mohammeduzair.easypick.core.model.DailyPapersSaved
 import kotlinx.collections.immutable.ImmutableList
-import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
 import java.time.format.FormatStyle
@@ -67,23 +68,25 @@ internal fun LineChart(
 ) {
     var selected by remember(days) { mutableStateOf(initialSelected) }
     val locale = LocalConfiguration.current.locales[0]
-    val numbers = remember(locale) { NumberFormat.getIntegerInstance(locale) }
-    val fullDate = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).localized(locale) }
     val highest = days.maxBy { it.sheets }
     val lowest = days.minBy { it.sheets }
     val summary =
         stringResource(
             R.string.statistics_chart_summary,
-            numbers.format(total),
-            numbers.format(highest.sheets),
-            fullDate.format(highest.date),
-            numbers.format(lowest.sheets),
-            fullDate.format(lowest.date),
+            formattedSheets(total, locale),
+            formattedSheets(highest.sheets, locale),
+            formattedDate(highest.date, FormatStyle.MEDIUM, locale),
+            formattedSheets(lowest.sheets, locale),
+            formattedDate(lowest.date, FormatStyle.MEDIUM, locale),
         )
     val marked = selected?.let(days::getOrNull)
     val marker =
         marked?.let {
-            stringResource(R.string.statistics_marker, numbers.format(it.sheets), fullDate.format(it.date))
+            stringResource(
+                R.string.statistics_marker,
+                formattedSheets(it.sheets, locale),
+                formattedDate(it.date, FormatStyle.MEDIUM, locale),
+            )
         }
     Column(
         modifier =
@@ -104,6 +107,12 @@ internal fun LineChart(
     }
 }
 
+// A year of sheets is far below the limit of an Int.
+private fun formattedSheets(
+    sheets: Long,
+    locale: Locale,
+): String = formattedNumber(sheets.toInt(), locale)
+
 /** Words and digits of [locale], so that dates match the numbers beside them. */
 private fun DateTimeFormatter.localized(locale: Locale): DateTimeFormatter =
     withLocale(locale).withDecimalStyle(DecimalStyle.of(locale))
@@ -113,13 +122,14 @@ private fun ValueAxis(
     top: Long,
     locale: Locale,
 ) {
-    val numbers = remember(locale) { NumberFormat.getIntegerInstance(locale) }
     Column(
         modifier = Modifier.height(ChartHeight),
         verticalArrangement = Arrangement.SpaceBetween,
         horizontalAlignment = Alignment.End,
     ) {
-        valueLabels(top).forEach { Text(numbers.format(it), style = MaterialTheme.typography.labelSmall.tabular()) }
+        valueLabels(top).forEach {
+            Text(formattedSheets(it, locale), style = MaterialTheme.typography.labelSmall.tabular())
+        }
     }
 }
 
