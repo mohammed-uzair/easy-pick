@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.mohammeduzair.easypick.core.navigation.BottomSheetSceneStrategy
@@ -35,7 +35,7 @@ internal object PickNavigation {
                         creationCallback = { factory -> factory.create(key.routeNumber, key.productNumber) },
                     )
                 // Beside the list, another product can be opened while this one is shown.
-                LaunchedEffect(key.productNumber) {
+                SideEffect(key.productNumber) {
                     viewModel.onIntent(PickIntent.ProductRequested(key.productNumber))
                 }
                 PickRoute(

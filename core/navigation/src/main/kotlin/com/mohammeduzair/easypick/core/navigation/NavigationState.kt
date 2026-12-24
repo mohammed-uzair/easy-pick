@@ -39,12 +39,14 @@ class NavigationState(
     @Composable
     fun toEntries(entryProvider: (NavKey) -> NavEntry<NavKey>): List<NavEntry<NavKey>> {
         val resultBus = rememberResultEventBus()
+        val lookahead = rememberLookaheadEntryDecorator<NavKey>()
         val decorated =
             backStacks.mapValues { (_, stack) ->
                 rememberDecoratedNavEntries(
                     backStack = stack,
                     entryDecorators =
                         listOf(
+                            lookahead,
                             rememberSaveableStateHolderNavEntryDecorator(),
                             rememberViewModelStoreNavEntryDecorator(),
                             rememberResultEventBusNavEntryDecorator(resultEventBus = resultBus),
