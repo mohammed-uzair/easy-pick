@@ -3,6 +3,7 @@ package com.mohammeduzair.easypick.core.data
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.ListenableWorker.Result
 import com.google.common.truth.Truth.assertThat
+import com.mohammeduzair.easypick.core.analytics.AnalyticsEvent
 import com.mohammeduzair.easypick.core.domain.ApiErrorCode
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.domain.Outcome
@@ -61,6 +62,7 @@ class SubmitPicksWorkerTest {
             assertThat(picks().map { it?.sent }).containsExactly(true, true)
             assertThat(pending()).isEmpty()
             assertThat(sheets()).isEqualTo(1)
+            assertThat(fixture.events).containsExactly(AnalyticsEvent.RouteSubmitted(ROUTE, RouteStatus.SERVED))
         }
 
     @Test
@@ -71,6 +73,8 @@ class SubmitPicksWorkerTest {
             fixture.worker().doWork()
 
             assertThat(route().status).isEqualTo(RouteStatus.PARTIALLY_SERVED)
+            assertThat(fixture.events)
+                .containsExactly(AnalyticsEvent.RouteSubmitted(ROUTE, RouteStatus.PARTIALLY_SERVED))
         }
 
     @Test
@@ -143,6 +147,7 @@ class SubmitPicksWorkerTest {
             assertThat(fixture.worker().doWork()).isEqualTo(Result.success())
 
             assertThat(fixture.calls).isEmpty()
+            assertThat(fixture.events).isEmpty()
         }
 
     @Test
@@ -156,6 +161,7 @@ class SubmitPicksWorkerTest {
             assertThat(route().status).isEqualTo(RouteStatus.NOT_SERVED)
             assertThat(picks()).containsExactly(null, null)
             assertThat(sheets()).isEqualTo(0)
+            assertThat(fixture.events).isEmpty()
         }
 
     @Test
@@ -171,6 +177,7 @@ class SubmitPicksWorkerTest {
             assertThat(fixture.database.routeOverrideDao().find(ROUTE)).isNull()
             assertThat(fixture.database.submittedPickDao().forRoute(ROUTE)).isEmpty()
             assertThat(sheets()).isEqualTo(0)
+            assertThat(fixture.events).isEmpty()
         }
 
     @Test
@@ -212,6 +219,7 @@ class SubmitPicksWorkerTest {
 
             assertThat(pending()).containsExactly(PendingSubmission(ROUTE, SubmissionState.PENDING, null))
             assertThat(picks().first()?.sent).isFalse()
+            assertThat(fixture.events).isEmpty()
         }
 
     private fun assertFailed(
@@ -226,5 +234,6 @@ class SubmitPicksWorkerTest {
         assertThat(pending()).containsExactly(PendingSubmission(ROUTE, SubmissionState.FAILED, code))
         assertThat(picks().first()?.quantity).isEqualTo(Quantity(2, 0))
         assertThat(picks().first()?.sent).isFalse()
+        assertThat(fixture.events).isEmpty()
     }
 }

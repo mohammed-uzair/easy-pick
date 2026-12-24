@@ -11,11 +11,13 @@ sealed interface AnalyticsEvent {
     ) : AnalyticsEvent
 
     data class ProductOpened(
+        val routeNumber: Int,
         val number: Int,
     ) : AnalyticsEvent
 
     /** [seconds] runs from showing the product to saving its pick. */
     data class PickConfirmed(
+        val routeNumber: Int,
         val number: Int,
         val seconds: Long,
         val matchesTarget: Boolean,

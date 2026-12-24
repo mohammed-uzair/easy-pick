@@ -5,6 +5,7 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import app.cash.turbine.turbineScope
 import com.google.common.truth.Truth.assertThat
+import com.mohammeduzair.easypick.core.analytics.AnalyticsEvent
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.domain.Outcome
 import com.mohammeduzair.easypick.core.domain.PickingRepository
@@ -46,12 +47,20 @@ class ProductsViewModelTest {
     private val settings = FakeSettingsRepository()
     private val order = VisibleProductOrder()
     private val feedback = FakeFeedbackPlayer()
+    private val events = mutableListOf<AnalyticsEvent>()
 
     private fun viewModel(
         route: Int = 140,
         repository: PickingRepository = picking,
         savedState: SavedStateHandle = SavedStateHandle(),
-    ) = ProductsViewModel(route, ProductsRepositories(routes, repository, settings), order, feedback, savedState)
+    ) = ProductsViewModel(
+        route,
+        ProductsRepositories(routes, repository, settings),
+        order,
+        feedback,
+        tracker = { events += it },
+        savedState,
+    )
 
     private fun picked(vararg numbers: Int) {
         picking.emit(
@@ -93,6 +102,29 @@ class ProductsViewModelTest {
         intents.forEach(viewModel::onIntent)
         runCurrent()
     }
+
+    @Test
+    fun `each new screen tracks that its route was opened`() =
+        runTest {
+            viewModel(route = 140)
+            viewModel(route = 141)
+
+            assertThat(events)
+                .containsExactly(AnalyticsEvent.RouteOpened(140), AnalyticsEvent.RouteOpened(141))
+                .inOrder()
+        }
+
+    @Test
+    fun `a screen restored from its saved state is not tracked again`() =
+        runTest {
+            val savedState = SavedStateHandle()
+            viewModel(savedState = savedState)
+            events.clear()
+
+            viewModel(savedState = savedState)
+
+            assertThat(events).isEmpty()
+        }
 
     @Test
     fun `the picked count follows the list`() =

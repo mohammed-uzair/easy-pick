@@ -11,6 +11,7 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
+import com.mohammeduzair.easypick.core.analytics.AnalyticsEvent
 import com.mohammeduzair.easypick.core.database.EasyPickDatabase
 import com.mohammeduzair.easypick.core.domain.Outcome
 import com.mohammeduzair.easypick.core.model.AppSettings
@@ -63,6 +64,7 @@ internal class DataFixture(
     val remoteStatistics = FakeStatisticsRemote()
     val scheduler = RecordingScheduler(calls)
     val source = FakeSettingsDataSource(settings)
+    val events = mutableListOf<AnalyticsEvent>()
 
     private val scope = CoroutineScope(UnconfinedTestDispatcher())
     val cached = CachedSettings(source, scope)
@@ -114,7 +116,8 @@ internal class DataFixture(
                     appContext: Context,
                     workerClassName: String,
                     workerParameters: WorkerParameters,
-                ): ListenableWorker = SubmitPicksWorker(appContext, workerParameters, database, remotePicks, cached)
+                ): ListenableWorker =
+                    SubmitPicksWorker(appContext, workerParameters, database, remotePicks, cached) { events += it }
             },
         ).build()
 }
