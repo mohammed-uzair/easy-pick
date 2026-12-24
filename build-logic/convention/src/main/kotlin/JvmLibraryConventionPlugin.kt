@@ -27,6 +27,8 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
             dependencies {
                 "implementation"(libs.lib("kotlinx-coroutines-core"))
                 "testImplementation"(libs.bundle("unit-test"))
+                // Truth brings an older Guava; this only raises its version.
+                constraints.add("testImplementation", libs.lib("guava"))
             }
         }
 }
