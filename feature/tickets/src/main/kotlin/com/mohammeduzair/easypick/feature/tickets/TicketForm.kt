@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.maxLengthTrim
@@ -38,9 +39,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.formattedNumber
@@ -89,11 +92,13 @@ private fun TypeChips(
     modifier: Modifier = Modifier,
 ) {
     FlowRow(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.small),
     ) {
         TYPES.forEach { type ->
             FilterChip(
+                // One of a set, which a chip alone would read as a check box.
+                modifier = Modifier.semantics { role = Role.RadioButton },
                 selected = type == selected,
                 onClick = { onIntent(TicketIntent.TypeSelected(type)) },
                 label = { Text(stringResource(type.labelRes())) },
@@ -191,7 +196,11 @@ private fun SendButton(
     ) {
         if (state.isSending) {
             CircularProgressIndicator(
-                modifier = Modifier.size(ButtonDefaults.IconSize).semantics { contentDescription = sending },
+                modifier =
+                    Modifier.size(ButtonDefaults.IconSize).semantics {
+                        contentDescription = sending
+                        liveRegion = LiveRegionMode.Polite
+                    },
                 color = LocalContentColor.current,
                 strokeWidth = EasyPickTheme.spacing.extraSmall / 2,
             )

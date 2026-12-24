@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
@@ -19,7 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -117,17 +122,25 @@ private fun RangeChips(
     onIntent: (StatisticsIntent) -> Unit,
 ) {
     FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = EasyPickTheme.spacing.medium),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = EasyPickTheme.spacing.medium)
+                .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.small),
     ) {
+        // One of a set, which a chip alone would read as a check box.
+        val oneOfMany = Modifier.semantics { role = Role.RadioButton }
         QUICK_RANGE_DAYS.forEach { days ->
             FilterChip(
+                modifier = oneOfMany,
                 selected = range == StatisticsRange.LastDays(days),
                 onClick = { onIntent(StatisticsIntent.LastDaysClicked(days)) },
                 label = { Text(pluralStringResource(R.plurals.statistics_days, days, formattedNumber(days))) },
             )
         }
         FilterChip(
+            modifier = oneOfMany,
             selected = range is StatisticsRange.Between,
             onClick = { onIntent(StatisticsIntent.CustomClicked) },
             label = { Text(stringResource(R.string.statistics_custom)) },
@@ -158,7 +171,11 @@ private fun Chart(
             label = stringResource(R.string.statistics_total_label),
             // A year of sheets is far below the limit of an Int.
             count = state.total.toInt(),
-            modifier = Modifier.align(Alignment.CenterHorizontally).padding(EasyPickTheme.spacing.medium),
+            modifier =
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(EasyPickTheme.spacing.medium)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
         )
         state.days?.let { days ->
             LineChart(days, state.total, Modifier.fillMaxWidth().padding(EasyPickTheme.spacing.medium))

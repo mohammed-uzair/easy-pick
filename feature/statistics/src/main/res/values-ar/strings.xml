@@ -10,6 +10,7 @@
     <string name="statistics_empty">لم يتم توفير أي ورق في هذه الأيام.</string>
     <string name="statistics_marker">عدد الأوراق %1$s، %2$s</string>
     <string name="statistics_chart_summary">مخطط الأوراق الموفرة. المجموع %1$s. الأعلى %2$s في %3$s. الأدنى %4$s في %5$s.</string>
+    <string name="statistics_dates_title">اختيار التواريخ</string>
     <string name="statistics_dates_confirm">عرض</string>
     <string name="statistics_dates_cancel">إلغاء</string>
     <string name="statistics_dates_too_long">الحد الأقصى للفترة هو %1$s يومًا.</string>

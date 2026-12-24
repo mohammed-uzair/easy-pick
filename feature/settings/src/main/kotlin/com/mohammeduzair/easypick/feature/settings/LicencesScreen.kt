@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTopBar
@@ -73,7 +74,7 @@ internal fun LicencesScreen(
             verticalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.medium),
         ) {
             LIBRARIES.forEach { library ->
-                Column {
+                Column(Modifier.semantics(mergeDescendants = true) {}) {
                     Text(library.name, style = MaterialTheme.typography.bodyLarge)
                     Text(library.licence, style = MaterialTheme.typography.bodyMedium)
                 }

@@ -16,7 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 
@@ -61,6 +63,8 @@ internal fun <T> ChoiceRow(
         ) {
             options.forEach { (option, label) ->
                 FilterChip(
+                    // One of a set, which a chip alone would read as a check box.
+                    modifier = Modifier.semantics { role = Role.RadioButton },
                     selected = option == selected,
                     onClick = { onSelect(option) },
                     label = { Text(stringResource(label)) },

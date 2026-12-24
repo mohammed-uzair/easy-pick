@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.designsystem.announcedTitle
 import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 import com.mohammeduzair.easypick.core.model.StatisticsRange
 import com.mohammeduzair.easypick.core.ui.pickerDate
@@ -73,7 +74,7 @@ internal fun StatisticsDatePicker(
                 enabled = range != null,
             ) { Text(stringResource(R.string.statistics_dates_confirm)) }
         },
-        modifier = modifier,
+        modifier = modifier.announcedTitle(stringResource(R.string.statistics_dates_title)),
         dismissButton = {
             TextButton(onClick = { onIntent(StatisticsIntent.DatePickerDismissed) }) {
                 Text(stringResource(R.string.statistics_dates_cancel))

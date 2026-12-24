@@ -26,6 +26,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
@@ -114,12 +116,15 @@ private fun DepotField(
     SideEffect(state.depotCode, state.depotResets) {
         textState.setTextAndPlaceCursorAtEnd(shownCode)
     }
+    val supportingText = depotSupportingText(state.isDepotInvalid)
     OutlinedTextField(
         state = textState,
         modifier =
             modifier
                 .fillMaxWidth()
                 .padding(horizontal = EasyPickTheme.spacing.medium)
+                // Otherwise the field is only read as invalid, without saying what is wrong.
+                .semantics { if (state.isDepotInvalid) error(supportingText) }
                 .onFocusChanged { focus ->
                     if (hadFocus && !focus.isFocused) {
                         currentOnIntent(SettingsIntent.DepotEntered(textState.text.toString()))
@@ -128,7 +133,7 @@ private fun DepotField(
                 },
         readOnly = state.isSavingWorkDay,
         label = { Text(stringResource(R.string.settings_depot_code)) },
-        supportingText = { Text(depotSupportingText(state.isDepotInvalid)) },
+        supportingText = { Text(supportingText) },
         isError = state.isDepotInvalid,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
         onKeyboardAction = { performDefaultAction ->

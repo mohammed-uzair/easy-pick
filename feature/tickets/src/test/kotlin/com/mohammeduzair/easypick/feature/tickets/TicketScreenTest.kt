@@ -1,8 +1,14 @@
 package com.mohammeduzair.easypick.feature.tickets
 
 import android.app.Application
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -16,6 +22,7 @@ import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.model.TicketNumber
 import com.mohammeduzair.easypick.core.model.TicketType
 import com.mohammeduzair.easypick.core.testing.FakeTicketRepository
+import com.mohammeduzair.easypick.core.testing.assertAccessible
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +39,42 @@ class TicketScreenTest {
 
     private fun show(state: TicketState) {
         composeRule.setContent { EasyPickTheme { TicketScreen(state, intents::add) } }
+        composeRule.assertAccessible()
+    }
+
+    @Test
+    fun `the types are radio buttons`() {
+        show(TicketSamples.filled)
+
+        composeRule
+            .onNodeWithText("UI issue")
+            .assertIsSelected()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+    }
+
+    @Test
+    fun `typing is not announced by the counter`() {
+        show(TicketSamples.filled)
+
+        composeRule.onNode(hasSetTextAction()).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+    }
+
+    @Test
+    fun `sending is accessible and announced`() {
+        show(TicketSamples.sending)
+
+        composeRule
+            .onNodeWithContentDescription("Sending the ticket")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    }
+
+    @Test
+    fun `the created ticket dialog is named`() {
+        show(TicketSamples.created)
+
+        composeRule
+            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Ticket created"))
+            .assertExists()
     }
 
     @Test
@@ -100,9 +143,11 @@ class TicketScreenTest {
             EasyPickTheme { TicketRoute(onClose = { closed++ }, viewModel = viewModel) }
         }
 
+        composeRule.assertAccessible()
         composeRule.onNode(hasSetTextAction()).performTextInput("Broken")
         composeRule.onNodeWithText("Send").performScrollTo().performClick()
         composeRule.onNodeWithText("Your ticket number is T-7.").assertExists()
+        composeRule.assertAccessible()
         composeRule.onNodeWithText("OK").performClick()
         composeRule.waitForIdle()
 

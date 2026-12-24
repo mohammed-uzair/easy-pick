@@ -1,10 +1,14 @@
 package com.mohammeduzair.easypick.feature.statistics
 
 import android.app.Application
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -14,6 +18,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.testing.assertAccessible
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,6 +38,55 @@ class StatisticsScreenTest {
 
     private fun show(state: StatisticsState) {
         composeRule.setContent { EasyPickTheme { StatisticsScreen(state, intents::add) } }
+        composeRule.assertAccessible()
+    }
+
+    @Test
+    fun `the loading state is accessible`() {
+        show(StatisticsSamples.loading)
+
+        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)).assertExists()
+    }
+
+    @Test
+    fun `a refresh is accessible`() {
+        show(StatisticsSamples.refreshing)
+
+        composeRule.onNodeWithContentDescription("Loading statistics").assertExists()
+    }
+
+    @Test
+    fun `a single day is accessible`() {
+        show(StatisticsSamples.singleDay)
+
+        composeRule.onNodeWithText("1,240").assertExists()
+    }
+
+    @Test
+    fun `an empty range is accessible`() {
+        show(StatisticsSamples.empty)
+
+        composeRule.onNodeWithText("No data").assertExists()
+    }
+
+    @Test
+    fun `the chosen range is a selected radio button`() {
+        show(StatisticsSamples.content)
+
+        composeRule
+            .onNodeWithText("30 days")
+            .assertIsSelected()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+        composeRule.onNodeWithText("7 days").assertIsNotSelected()
+    }
+
+    @Test
+    fun `a new total is announced politely`() {
+        show(StatisticsSamples.content)
+
+        composeRule
+            .onNodeWithText("68,083")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
     }
 
     @Test
@@ -95,6 +149,7 @@ class StatisticsScreenTest {
     fun `the date picker cannot be confirmed without two days`() {
         show(StatisticsSamples.content.copy(isPickingDates = true))
 
+        composeRule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Choose dates")).assertExists()
         composeRule.onNodeWithText("Show").assertIsNotEnabled()
         composeRule.onNodeWithText("Cancel").performClick()
 

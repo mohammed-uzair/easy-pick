@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.model.ThemeSetting
@@ -80,7 +81,11 @@ private fun VersionRow(
     version: String,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.padding(horizontal = EasyPickTheme.spacing.medium, vertical = EasyPickTheme.spacing.small)) {
+    Column(
+        modifier
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = EasyPickTheme.spacing.medium, vertical = EasyPickTheme.spacing.small),
+    ) {
         Text(stringResource(R.string.settings_version), style = MaterialTheme.typography.bodyLarge)
         Text(version, style = MaterialTheme.typography.bodyMedium)
     }

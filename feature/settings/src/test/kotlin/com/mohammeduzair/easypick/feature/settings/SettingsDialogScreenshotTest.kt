@@ -1,8 +1,11 @@
 package com.mohammeduzair.easypick.feature.settings
 
 import android.app.Application
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.LayoutDirection
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -32,13 +35,34 @@ class SettingsDialogScreenshotTest(
     @Test
     fun pickDate() = capture("dialog_pick_date", SettingsSamples.pickDate)
 
+    @Test
+    @Config(fontScale = 2f)
+    fun discardPicksLargeText() = capture("dialog_discard_picks_scale2", SettingsSamples.discardPicks)
+
+    @Test
+    @Config(fontScale = 2f)
+    fun pickDateLargeText() = capture("dialog_pick_date_scale2", SettingsSamples.pickDate)
+
+    @Test
+    @Config(fontScale = 2f, qualifiers = "+ar")
+    fun discardPicksLargeArabic() =
+        capture("dialog_discard_picks_scale2_arabic", SettingsSamples.discardPicks, LayoutDirection.Rtl)
+
+    @Test
+    @Config(fontScale = 2f, qualifiers = "+ar")
+    fun pickDateLargeArabic() =
+        capture("dialog_pick_date_scale2_arabic", SettingsSamples.pickDate, LayoutDirection.Rtl)
+
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
         name: String,
         state: SettingsState,
+        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
     ) {
         composeRule.setContent {
-            EasyPickTheme(darkTheme = theme == "dark") { SettingsScreen(state, version = "2.0.0", onIntent = {}) }
+            CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+                EasyPickTheme(darkTheme = theme == "dark") { SettingsScreen(state, version = "2.0.0", onIntent = {}) }
+            }
         }
         val options =
             RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = CHANGE_THRESHOLD))

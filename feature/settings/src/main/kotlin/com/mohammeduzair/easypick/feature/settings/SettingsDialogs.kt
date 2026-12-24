@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.mohammeduzair.easypick.core.designsystem.DialogText
 import com.mohammeduzair.easypick.core.designsystem.EasyPickDialog
+import com.mohammeduzair.easypick.core.designsystem.announcedTitle
 import com.mohammeduzair.easypick.core.ui.pickerDate
 import com.mohammeduzair.easypick.core.ui.toPickerMillis
 import java.time.LocalDate
@@ -69,7 +70,7 @@ private fun SalesDatePicker(
                 },
             ) { Text(stringResource(R.string.settings_ok)) }
         },
-        modifier = modifier,
+        modifier = modifier.announcedTitle(stringResource(R.string.settings_sales_date)),
         dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.settings_cancel)) } },
     ) {
         DatePicker(state = pickerState)

@@ -10,6 +10,7 @@
     <string name="statistics_empty">No paper was saved in these days.</string>
     <string name="statistics_marker">%1$s sheets, %2$s</string>
     <string name="statistics_chart_summary">Chart of sheets saved. Total %1$s. Highest %2$s on %3$s. Lowest %4$s on %5$s.</string>
+    <string name="statistics_dates_title">Choose dates</string>
     <string name="statistics_dates_confirm">Show</string>
     <string name="statistics_dates_cancel">Cancel</string>
     <string name="statistics_dates_too_long">The range can have at most %1$s days.</string>

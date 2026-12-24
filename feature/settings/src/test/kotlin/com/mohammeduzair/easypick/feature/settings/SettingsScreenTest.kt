@@ -7,6 +7,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,6 +23,7 @@ import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.model.ThemeSetting
 import com.mohammeduzair.easypick.core.testing.FakeSettingsRepository
+import com.mohammeduzair.easypick.core.testing.assertAccessible
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,7 +41,59 @@ class SettingsScreenTest {
 
     private fun show(state: SettingsState) {
         composeRule.setContent { EasyPickTheme { SettingsScreen(state, version = "2.0.0", intents::add) } }
+        composeRule.assertAccessible()
     }
+
+    @Test
+    fun `the loading state is accessible`() {
+        show(SettingsSamples.loading)
+
+        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)).assertExists()
+    }
+
+    @Test
+    fun `other choices are accessible`() {
+        show(SettingsSamples.chosen)
+
+        composeRule.onNodeWithText("Dairy").assert(hasRole(Role.RadioButton))
+    }
+
+    @Test
+    fun `section titles are headings`() {
+        show(SettingsSamples.content)
+
+        listOf("Work setup", "Appearance", "Behaviour", "About").forEach {
+            composeRule.onNodeWithText(it).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        }
+    }
+
+    @Test
+    fun `the date picker is named`() {
+        show(SettingsSamples.pickDate)
+
+        composeRule.onNode(hasPaneTitle("Sales date")).assertExists()
+    }
+
+    @Test
+    fun `the licences are accessible and each is one item`() {
+        composeRule.setContent { EasyPickTheme { LicencesScreen(onBack = {}) } }
+        composeRule.assertAccessible()
+
+        composeRule.onNode(hasText("CameraX") and hasText("Apache License 2.0")).assertExists()
+    }
+
+    @Test
+    fun `the component catalogue is accessible`() {
+        composeRule.setContent {
+            EasyPickTheme { CatalogueScreen(onBack = {}, onPositiveFeedback = {}, onNegativeFeedback = {}) }
+        }
+
+        composeRule.assertAccessible()
+    }
+
+    private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
+
+    private fun hasPaneTitle(title: String) = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)
 
     @Test
     fun `the done key enters the depot code`() {
@@ -52,6 +111,7 @@ class SettingsScreenTest {
         composeRule.setContent {
             EasyPickTheme { if (shown) SettingsScreen(SettingsSamples.content, version = "2.0.0", intents::add) }
         }
+        composeRule.assertAccessible()
         composeRule.onNodeWithText("101").performTextReplacement("202")
 
         shown = false
@@ -80,6 +140,7 @@ class SettingsScreenTest {
             }
         }
 
+        composeRule.assertAccessible()
         composeRule.onNodeWithText("Source code").performScrollTo().performClick()
 
         composeRule.onNodeWithText("No app on this device can open the link.").assertExists()
@@ -90,6 +151,9 @@ class SettingsScreenTest {
         show(SettingsSamples.invalidDepot)
 
         composeRule.onNodeWithText("Enter 1 to 6 digits.").assertExists()
+        composeRule
+            .onNode(hasSetTextAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Enter 1 to 6 digits."))
     }
 
     @Test
@@ -113,6 +177,7 @@ class SettingsScreenTest {
     @Test
     fun `confirming the warning discards the picks`() {
         show(SettingsSamples.discardPicks)
+        composeRule.onNode(hasPaneTitle("Discard unsent picks?")).assertExists()
 
         composeRule.onNodeWithText("Discard and change").performClick()
 
