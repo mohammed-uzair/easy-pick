@@ -35,11 +35,11 @@ flowchart TD
 Left out to keep the picture readable:
 
 - `:app` also depends directly on the other `:core` modules, except `:core:testing`.
-- `:core:scanner` holds a camera barcode scanner screen; no other screen opens it yet.
+- `:core:scanner` holds the camera barcode scanner. The routes and picking features open it through a key in `:core:navigation` and get the text back, without depending on the module.
 - Most modules use `:core:model` and `:core:common` (dispatchers, scopes, small helpers) directly.
 - `:core:testing` (fakes and test helpers) is used by tests only. `:baselineprofile` profiles `:app`.
 
-The build fails when a module uses one it must not know. A feature can't see another feature, or the network, database or data modules.
+The `checkModuleDependencies` task, part of the quality gates, fails when a module uses one it must not know. A feature can't see another feature, or the network, database or data modules.
 
 ## Data flow
 
@@ -65,10 +65,16 @@ flowchart LR
 - Each screen has a contract (state, intents, effects), a `ViewModel` and stateless composables, so it can be tested and previewed in any state.
 - The app shell shows onboarding until it is completed, then four tabs, each with its own back stack: home, routes, statistics and settings. Wide screens get a navigation rail instead of a bottom bar.
 - Destinations are serializable keys in `:core:navigation`; each module adds its own screens.
+- Wide screens show the product list and the pick sheet side by side.
+
+## Device input
+
+- The scanner reads barcodes and QR codes with CameraX and ML Kit, to open a route or a product.
+- Voice search is push-to-talk through the speech recogniser of the device. In the route search, "start serving" and a number opens the claim of that route.
 
 ## Quality gates
 
-`qualityFull` runs in CI on every push to `main` and every pull request: formatting (Spotless, ktlint), detekt with Compose rules, Android Lint with warnings as errors, module rules, unit tests, screenshot checks (Roborazzi), line coverage of at least 80 % on domain, data and view models, and debug and release builds. CI also fails on stale dependency lock files.
+`qualityFull` runs in CI on every push to `main` and every pull request: formatting (Spotless, ktlint), detekt with Compose rules, Android Lint with warnings as errors, module rules, unit tests, screenshot checks (Roborazzi), line coverage of at least 80 % on domain, data and view models, and debug and release builds. CI also fails on stale dependency lock files. Device tests of the online and offline picking journeys run weekly and on demand.
 
 ## Decisions
 
