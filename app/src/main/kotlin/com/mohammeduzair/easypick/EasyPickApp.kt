@@ -5,11 +5,15 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
@@ -110,6 +114,17 @@ private fun Shell(
     val onTab = state.backStacks.getValue(state.topLevelKey).lastOrNull() in TopLevelKeys
     val barType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfoV2())
 
+    // The default indicator is too faint against the bar to show which tab is chosen.
+    val indicator = MaterialTheme.colorScheme.primary
+    val onIndicator = MaterialTheme.colorScheme.onPrimary
+    val itemColors =
+        NavigationSuiteDefaults.itemColors(
+            navigationBarItemColors =
+                NavigationBarItemDefaults.colors(indicatorColor = indicator, selectedIconColor = onIndicator),
+            navigationRailItemColors =
+                NavigationRailItemDefaults.colors(indicatorColor = indicator, selectedIconColor = onIndicator),
+        )
+
     NavigationSuiteScaffold(
         navigationSuiteItems = {
             Tab.entries.forEach { tab ->
@@ -118,6 +133,7 @@ private fun Shell(
                     onClick = { navigator.navigate(tab.key) },
                     icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                     label = { Text(stringResource(tab.label)) },
+                    colors = itemColors,
                 )
             }
         },

@@ -20,6 +20,7 @@ import com.mohammeduzair.easypick.core.navigation.EntryBuilder
 import com.mohammeduzair.easypick.core.navigation.Navigator
 import com.mohammeduzair.easypick.core.navigation.PickKey
 import com.mohammeduzair.easypick.core.navigation.ProductsKey
+import com.mohammeduzair.easypick.core.testing.assertAccessible
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,6 +71,7 @@ class LargeScreenTest {
 
         assertWindows(2)
         composeRule.onNodeWithText("quantity 0").assertIsDisplayed()
+        composeRule.assertAccessible()
     }
 
     @Test
@@ -81,6 +83,7 @@ class LargeScreenTest {
         openPick()
 
         assertWindows(2)
+        composeRule.assertAccessible()
     }
 
     @Test
@@ -88,11 +91,13 @@ class LargeScreenTest {
         show()
         openProducts()
         composeRule.onNodeWithText(NO_PRODUCT).assertIsDisplayed()
+        composeRule.assertAccessible()
 
         openPick()
 
         composeRule.onNodeWithText(NO_PRODUCT).assertDoesNotExist()
         assertPickBesideList()
+        composeRule.assertAccessible()
     }
 
     @Test
@@ -112,11 +117,13 @@ class LargeScreenTest {
 
         composeRule.onNodeWithText("quantity 1").assertIsDisplayed()
         assertPickBesideList()
+        composeRule.assertAccessible()
 
         size = DpSize(400.dp, 800.dp)
         composeRule.waitForIdle()
 
         assertWindows(2)
         composeRule.onNodeWithText("quantity 1").assertIsDisplayed()
+        composeRule.assertAccessible()
     }
 }

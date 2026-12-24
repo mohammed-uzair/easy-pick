@@ -21,6 +21,7 @@ import com.mohammeduzair.easypick.core.navigation.Navigator
 import com.mohammeduzair.easypick.core.navigation.OnboardingKey
 import com.mohammeduzair.easypick.core.navigation.PickKey
 import com.mohammeduzair.easypick.core.navigation.ProductsKey
+import com.mohammeduzair.easypick.core.testing.assertAccessible
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -46,7 +47,10 @@ class EasyPickAppTest {
     private val onboardingBuilders: Set<EntryBuilder> =
         setOf({ _ -> entry<OnboardingKey> { Text(ONBOARDING) } }, standInScreens)
 
-    private fun show() = composeRule.setContent { EasyPickApp(entryBuilders, onboardingCompleted = true) }
+    private fun show() {
+        composeRule.setContent { EasyPickApp(entryBuilders, onboardingCompleted = true) }
+        composeRule.assertAccessible()
+    }
 
     private fun open(productsOfRoute: Int) {
         composeRule.runOnIdle { navigator.navigate(ProductsKey(productsOfRoute)) }
@@ -74,6 +78,7 @@ class EasyPickAppTest {
         composeRule.setContent { EasyPickApp(onboardingBuilders, onboardingCompleted = false) }
 
         composeRule.onNodeWithText(ONBOARDING).assertIsDisplayed()
+        composeRule.assertAccessible()
         TabNames.forEach { composeRule.onNodeWithText(it).assertDoesNotExist() }
         assertThat(systemBackIsHandled()).isFalse()
     }
@@ -93,6 +98,7 @@ class EasyPickAppTest {
 
         restorationTester.emulateSavedInstanceStateRestore()
 
+        composeRule.assertAccessible()
         composeRule.onNodeWithText("Home").assertIsSelected()
         composeRule.onNodeWithText(ONBOARDING).assertDoesNotExist()
     }
@@ -114,6 +120,7 @@ class EasyPickAppTest {
 
         open(productsOfRoute = 140)
         TabNames.forEach { composeRule.onNodeWithText(it).assertDoesNotExist() }
+        composeRule.assertAccessible()
 
         pressBack()
         TabNames.forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
@@ -124,6 +131,7 @@ class EasyPickAppTest {
         show()
         composeRule.onNodeWithText("Statistics").performClick()
         composeRule.onNodeWithText("Statistics").assertIsSelected()
+        composeRule.assertAccessible()
 
         pressBack()
 
@@ -141,6 +149,7 @@ class EasyPickAppTest {
         restorationTester.emulateSavedInstanceStateRestore()
 
         composeRule.onNodeWithText("Routes").assertDoesNotExist()
+        composeRule.assertAccessible()
         pressBack()
         composeRule.onNodeWithText("Routes").assertIsSelected()
     }
@@ -164,9 +173,11 @@ class EasyPickAppTest {
         restorationTester.emulateSavedInstanceStateRestore()
 
         composeRule.onNodeWithText("quantity 1").assertIsDisplayed()
+        composeRule.assertAccessible()
         composeRule.runOnIdle { navigator.goBack() }
         composeRule.onNodeWithText(LIST_SCREEN).assertIsDisplayed()
         composeRule.runOnIdle { navigator.goBack() }
         composeRule.onNodeWithText("المسارات").assertIsSelected()
+        composeRule.assertAccessible()
     }
 }

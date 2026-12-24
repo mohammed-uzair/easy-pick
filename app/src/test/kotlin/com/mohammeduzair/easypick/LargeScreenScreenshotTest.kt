@@ -1,12 +1,17 @@
 package com.mohammeduzair.easypick
 
 import android.app.Application
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -27,12 +32,21 @@ class LargeScreenScreenshotTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun capture(name: String) {
+    private fun capture(
+        name: String,
+        fontScale: Float = 1f,
+        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+    ) {
         var darkTheme by mutableStateOf(false)
         composeRule.setContent {
             // Switching the theme of a shown screen can leave parts of it light, so each theme starts anew.
             key(darkTheme) {
-                EasyPickApp(setOf(standInScreens), onboardingCompleted = true, darkTheme = darkTheme)
+                CompositionLocalProvider(
+                    LocalDensity provides Density(LocalDensity.current.density, fontScale),
+                    LocalLayoutDirection provides layoutDirection,
+                ) {
+                    EasyPickApp(setOf(standInScreens), onboardingCompleted = true, darkTheme = darkTheme)
+                }
             }
         }
         val options =
@@ -49,6 +63,15 @@ class LargeScreenScreenshotTest {
     @Test
     @Config(qualifiers = "w411dp-h891dp-xhdpi")
     fun phone() = capture("shell_phone")
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xhdpi")
+    fun phoneLargestFont() = capture("shell_phone_scale2", fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "ar-ldrtl-w411dp-h891dp-xhdpi")
+    fun phoneLargestFontArabic() =
+        capture("shell_phone_scale2_arabic", fontScale = 2f, layoutDirection = LayoutDirection.Rtl)
 
     @Test
     @Config(qualifiers = "w673dp-h841dp-xhdpi")
