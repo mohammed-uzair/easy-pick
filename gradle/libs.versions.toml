@@ -182,6 +182,8 @@ turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 
 compose-lint-checks = { module = "com.slack.lint.compose:compose-lint-checks", version.ref = "composeLints" }
 compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version.ref = "composeRules" }
+# Spotless gets ktlint by version alone; this entry lets Dependabot see that version.
+ktlint-cli = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlint" }
 
 # build-logic classpath
 gradleplugin-android = { module = "com.android.tools.build:gradle", version.ref = "agp" }
