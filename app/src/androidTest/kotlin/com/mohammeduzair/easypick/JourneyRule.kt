@@ -68,6 +68,10 @@ internal class JourneyRule(
             }
         }
 
+    fun recreate() {
+        checkNotNull(scenario).recreate()
+    }
+
     override fun apply(
         base: Statement,
         description: Description,
