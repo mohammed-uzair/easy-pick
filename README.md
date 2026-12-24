@@ -35,6 +35,20 @@ git clone https://github.com/mohammed-uzair/easy-pick.git && cd easy-pick && ./g
 
 Open **Easy Pick** on the device. It shows invented sample data for depot 101, read from the [`mock-api`](mock-api) folder of this repository on GitHub, so the first start needs a network. No server, account or key is needed.
 
+## Links
+
+With the app installed, these links open a screen. Before onboarding is finished, the screen opens after it.
+
+| Link | Opens |
+|---|---|
+| `easypick://routes` | The list of routes |
+| `easypick://routes/{number}` | The list of routes, asking to claim that route |
+| `easypick://statistics` | Statistics |
+| `easypick://settings` | Settings |
+| `easypick://report` | The form to report a problem |
+
+The app also declares each link as `https://mohammeduzair.com/easypick/...`, with that in place of `easypick://`. Android 12 and newer opens those in the app only once the domain is verified for it.
+
 ## Tech stack
 
 | Category | Stack |
