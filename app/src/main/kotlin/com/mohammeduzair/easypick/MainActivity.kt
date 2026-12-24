@@ -1,6 +1,8 @@
 package com.mohammeduzair.easypick
 
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -10,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammeduzair.easypick.core.analytics.AnalyticsEvent
@@ -22,6 +25,9 @@ import javax.inject.Inject
 // The scrims behind a three button navigation bar, as the platform draws them by default.
 private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
 private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+
+// Any app can send a link, and an accepted one is saved with the state of the activity.
+private const val MAX_LINK_LENGTH = 2000
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -36,10 +42,13 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         // Here and not in the Application, which also starts for background work. A rotation doesn't count.
         if (savedInstanceState == null) analyticsTracker.track(AnalyticsEvent.AppOpened)
+        // A recreated activity still has the intent of its first start.
+        if (savedInstanceState == null) handleLink(intent)
         splashScreen.setKeepOnScreenCondition { viewModel.settings.value == null }
         enableEdgeToEdge()
         setContent {
             val settings by viewModel.settings.collectAsStateWithLifecycle()
+            val pendingLink by viewModel.pendingLink.collectAsStateWithLifecycle()
             settings?.let { shown ->
                 val darkTheme =
                     when (shown.theme) {
@@ -49,9 +58,26 @@ class MainActivity : AppCompatActivity() {
                     }
                 // The chosen theme decides the colour of the bar icons, not the one of the system.
                 SideEffect(darkTheme) { styleSystemBars(darkTheme) }
-                EasyPickApp(entryBuilders, shown.onboardingCompleted, darkTheme = darkTheme)
+                EasyPickApp(
+                    entryBuilders,
+                    shown.onboardingCompleted,
+                    darkTheme = darkTheme,
+                    link =
+                        pendingLink
+                            ?.let { deepLinkTarget(it.toUri()) }
+                            ?.let { WaitingLink(it, viewModel::consumeLink) },
+                )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleLink(intent)
+    }
+
+    private fun handleLink(intent: Intent) {
+        linkToOpen(intent)?.let { viewModel.openLink(it.toString()) }
     }
 
     private fun styleSystemBars(darkTheme: Boolean) {
@@ -60,4 +86,12 @@ class MainActivity : AppCompatActivity() {
             navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { darkTheme },
         )
     }
+}
+
+/** Null if [intent] asks for no link that the app opens. */
+internal fun linkToOpen(intent: Intent): Uri? {
+    if (intent.action != Intent.ACTION_VIEW) return null
+    // Reopening from recents repeats the intent that started the task.
+    if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+    return intent.data?.takeIf { it.toString().length <= MAX_LINK_LENGTH && deepLinkTarget(it) != null }
 }

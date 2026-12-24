@@ -35,6 +35,17 @@ git clone https://github.com/mohammed-uzair/easy-pick.git && cd easy-pick && ./g
 
 Open **Easy Pick** on the device. It shows invented sample data for depot 101, read from the [`mock-api`](mock-api) folder of this repository on GitHub, so the first start needs a network. No server, account or key is needed.
 
+## Links
+
+With the app installed, these links open a screen. Before onboarding is finished, the screen opens after it.
+
+| Link | Opens |
+|---|---|
+| `easypick://routes` | The list of routes |
+| `easypick://statistics` | Statistics |
+| `easypick://settings` | Settings |
+| `easypick://report` | The form to report a problem |
+
 ## Tech stack
 
 | Category | Stack |
