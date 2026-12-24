@@ -2,10 +2,14 @@ package com.mohammeduzair.easypick.feature.routes
 
 import android.app.Application
 import androidx.activity.ComponentDialog
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -20,7 +24,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.formattedId
@@ -35,6 +38,13 @@ import java.util.Locale
 
 private const val MAX_TAB_PRESSES = 12
 
+/** Controls take the focus only outside touch mode, as with a keyboard attached. */
+private object Keyboard : InputModeManager {
+    override val inputMode = InputMode.Keyboard
+
+    override fun requestInputMode(inputMode: InputMode) = false
+}
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp")
 class RoutesAccessibilityTest {
@@ -47,7 +57,11 @@ class RoutesAccessibilityTest {
 
     private fun show(first: RoutesState) {
         state = first
-        composeRule.setContent { EasyPickTheme { RoutesScreen(state, intents::add) } }
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInputModeManager provides Keyboard) {
+                EasyPickTheme { RoutesScreen(state, intents::add) }
+            }
+        }
     }
 
     private fun description(text: String) = composeRule.onNodeWithContentDescription(text)
@@ -138,8 +152,6 @@ class RoutesAccessibilityTest {
     @OptIn(ExperimentalTestApi::class)
     @Test
     fun `the keyboard reaches search, filter and a row, and Enter opens the row`() {
-        // In touch mode, buttons and rows take no focus.
-        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         show(RoutesSamples.content)
         val search = hasSetTextAction()
         val filter = hasContentDescription("Filter and sort", substring = true)
@@ -157,7 +169,7 @@ class RoutesAccessibilityTest {
         }
         composeRule.onRoot().performKeyInput { pressKey(Key.Enter) }
 
-        assertThat(reached).containsExactly(search, filter, row)
+        assertThat(reached).containsExactly(search, filter, row).inOrder()
         assertThat(intents).contains(RoutesIntent.RouteClicked(129))
     }
 
