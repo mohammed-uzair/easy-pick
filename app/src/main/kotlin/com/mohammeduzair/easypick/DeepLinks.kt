@@ -14,11 +14,6 @@ import com.mohammeduzair.easypick.core.navigation.TicketKey
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
 
-/** Where a link leads. The first key of [stack] is a tab. */
-internal data class DeepLinkTarget(
-    val stack: List<NavKey>,
-)
-
 /** Null if the app has no screen for [uri]. */
 internal fun deepLinkTarget(uri: Uri): DeepLinkTarget? {
     // Reading the query of an opaque URI such as "easypick:routes" throws.
