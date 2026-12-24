@@ -192,7 +192,9 @@ private fun RouteStatusLine(
                 )
             }
 
-            null -> Unit
+            null -> {
+                Unit
+            }
         }
     }
 }

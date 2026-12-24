@@ -68,8 +68,14 @@ private fun ProgressSection(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.small)) {
         val text =
             when {
-                state.isLoading -> stringResource(R.string.home_loading)
-                state.totalCount == 0 -> stringResource(R.string.home_no_routes)
+                state.isLoading -> {
+                    stringResource(R.string.home_loading)
+                }
+
+                state.totalCount == 0 -> {
+                    stringResource(R.string.home_no_routes)
+                }
+
                 else -> {
                     val served = formattedNumber(state.servedCount)
                     stringResource(R.string.home_served, served, formattedNumber(state.totalCount))

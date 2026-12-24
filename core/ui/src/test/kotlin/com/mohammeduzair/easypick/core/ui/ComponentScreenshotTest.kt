@@ -33,8 +33,7 @@ class ComponentScreenshotTest : ScreenshotTest() {
 
     @Test
     @Config(qualifiers = "+ar-rEG-ldrtl")
-    fun quantityTextArabic() =
-        capture("quantity_text_arabic", layoutDirection = LayoutDirection.Rtl) { Quantities() }
+    fun quantityTextArabic() = capture("quantity_text_arabic", layoutDirection = LayoutDirection.Rtl) { Quantities() }
 
     @Test
     fun filterSheetRoutes() = capture("filter_sheet_routes") { Sheet(FilterOptions.ROUTES) }
