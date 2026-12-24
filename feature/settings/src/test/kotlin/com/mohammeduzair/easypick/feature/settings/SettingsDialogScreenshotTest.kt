@@ -50,8 +50,7 @@ class SettingsDialogScreenshotTest(
 
     @Test
     @Config(fontScale = 2f, qualifiers = "+ar")
-    fun pickDateLargeArabic() =
-        capture("dialog_pick_date_scale2_arabic", SettingsSamples.pickDate, LayoutDirection.Rtl)
+    fun pickDateLargeArabic() = capture("dialog_pick_date_scale2_arabic", SettingsSamples.pickDate, LayoutDirection.Rtl)
 
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(

@@ -40,8 +40,7 @@ class SettingsScreenshotTest : ScreenshotTest() {
 
     @Test
     @Config(qualifiers = "+ar-h2800dp")
-    fun scale2Arabic() =
-        settings("content_scale2_arabic", SettingsSamples.content, fontScale = 2f, LayoutDirection.Rtl)
+    fun scale2Arabic() = settings("content_scale2_arabic", SettingsSamples.content, fontScale = 2f, LayoutDirection.Rtl)
 
     @Test
     fun licences() = capture("licences") { LicencesScreen(onBack = {}) }
