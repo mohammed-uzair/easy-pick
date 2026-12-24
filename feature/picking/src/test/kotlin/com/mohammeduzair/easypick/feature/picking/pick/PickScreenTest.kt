@@ -39,6 +39,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Clock
 
 private const val HOLD_MILLIS = 2_000L
 
@@ -55,7 +56,13 @@ class PickScreenTest {
 
     private fun showSheet() {
         val viewModel =
-            PickViewModel(140, 1, picking, VisibleProductOrder(), FakeFeedbackPlayer(), SavedStateHandle())
+            PickViewModel(
+                140,
+                1,
+                picking,
+                SavedStateHandle(),
+                PickSheetServices(VisibleProductOrder(), FakeFeedbackPlayer(), tracker = {}, clock = Clock.systemUTC()),
+            )
         composeRule.setContent {
             EasyPickTheme { PickRoute(viewModel = viewModel, onClose = { closed += Unit }, onMove = {}) }
         }
