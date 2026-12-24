@@ -42,6 +42,7 @@ With the app installed, these links open a screen. Before onboarding is finished
 | Link | Opens |
 |---|---|
 | `easypick://routes` | The list of routes |
+| `easypick://routes/{number}` | The list of routes, asking to claim that route |
 | `easypick://statistics` | Statistics |
 | `easypick://settings` | Settings |
 | `easypick://report` | The form to report a problem |

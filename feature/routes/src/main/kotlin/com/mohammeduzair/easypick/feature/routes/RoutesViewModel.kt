@@ -162,6 +162,10 @@ internal class RoutesViewModel
                     claim(intent.number)
                 }
 
+                is RoutesIntent.LinkOpened -> {
+                    openNamed(intent.number, loadIfMissing = true)
+                }
+
                 RoutesIntent.DialogDismissed -> {
                     input.update { it.copy(dialog = null, isFilterOpen = false) }
                 }
@@ -247,14 +251,32 @@ internal class RoutesViewModel
                 }
 
                 is VoiceCommand.Serve -> {
-                    viewModelScope.launch {
-                        if (routeRepository.route(command.number).first() != null) {
-                            open(command.number)
-                        } else {
-                            sendEffect(RoutesEffect.ShowUnknownRoute(command.number))
+                    openNamed(command.number)
+                }
+            }
+        }
+
+        /** A spoken or linked number. A link can arrive before the first refresh has stored its route. */
+        private fun openNamed(
+            number: Int,
+            loadIfMissing: Boolean = false,
+        ) {
+            viewModelScope.launch {
+                var route = routeRepository.route(number).first()
+                if (route == null && loadIfMissing) {
+                    when (val outcome = routeRepository.refreshRoutes()) {
+                        is Outcome.Success -> {
+                            input.update { it.copy(loads = it.loads + 1) }
+                            route = routeRepository.route(number).first()
+                        }
+
+                        is Outcome.Failure -> {
+                            sendEffect(RoutesEffect.ShowMessage(outcome.error.toUiText()))
+                            return@launch
                         }
                     }
                 }
+                if (route != null) open(number) else sendEffect(RoutesEffect.ShowUnknownRoute(number))
             }
         }
 
