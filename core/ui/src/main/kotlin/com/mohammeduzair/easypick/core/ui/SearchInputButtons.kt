@@ -19,9 +19,9 @@ import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 @Composable
 fun SearchInputButtons(
     onScan: () -> Unit,
-    onSpoken: (String) -> Unit,
+    onSpeak: (String) -> Unit,
     modifier: Modifier = Modifier,
-    speech: SpeechInput = rememberSpeechInput(onSpoken),
+    speech: SpeechInput = rememberSpeechInput(onSpeak),
 ) {
     Row(modifier) {
         IconButton(onClick = onScan, modifier = Modifier.size(EasyPickTheme.spacing.touchTarget)) {
@@ -39,6 +39,6 @@ fun SearchInputButtons(
 @Composable
 private fun SearchInputButtonsPreview() {
     EasyPickTheme {
-        Surface { SearchInputButtons(onScan = {}, onSpoken = {}, speech = SpeechInput(isAvailable = true) {}) }
+        Surface { SearchInputButtons(onScan = {}, onSpeak = {}, speech = SpeechInput(isAvailable = true) {}) }
     }
 }

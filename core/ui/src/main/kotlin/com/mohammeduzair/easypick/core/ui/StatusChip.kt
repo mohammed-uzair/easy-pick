@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -54,6 +55,7 @@ fun StatusChip(
 
 /** The words on the chip, for a row that reads itself out as one sentence. */
 @Composable
+@ReadOnlyComposable
 fun statusLabel(status: RouteStatus): String =
     stringResource(
         when (status) {
@@ -66,6 +68,7 @@ fun statusLabel(status: RouteStatus): String =
 
 /** The words on the chip, for a row that reads itself out as one sentence. */
 @Composable
+@ReadOnlyComposable
 fun statusLabel(status: PickStatus): String =
     stringResource(
         when (status) {

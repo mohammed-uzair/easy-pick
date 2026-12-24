@@ -78,7 +78,7 @@ class SearchInputTest {
                 EasyPickTheme {
                     SearchInputButtons(
                         onScan = { scans++ },
-                        onSpoken = { spoken += it },
+                        onSpeak = { spoken += it },
                         speech = speech ?: rememberSpeechInput { spoken += it },
                     )
                 }

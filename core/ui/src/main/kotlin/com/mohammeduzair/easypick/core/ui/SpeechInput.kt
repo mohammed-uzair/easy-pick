@@ -27,14 +27,14 @@ class SpeechInput(
     val start: () -> Unit,
 )
 
-/** @param onSpoken called with what was said, in the language of the app. Silence and a cancel report nothing. */
+/** @param onSpeak called with what was said, in the language of the app. Silence and a cancel report nothing. */
 @Composable
-fun rememberSpeechInput(onSpoken: (String) -> Unit): SpeechInput {
+fun rememberSpeechInput(onSpeak: (String) -> Unit): SpeechInput {
     // Previews have nothing that could start another app.
     if (LocalActivityResultRegistryOwner.current == null) return SpeechInput(isAvailable = false, start = {})
     val context = LocalContext.current
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
-    val currentOnSpoken by rememberUpdatedState(onSpoken)
+    val currentOnSpeak by rememberUpdatedState(onSpeak)
     val isAvailable = remember(context) { speechIntent(language).resolveActivity(context.packageManager) != null }
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -43,7 +43,7 @@ fun rememberSpeechInput(onSpoken: (String) -> Unit): SpeechInput {
                     ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
                     ?.firstOrNull()
                     ?.takeIf { it.isNotBlank() }
-                    ?.let(currentOnSpoken)
+                    ?.let(currentOnSpeak)
             }
         }
     return SpeechInput(isAvailable) {

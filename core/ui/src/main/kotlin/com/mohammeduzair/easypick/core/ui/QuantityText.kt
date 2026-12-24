@@ -4,6 +4,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
@@ -37,6 +38,7 @@ fun QuantityText(
 
 /** The quantity in words, such as "4 crates, 15 pieces". */
 @Composable
+@ReadOnlyComposable
 fun quantityDescription(quantity: Quantity): String =
     stringResource(
         R.string.quantity_spoken,

@@ -48,7 +48,7 @@ class ComponentScreenshotTest : ScreenshotTest() {
     @Test
     fun searchInputButtons() =
         capture("search_input_buttons") {
-            Padded { SearchInputButtons(onScan = {}, onSpoken = {}, speech = SpeechInput(isAvailable = true) {}) }
+            Padded { SearchInputButtons(onScan = {}, onSpeak = {}, speech = SpeechInput(isAvailable = true) {}) }
         }
 
     @Test
