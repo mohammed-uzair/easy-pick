@@ -62,6 +62,8 @@ gradle.lifecycle.beforeProject {
     dependencyLocking.lockAllConfigurations()
     val projectConfigurations = configurations
     tasks.register("resolveAndLockAll") {
+        group = "dependencies"
+        description = "Resolves every configuration of this project and fails on an unresolved dependency."
         notCompatibleWithConfigurationCache("Resolves configurations while it runs")
         doLast {
             val unresolved =

@@ -26,13 +26,13 @@
         android:fillColor="@android:color/black"
         android:pathData="M80,72h22v8H80zM80,104h22v8H80zM54,136h46v8H54z" />
     <path
-        android:pathData="M136,132a14,14 0,0 1,0 -28a18,18 0,0 1,33 5a12,12 0,0 1,-1 23z"
+        android:pathData="M142,132a14,14 0,0 1,0 -28a18,18 0,0 1,33 5a12,12 0,0 1,-1 23z"
         android:strokeColor="@android:color/black"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:strokeWidth="7" />
     <path
-        android:pathData="M128,92L172,142"
+        android:pathData="M134,92L176,140"
         android:strokeColor="@android:color/black"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
