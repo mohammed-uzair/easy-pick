@@ -14,7 +14,7 @@
         android:fillColor="@android:color/black"
         android:pathData="M48,64h58v76H48z" />
     <path
-        android:pathData="M62,50h58v76"
+        android:pathData="M62,50h58v46"
         android:strokeColor="@android:color/black"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
