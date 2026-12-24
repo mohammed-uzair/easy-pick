@@ -45,7 +45,7 @@ First load, failure with and without content, retry, each action's success and f
 | State is still the initial one | Nothing collects it: use `state.test { }`, then `runCurrent()` and `expectMostRecentItem()` |
 | "Unconsumed events" after `turbineScope` | Await each effect, or `cancelAndIgnoreRemainingEvents()` on the state turbine |
 | A snackbar is gone before the assert | Set `composeRule.mainClock.autoAdvance = false` and advance by hand |
-| Robolectric fails to start | A UI test needs `@Config(sdk = [36], application = Application::class)`; `ScreenshotTest` has it already |
+| Robolectric fails to start | A UI test needs `@Config(sdk = [37], application = Application::class)`; `ScreenshotTest` has it already |
 
 ## Screenshots
 Goldens live in `src/test/screenshots/` of the module and are committed.
