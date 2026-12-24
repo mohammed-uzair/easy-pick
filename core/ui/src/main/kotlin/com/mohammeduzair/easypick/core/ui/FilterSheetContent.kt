@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.designsystem.PrimaryButton
+import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 import com.mohammeduzair.easypick.core.model.Category
 import com.mohammeduzair.easypick.core.model.ListFilter
 import com.mohammeduzair.easypick.core.model.ProductType
@@ -65,7 +66,12 @@ internal fun FilterSheetContent(
                 Text(stringResource(R.string.filter_reset))
             }
             PrimaryButton(
-                text = pluralStringResource(R.plurals.filter_show_results, resultCount, resultCount),
+                text =
+                    pluralStringResource(
+                        R.plurals.filter_show_results,
+                        resultCount,
+                        formattedNumber(resultCount),
+                    ),
                 onClick = actions.onDismiss,
                 modifier = Modifier.weight(1f, fill = false),
             )

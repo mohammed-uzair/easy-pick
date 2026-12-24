@@ -15,9 +15,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 import com.mohammeduzair.easypick.core.designsystem.tabular
 import com.mohammeduzair.easypick.core.model.Quantity
-import java.text.NumberFormat
+import java.util.Locale
 
 /** Shows crates and pieces as "4 / 15" and reads them out in words. */
 @Composable
@@ -26,25 +27,33 @@ fun QuantityText(
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
 ) {
-    val numbers = NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0])
+    val locale = LocalConfiguration.current.locales[0]
     val description = quantityDescription(quantity)
     Text(
-        text = "${numbers.format(quantity.crates)} / ${numbers.format(quantity.pieces)}",
+        text = quantityFigures(quantity, locale),
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
         // Crates stay first in right-to-left layouts, where the two numbers would otherwise swap places.
         style = style.tabular().copy(textDirection = TextDirection.Ltr),
     )
 }
 
+// Left-to-right marks: without them the slash joins Arabic-Indic digits in a right-to-left run and the numbers swap.
+internal fun quantityFigures(
+    quantity: Quantity,
+    locale: Locale,
+): String = "${formattedNumber(quantity.crates, locale)}\u200E / \u200E${formattedNumber(quantity.pieces, locale)}"
+
 /** The quantity in words, such as "4 crates, 15 pieces". */
 @Composable
 @ReadOnlyComposable
-fun quantityDescription(quantity: Quantity): String =
-    stringResource(
+fun quantityDescription(quantity: Quantity): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return stringResource(
         R.string.quantity_spoken,
-        pluralStringResource(R.plurals.quantity_crates, quantity.crates, quantity.crates),
-        pluralStringResource(R.plurals.quantity_pieces, quantity.pieces, quantity.pieces),
+        pluralStringResource(R.plurals.quantity_crates, quantity.crates, formattedNumber(quantity.crates, locale)),
+        pluralStringResource(R.plurals.quantity_pieces, quantity.pieces, formattedNumber(quantity.pieces, locale)),
     )
+}
 
 @PreviewLightDark
 @Composable

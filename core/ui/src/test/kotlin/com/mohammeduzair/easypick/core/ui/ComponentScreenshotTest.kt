@@ -32,6 +32,11 @@ class ComponentScreenshotTest : ScreenshotTest() {
     fun quantityTextLargeFont() = capture("quantity_text_large", fontScale = LARGE_FONT) { Quantities() }
 
     @Test
+    @Config(qualifiers = "+ar-rEG-ldrtl")
+    fun quantityTextArabic() =
+        capture("quantity_text_arabic", layoutDirection = LayoutDirection.Rtl) { Quantities() }
+
+    @Test
     fun filterSheetRoutes() = capture("filter_sheet_routes") { Sheet(FilterOptions.ROUTES) }
 
     @Test

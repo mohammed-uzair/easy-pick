@@ -106,12 +106,14 @@ class ComponentBehaviourTest {
                 Column {
                     QuantityText(Quantity(crates = 4, pieces = 15))
                     QuantityText(Quantity(crates = 1, pieces = 1))
+                    QuantityText(Quantity(crates = 1280, pieces = 0))
                 }
             }
         }
 
         composeRule.onNodeWithContentDescription("4 crates, 15 pieces").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("1 crate, 1 piece").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("1,280 crates, 0 pieces").assertIsDisplayed()
     }
 
     @Test

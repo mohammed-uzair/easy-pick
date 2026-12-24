@@ -6,16 +6,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.Locales
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.intl.LocaleList
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.navigation.EntryBuilder
 import com.mohammeduzair.easypick.core.navigation.Navigator
 import com.mohammeduzair.easypick.core.navigation.OnboardingKey
+import com.mohammeduzair.easypick.core.navigation.PickKey
 import com.mohammeduzair.easypick.core.navigation.ProductsKey
 import org.junit.Assert.assertThrows
 import org.junit.Rule
@@ -139,5 +143,30 @@ class EasyPickAppTest {
         composeRule.onNodeWithText("Routes").assertDoesNotExist()
         pressBack()
         composeRule.onNodeWithText("Routes").assertIsSelected()
+    }
+
+    @Test
+    fun `recreation in another language keeps the destinations and the entered quantity`() {
+        var language by mutableStateOf("en")
+        val restorationTester = StateRestorationTester(composeRule)
+        restorationTester.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.Locales(LocaleList(language))) {
+                EasyPickApp(entryBuilders, onboardingCompleted = true)
+            }
+        }
+        composeRule.onNodeWithText("Routes").performClick()
+        open(productsOfRoute = 140)
+        composeRule.runOnIdle { navigator.navigate(PickKey(140, 1)) }
+        composeRule.onNodeWithText("quantity 0").performClick()
+
+        language = "ar"
+        composeRule.waitForIdle()
+        restorationTester.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithText("quantity 1").assertIsDisplayed()
+        composeRule.runOnIdle { navigator.goBack() }
+        composeRule.onNodeWithText(LIST_SCREEN).assertIsDisplayed()
+        composeRule.runOnIdle { navigator.goBack() }
+        composeRule.onNodeWithText("المسارات").assertIsSelected()
     }
 }

@@ -46,15 +46,15 @@
     <string name="catalogue_positive">Success</string>
     <string name="catalogue_negative">Failure</string>
     <plurals name="quantity_crates">
-        <item quantity="one">%d crate</item>
-        <item quantity="other">%d crates</item>
+        <item quantity="one">%s crate</item>
+        <item quantity="other">%s crates</item>
     </plurals>
     <plurals name="quantity_pieces">
-        <item quantity="one">%d piece</item>
-        <item quantity="other">%d pieces</item>
+        <item quantity="one">%s piece</item>
+        <item quantity="other">%s pieces</item>
     </plurals>
     <plurals name="filter_show_results">
-        <item quantity="one">Show %d result</item>
-        <item quantity="other">Show %d results</item>
+        <item quantity="one">Show %s result</item>
+        <item quantity="other">Show %s results</item>
     </plurals>
 </resources>
