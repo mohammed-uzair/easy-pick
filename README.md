@@ -2,7 +2,7 @@
 
 An Android app for warehouse picking without paper. A picker claims a delivery route, picks its products by crates and pieces, and submits the result. Claiming a route needs a network connection, unless this device already holds it and has its products stored. Picking and submitting also work offline.
 
-<img src="docs/images/picking.gif" alt="Claiming route 105, picking three products and finishing the route" width="320">
+<img src="docs/images/picking.gif" alt="Claiming route 129, picking three products and finishing the route" width="320">
 
 ## What it does
 
