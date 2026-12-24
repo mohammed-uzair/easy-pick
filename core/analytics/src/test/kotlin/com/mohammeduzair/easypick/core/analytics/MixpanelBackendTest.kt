@@ -12,16 +12,19 @@ import org.junit.Test
 class MixpanelBackendTest {
     private val mixpanel = mockk<MixpanelAPI>(relaxed = true)
     private val flags = mockk<MixpanelAPI.Flags>(relaxed = true)
+    private val people = mockk<MixpanelAPI.People>(relaxed = true)
     private var created = 0
     private val backend =
-        MixpanelBackend {
+        MixpanelBackend(profile = { mapOf("build_type" to "debug", "app_language" to "en-GB") }) {
             created++
             mixpanel
         }
 
     @Before
-    fun answerFlags() {
+    fun answerSdk() {
         every { mixpanel.flags } returns flags
+        every { mixpanel.people } returns people
+        every { mixpanel.anonymousId } returns "install-1"
     }
 
     @Test
@@ -76,5 +79,34 @@ class MixpanelBackendTest {
         backend.setEnabled(true)
 
         assertThat(backend.variant("pick_fill_target")).isEqualTo("treatment")
+    }
+
+    @Test
+    fun `there is no install id before consent`() {
+        assertThat(backend.installId()).isNull()
+        backend.identify("install-1")
+
+        assertThat(created).isEqualTo(0)
+    }
+
+    @Test
+    fun `the install id is the SDK's anonymous id`() {
+        backend.setEnabled(true)
+
+        assertThat(backend.installId()).isEqualTo("install-1")
+    }
+
+    @Test
+    fun `identify sets the identity and the profile`() {
+        backend.setEnabled(true)
+
+        backend.identify("install-1")
+
+        verifyOrder {
+            mixpanel.identify("install-1")
+            people.setMap(
+                mapOf("build_type" to "debug", "app_language" to "en-GB", "install_id" to "install-1"),
+            )
+        }
     }
 }

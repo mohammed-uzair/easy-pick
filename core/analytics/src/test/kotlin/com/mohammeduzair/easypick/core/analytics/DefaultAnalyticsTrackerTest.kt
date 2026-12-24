@@ -125,6 +125,42 @@ class DefaultAnalyticsTrackerTest {
             assertThat(log.messages).containsExactly("Event route_opened {route_number=3}")
         }
 
+    @Test
+    fun `no backend is identified without consent`() =
+        runTest {
+            first.id = "install-1"
+            tracker(first, second)
+
+            choice.emit(false)
+
+            assertThat(first.identified).isEmpty()
+            assertThat(second.identified).isEmpty()
+        }
+
+    @Test
+    fun `with consent every backend gets the id before the held events`() =
+        runTest {
+            second.id = "install-1"
+            val tracker = tracker(first, second)
+            tracker.track(AnalyticsEvent.AppOpened)
+
+            choice.emit(true)
+
+            assertThat(first.calls).containsExactly("identify install-1", "app_opened").inOrder()
+            assertThat(second.calls).containsExactly("identify install-1", "app_opened").inOrder()
+        }
+
+    @Test
+    fun `no backend is identified when none has an id`() =
+        runTest {
+            tracker(first, second)
+
+            choice.emit(true)
+
+            assertThat(first.identified).isEmpty()
+            assertThat(second.identified).isEmpty()
+        }
+
     private fun DefaultAnalyticsTracker.fillsTarget() = isTreatment(Experiment.PICK_FILL_TARGET)
 
     @Test

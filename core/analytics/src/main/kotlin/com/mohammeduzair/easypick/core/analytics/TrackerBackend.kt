@@ -10,6 +10,11 @@ internal interface TrackerBackend {
 
     /** The variant this backend assigns for [flagKey], or null when it assigns none. */
     fun variant(flagKey: String): String? = null
+
+    /** The random id of this install, when this backend has one. */
+    fun installId(): String? = null
+
+    fun identify(installId: String) = Unit
 }
 
 /** The log is always there; the others only when this build is configured for them. */

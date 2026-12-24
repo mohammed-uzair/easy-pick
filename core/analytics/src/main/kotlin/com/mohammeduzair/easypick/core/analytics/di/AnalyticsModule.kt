@@ -25,6 +25,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
+import java.util.Locale
 import javax.inject.Singleton
 
 private const val MIXPANEL_EU_URL = "https://api-eu.mixpanel.com"
@@ -46,7 +47,7 @@ internal object AnalyticsModule {
                 firebase = {
                     FirebaseBackend(FirebaseAnalytics.getInstance(context), FirebaseCrashlytics.getInstance())
                 },
-                mixpanel = { token -> MixpanelBackend { createMixpanel(context, token) } },
+                mixpanel = { token -> MixpanelBackend(::installProfile) { createMixpanel(context, token) } },
             )
         return DefaultAnalyticsTracker(backends, consent, scope)
     }
@@ -75,6 +76,13 @@ internal object AnalyticsModule {
         )
 
     private fun Context.isFirebaseConfigured() = FirebaseApp.getApps(this).isNotEmpty()
+
+    // The SDK adds the app version, OS version and device model itself.
+    private fun installProfile(): Map<String, Any> =
+        mapOf(
+            "build_type" to BuildConfig.BUILD_TYPE,
+            "app_language" to Locale.getDefault().toLanguageTag(),
+        )
 
     // The third argument switches automatic events off.
     private fun createMixpanel(

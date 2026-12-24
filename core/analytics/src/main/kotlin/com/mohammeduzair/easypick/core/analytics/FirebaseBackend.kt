@@ -12,7 +12,15 @@ internal class FirebaseBackend(
         analytics.setAnalyticsCollectionEnabled(enabled)
         crashlytics.setCrashlyticsCollectionEnabled(enabled)
         // Crashes are cached while collection is off and would be uploaded by a later consent.
-        if (!enabled) crashlytics.deleteUnsentReports()
+        if (!enabled) {
+            crashlytics.deleteUnsentReports()
+            // An empty string clears the id.
+            crashlytics.setUserId("")
+        }
+    }
+
+    override fun identify(installId: String) {
+        crashlytics.setUserId(installId)
     }
 
     override fun send(
