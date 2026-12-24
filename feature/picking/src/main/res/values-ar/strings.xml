@@ -3,7 +3,7 @@
     <string name="products_title">المسار %1$s</string>
     <string name="products_back">رجوع</string>
     <string name="products_progress">تم التقاط %1$s من %2$s</string>
-    <string name="products_search">ابحث بالرقم أو الاسم</string>
+    <string name="products_search">بحث</string>
     <string name="products_filter">التصفية والترتيب</string>
     <string name="products_row">%1$s - %2$s</string>
     <string name="products_truck">الشاحنة</string>

@@ -3,7 +3,7 @@
     <string name="products_title">Route %1$s</string>
     <string name="products_back">Back</string>
     <string name="products_progress">%1$s of %2$s picked</string>
-    <string name="products_search">Search number or name</string>
+    <string name="products_search">Search</string>
     <string name="products_filter">Filter and sort</string>
     <string name="products_row">%1$s - %2$s</string>
     <string name="products_truck">Truck</string>
