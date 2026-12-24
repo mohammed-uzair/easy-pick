@@ -1,8 +1,15 @@
 package com.mohammeduzair.easypick.core.scanner
 
 import android.Manifest
+import android.app.Activity
 import android.app.Application
+import android.content.Intent
 import android.content.pm.PackageManager
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.SurfaceRequest
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsOff
@@ -12,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.IntSize
+import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -62,6 +70,29 @@ private class FakeLifecycleOwner : LifecycleOwner {
         }
 }
 
+/** Stands in for the permission dialog of the system, and allows whatever is asked for. */
+private class AllowingPermissionDialog(
+    private val application: Application,
+) : ActivityResultRegistry() {
+    val asked = mutableListOf<Any?>()
+
+    override fun <I, O> onLaunch(
+        requestCode: Int,
+        contract: ActivityResultContract<I, O>,
+        input: I,
+        options: ActivityOptionsCompat?,
+    ) {
+        asked += input
+        shadowOf(application).grantPermissions(input as String)
+        val granted =
+            Intent().putExtra(
+                ActivityResultContracts.RequestMultiplePermissions.EXTRA_PERMISSION_GRANT_RESULTS,
+                intArrayOf(PackageManager.PERMISSION_GRANTED),
+            )
+        dispatchResult(requestCode, Activity.RESULT_OK, granted)
+    }
+}
+
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = Application::class)
 class ScannerScreenTest {
@@ -73,13 +104,21 @@ class ScannerScreenTest {
     private val results = mutableListOf<String>()
     private var closes = 0
     private val owner = FakeLifecycleOwner()
+    private val permissionDialog = AllowingPermissionDialog(application)
 
     private fun show(isGranted: Boolean) {
         shadowOf(application.packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, true)
         if (isGranted) shadowOf(application).grantPermissions(Manifest.permission.CAMERA)
         composeRule.runOnUiThread { owner.state = Lifecycle.State.RESUMED }
+        val registryOwner =
+            object : ActivityResultRegistryOwner {
+                override val activityResultRegistry: ActivityResultRegistry = permissionDialog
+            }
         composeRule.setContent {
-            CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+            CompositionLocalProvider(
+                LocalLifecycleOwner provides owner,
+                LocalActivityResultRegistryOwner provides registryOwner,
+            ) {
                 EasyPickTheme { ScannerScreen(onResult = { results += it }, onClose = { closes++ }, reader = reader) }
             }
         }
@@ -156,6 +195,19 @@ class ScannerScreenTest {
 
         composeRule.onNodeWithText("Camera access").assertExists()
         assertThat(reader.frames.subscriptionCount.value).isEqualTo(0)
+    }
+
+    @Test
+    fun `the camera permission is asked for after the explanation, and then the camera opens`() {
+        show(isGranted = false)
+        assertThat(permissionDialog.asked).isEmpty()
+
+        composeRule.onNodeWithText("Continue").performClick()
+        composeRule.waitForIdle()
+
+        assertThat(permissionDialog.asked).containsExactly(Manifest.permission.CAMERA)
+        see(1L, 2L)
+        assertThat(results).containsExactly("4006381333931")
     }
 
     @Test
