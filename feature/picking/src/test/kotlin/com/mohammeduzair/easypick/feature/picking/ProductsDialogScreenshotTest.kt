@@ -42,7 +42,7 @@ class ProductsDialogScreenshotTest(
     fun confirmDiscard() = capture("dialog_discard", ProductsSamples.confirmDiscard)
 
     @Test
-    @Config(qualifiers = "+ar")
+    @Config(qualifiers = "+ar-ldrtl")
     fun confirmFinishArabic() =
         capture(
             "dialog_finish_arabic",
@@ -67,24 +67,21 @@ class ProductsDialogScreenshotTest(
     fun confirmDiscardScale2() = capture("dialog_discard_scale2", ProductsSamples.confirmDiscard)
 
     @Test
-    @Config(qualifiers = "+ar", fontScale = 2f)
+    @Config(qualifiers = "+ar-ldrtl", fontScale = 2f)
     fun nothingPickedScale2Arabic() =
         captureArabic("dialog_nothing_picked_scale2_arabic", ProductsSamples.nothingPicked)
 
     @Test
-    @Config(qualifiers = "+ar", fontScale = 2f)
-    fun confirmFinishScale2Arabic() =
-        captureArabic("dialog_finish_scale2_arabic", ProductsSamples.confirmFinish)
+    @Config(qualifiers = "+ar-ldrtl", fontScale = 2f)
+    fun confirmFinishScale2Arabic() = captureArabic("dialog_finish_scale2_arabic", ProductsSamples.confirmFinish)
 
     @Test
-    @Config(qualifiers = "+ar", fontScale = 2f)
-    fun confirmLeaveScale2Arabic() =
-        captureArabic("dialog_leave_scale2_arabic", ProductsSamples.confirmLeave)
+    @Config(qualifiers = "+ar-ldrtl", fontScale = 2f)
+    fun confirmLeaveScale2Arabic() = captureArabic("dialog_leave_scale2_arabic", ProductsSamples.confirmLeave)
 
     @Test
-    @Config(qualifiers = "+ar", fontScale = 2f)
-    fun confirmDiscardScale2Arabic() =
-        captureArabic("dialog_discard_scale2_arabic", ProductsSamples.confirmDiscard)
+    @Config(qualifiers = "+ar-ldrtl", fontScale = 2f)
+    fun confirmDiscardScale2Arabic() = captureArabic("dialog_discard_scale2_arabic", ProductsSamples.confirmDiscard)
 
     private fun captureArabic(
         name: String,

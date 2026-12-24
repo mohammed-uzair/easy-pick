@@ -35,9 +35,8 @@ class PickSheetScreenshotTest(
     fun sheet() = capture("pick_sheet_scale2", ProductsSamples.content, LayoutDirection.Ltr)
 
     @Test
-    @Config(qualifiers = "+ar")
-    fun sheetArabic() =
-        capture("pick_sheet_scale2_arabic", ProductsSamples.arabicContent, LayoutDirection.Rtl)
+    @Config(qualifiers = "+ar-ldrtl")
+    fun sheetArabic() = capture("pick_sheet_scale2_arabic", ProductsSamples.arabicContent, LayoutDirection.Rtl)
 
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
