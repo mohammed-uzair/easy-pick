@@ -32,6 +32,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.designsystem.SheetDragHandle
 import com.mohammeduzair.easypick.core.navigation.BottomSheetSceneStrategy
 import com.mohammeduzair.easypick.core.navigation.EntryBuilder
 import com.mohammeduzair.easypick.core.navigation.HomeKey
@@ -147,7 +148,7 @@ private fun Shell(
                     remember { DialogSceneStrategy() },
                     // Gives up when only one pane fits, which leaves the sheet to the next one.
                     rememberListDetailSceneStrategy(),
-                    remember { BottomSheetSceneStrategy() },
+                    remember { BottomSheetSceneStrategy { SheetDragHandle() } },
                 ),
             onBack = navigator::goBack,
         )

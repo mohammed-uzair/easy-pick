@@ -9,6 +9,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.mohammeduzair.easypick.core.designsystem.SheetDragHandle
 import com.mohammeduzair.easypick.core.designsystem.announcedTitle
 import com.mohammeduzair.easypick.core.model.ListFilter
 
@@ -26,6 +27,7 @@ fun FilterSheet(
     ModalBottomSheet(
         onDismissRequest = actions.onDismiss,
         modifier = modifier,
+        dragHandle = { SheetDragHandle() },
         sheetState =
             rememberBottomSheetState(
                 initialValue = SheetValue.Hidden,

@@ -4,13 +4,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavMetadataKey
@@ -29,6 +33,7 @@ internal data class BottomSheetScene<T : Any>(
     private val entry: NavEntry<T>,
     private val properties: ModalBottomSheetProperties,
     private val onBack: () -> Unit,
+    private val dragHandle: @Composable () -> Unit,
 ) : OverlayScene<T> {
     override val entries: List<NavEntry<T>> = listOf(entry)
     private lateinit var sheetState: SheetState
@@ -40,7 +45,12 @@ internal data class BottomSheetScene<T : Any>(
                 initialValue = SheetValue.Hidden,
                 enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
             )
-        ModalBottomSheet(onDismissRequest = onBack, properties = properties, sheetState = sheetState) {
+        ModalBottomSheet(
+            onDismissRequest = onBack,
+            properties = properties,
+            sheetState = sheetState,
+            dragHandle = dragHandle,
+        ) {
             // The sheet keeps clear of the system bars itself, so content that pads for them adds nothing.
             Box(Modifier.consumeWindowInsets(WindowInsets.safeDrawing)) { entry.Content() }
         }
@@ -51,8 +61,11 @@ internal data class BottomSheetScene<T : Any>(
     }
 }
 
+/** @param dragHandle the handle on top of the sheet. The sheet makes it clickable at the size it has. */
 @OptIn(ExperimentalMaterial3Api::class)
-class BottomSheetSceneStrategy<T : Any> : SceneStrategy<T> {
+class BottomSheetSceneStrategy<T : Any>(
+    private val dragHandle: @Composable () -> Unit = { MinimumDragHandle() },
+) : SceneStrategy<T> {
     override fun SceneStrategyScope<T>.calculateScene(entries: List<NavEntry<T>>): Scene<T>? {
         val last = entries.lastOrNull() ?: return null
         val properties = last.metadata[BottomSheetKey] ?: return null
@@ -63,6 +76,7 @@ class BottomSheetSceneStrategy<T : Any> : SceneStrategy<T> {
             entry = last,
             properties = properties,
             onBack = onBack,
+            dragHandle = dragHandle,
         )
     }
 
@@ -72,4 +86,14 @@ class BottomSheetSceneStrategy<T : Any> : SceneStrategy<T> {
     }
 
     object BottomSheetKey : NavMetadataKey<ModalBottomSheetProperties>
+}
+
+/** The handle of Material is narrower than the smallest touch target, which this one keeps to. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MinimumDragHandle(modifier: Modifier = Modifier) {
+    val target = LocalMinimumInteractiveComponentSize.current
+    Box(modifier.sizeIn(minWidth = target, minHeight = target), contentAlignment = Alignment.Center) {
+        BottomSheetDefaults.DragHandle()
+    }
 }
