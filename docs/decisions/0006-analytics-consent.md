@@ -8,6 +8,7 @@ Usage and crash data help, but need the user's permission, and the app must buil
 - Firebase (with Crashlytics) and Mixpanel are optional: each is used only when configured.
 - Nothing is sent to them until the user consents. Consent is off by default. Debug builds also write events to the device log.
 - Experiments use Mixpanel feature flags. Without consent nothing is assigned or recorded, and the app behaves as the control variant.
+- After consent the install is identified by the random id Mixpanel generates, shown as the Mixpanel distinct id and the Crashlytics user id. It is not tied to a person or a device identifier. Withdrawing consent clears it and deletes the Mixpanel profile (the SDK does this on opt-out), and a later consent creates a new one.
 
 ## Consequences
 - A clone without keys builds and runs.

@@ -43,11 +43,18 @@ internal class DefaultAnalyticsTracker(
         // Stop sending before switching a backend off, and switch it on before sending to it.
         if (!granted) consentGiven = false
         backends.forEach { it.setEnabled(granted) }
+        // Identify before the held events and the first variant read, so both use the id.
+        if (granted) identifyInstall()
         synchronized(lock) {
             consentGiven = granted
             if (granted) held?.forEach { send(it, remote) }
             held = null
         }
+    }
+
+    private fun identifyInstall() {
+        val installId = backends.firstNotNullOfOrNull { it.installId() } ?: return
+        backends.forEach { it.identify(installId) }
     }
 
     private fun send(

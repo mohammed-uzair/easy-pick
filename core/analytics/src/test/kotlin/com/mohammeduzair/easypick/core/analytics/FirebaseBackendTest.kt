@@ -19,7 +19,15 @@ class FirebaseBackendTest {
             analytics.setAnalyticsCollectionEnabled(false)
             crashlytics.setCrashlyticsCollectionEnabled(false)
             crashlytics.deleteUnsentReports()
+            crashlytics.setUserId("")
         }
+    }
+
+    @Test
+    fun `identify sets the crash report user id`() {
+        backend.identify("install-1")
+
+        verify { crashlytics.setUserId("install-1") }
     }
 
     @Test

@@ -6,6 +6,7 @@ private const val CONTROL_VARIANT = "control"
 
 /** The SDK is not even created before the first consent, so it can collect nothing until then. */
 internal class MixpanelBackend(
+    private val profile: () -> Map<String, Any> = { emptyMap() },
     private val create: () -> MixpanelAPI,
 ) : TrackerBackend {
     @Volatile
@@ -32,4 +33,13 @@ internal class MixpanelBackend(
     // Answers from the flags already loaded and never waits for the network.
     override fun variant(flagKey: String): String? =
         mixpanel?.flags?.getVariantValueSync(flagKey, CONTROL_VARIANT) as? String
+
+    // The SDK makes this id up at random and drops it on opt-out.
+    override fun installId(): String? = mixpanel?.anonymousId
+
+    override fun identify(installId: String) {
+        val instance = mixpanel ?: return
+        instance.identify(installId)
+        instance.people.setMap(profile() + ("install_id" to installId))
+    }
 }
