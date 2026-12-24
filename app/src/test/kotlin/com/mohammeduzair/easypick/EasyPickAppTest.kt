@@ -38,7 +38,7 @@ class EasyPickAppTest {
     private val entryBuilders: Set<EntryBuilder> = setOf { navigator = it }
 
     // Stands in for the screen of the onboarding feature, which needs Hilt.
-    private val onboardingBuilders: Set<EntryBuilder> = setOf({ _ -> entry<OnboardingKey> { Text(ONBOARDING) } })
+    private val onboardingBuilders: Set<EntryBuilder> = setOf { _ -> entry<OnboardingKey> { Text(ONBOARDING) } }
 
     private fun show() = composeRule.setContent { EasyPickApp(entryBuilders, onboardingCompleted = true) }
 

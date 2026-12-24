@@ -49,7 +49,7 @@ internal fun HomeRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Resuming covers the first start as well.
-    LifecycleResumeEffect(viewModel) {
+    LifecycleResumeEffect(Unit) {
         viewModel.onIntent(HomeIntent.ScreenResumed)
         onPauseOrDispose {}
     }

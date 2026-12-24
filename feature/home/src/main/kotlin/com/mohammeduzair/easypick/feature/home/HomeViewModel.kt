@@ -68,7 +68,7 @@ internal class HomeViewModel
         private val routeRepository: RouteRepository,
         pickingRepository: PickingRepository,
         settingsRepository: SettingsRepository,
-        private val clock: Clock,
+        clock: Clock,
     ) : MviViewModel<HomeState, HomeIntent, HomeEffect>() {
         private val input = MutableStateFlow(HomeInput())
 

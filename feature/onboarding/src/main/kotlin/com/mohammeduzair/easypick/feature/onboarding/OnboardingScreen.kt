@@ -52,7 +52,7 @@ internal fun OnboardingRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState { OnboardingPage.entries.size }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(pagerState, viewModel) {
+    LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.collect { viewModel.onIntent(OnboardingIntent.PageShown(it)) }
     }
     CollectEffects(viewModel.effects) { effect ->
