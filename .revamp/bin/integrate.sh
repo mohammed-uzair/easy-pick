@@ -6,7 +6,7 @@
 #   integrate.sh --batch <name> [--no-push]
 # Order: clean tree -> every task's review valid -> guard -> one full verification -> reviews again -> push -> fast-forward. No rebase.
 # Both modes: a push needs the local base branch to equal origin's, so nothing unreviewed rides along. After --no-push
-# the owner publishes by hand. Changes to the guard, hooks or harness settings are refused: the owner commits those.
+# the owner publishes by hand. Changes to the guard, its config, hooks or harness settings are refused: the owner commits those.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"; . "$ROOT/.revamp/config.sh"; ROOT="$REVAMP_ROOT"; BIN="$ROOT/.revamp/bin"
 batch=""; if [ "${1:-}" = "--batch" ]; then batch="${2:?batch name}"; shift; fi
@@ -16,7 +16,7 @@ mkdir "$lock" 2>/dev/null || { echo "another integration is running. NEXT: wait 
 trap 'rmdir "$lock"' EXIT
 
 # What protects the repository is never moved by this script. Any case: the file system may ignore it.
-PROTECTED=(':(top,icase).revamp/bin/guard.sh' ':(top,icase,glob)**/.claude/settings*.json'
+PROTECTED=(':(top,icase).revamp/bin/guard.sh' ':(top,icase).revamp/config.sh' ':(top,icase,glob)**/.claude/settings*.json'
   ':(top,icase,glob)**/.claude/hooks' ':(top,icase,glob)**/.claude/hooks/**'
   ':(top,icase,glob)**/.githooks/**' ':(top,icase,glob)**/.husky/**')
 refuse_protected() { # $1 checkout $2 head. Every commit counts, also one that a later commit undoes.
