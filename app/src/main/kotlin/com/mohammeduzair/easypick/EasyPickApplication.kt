@@ -1,6 +1,7 @@
 package com.mohammeduzair.easypick
 
 import android.app.Application
+import android.os.StrictMode
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.mohammeduzair.easypick.core.analytics.AnalyticsTracker
@@ -36,8 +37,28 @@ class EasyPickApplication :
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
     override fun onCreate() {
+        // Before super, so that injection is watched too.
+        if (BuildConfig.DEBUG) enableStrictMode()
         super.onCreate()
         if (BuildConfig.DEBUG) Timber.plant(Timber.DebugTree())
         applicationScope.launch { submissionRecovery.get().rescheduleLost() }
     }
+}
+
+/** Logs disk and network use on the main thread and leaked resources. It never crashes the app. */
+private fun enableStrictMode() {
+    StrictMode.setThreadPolicy(
+        StrictMode.ThreadPolicy
+            .Builder()
+            .detectAll()
+            .penaltyLog()
+            .build(),
+    )
+    StrictMode.setVmPolicy(
+        StrictMode.VmPolicy
+            .Builder()
+            .detectAll()
+            .penaltyLog()
+            .build(),
+    )
 }

@@ -68,6 +68,11 @@ internal sealed interface RoutesIntent {
         val number: Int,
     ) : RoutesIntent
 
+    /** A link named this route. It is offered, never claimed. */
+    data class LinkOpened(
+        val number: Int,
+    ) : RoutesIntent
+
     /** Closes the open dialog or the filter sheet. */
     data object DialogDismissed : RoutesIntent
 

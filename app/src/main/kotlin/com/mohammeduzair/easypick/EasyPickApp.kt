@@ -20,6 +20,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -59,6 +60,12 @@ private enum class Tab(
 
 private val TopLevelKeys: Set<NavKey> = Tab.entries.map { it.key }.toSet()
 
+/** A link that has arrived and is not open yet. [onConsume] is called once it is. */
+internal class WaitingLink(
+    val target: DeepLinkTarget,
+    val onConsume: () -> Unit,
+)
+
 /** Onboarding until it is completed, then the shell. */
 @Composable
 internal fun EasyPickApp(
@@ -66,6 +73,7 @@ internal fun EasyPickApp(
     onboardingCompleted: Boolean,
     modifier: Modifier = Modifier,
     darkTheme: Boolean = isSystemInDarkTheme(),
+    link: WaitingLink? = null,
 ) {
     EasyPickTheme(darkTheme) {
         val state = rememberNavigationState(HomeKey, TopLevelKeys)
@@ -75,6 +83,12 @@ internal fun EasyPickApp(
                 entryBuilders.forEach { builder -> builder(navigator) }
             }
         if (onboardingCompleted) {
+            SideEffect(link?.target) {
+                link?.let {
+                    navigator.openStack(it.target.stack)
+                    it.onConsume()
+                }
+            }
             Shell(state, navigator, entries, modifier)
         } else {
             Onboarding(entries, modifier)
