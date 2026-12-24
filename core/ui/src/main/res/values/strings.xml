@@ -18,6 +18,8 @@
     <string name="error_unknown_product">A product is no longer on this route. Refresh and try again.</string>
     <string name="error_refused">The server refused the request.</string>
     <string name="quantity_spoken">%1$s, %2$s</string>
+    <string name="search_scan">Scan a code</string>
+    <string name="search_speak">Search by voice</string>
     <string name="filter_title">Filter and sort</string>
     <string name="filter_sort_by">Sort by</string>
     <string name="filter_route_number">Route number</string>

@@ -46,6 +46,12 @@ class ComponentScreenshotTest : ScreenshotTest() {
         capture("filter_sheet_arabic", layoutDirection = LayoutDirection.Rtl) { Sheet(FilterOptions.ROUTES) }
 
     @Test
+    fun searchInputButtons() =
+        capture("search_input_buttons") {
+            Padded { SearchInputButtons(onScan = {}, onSpoken = {}, speech = SpeechInput(isAvailable = true) {}) }
+        }
+
+    @Test
     @Config(qualifiers = "+h1600dp")
     fun catalogue() = capture("component_catalogue") { ComponentCatalogue() }
 

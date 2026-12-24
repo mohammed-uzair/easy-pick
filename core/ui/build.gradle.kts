@@ -17,6 +17,7 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:domain"))
     implementation(project(":core:designsystem"))
+    implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.collections.immutable)
 
     testImplementation(project(":core:testing"))

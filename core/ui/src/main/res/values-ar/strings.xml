@@ -18,6 +18,8 @@
     <string name="error_unknown_product">أحد المنتجات لم يعد ضمن هذا المسار. حدّث ثم حاول مرة أخرى.</string>
     <string name="error_refused">رفض الخادم الطلب.</string>
     <string name="quantity_spoken">%1$s، %2$s</string>
+    <string name="search_scan">مسح رمز</string>
+    <string name="search_speak">البحث بالصوت</string>
     <string name="filter_title">التصفية والترتيب</string>
     <string name="filter_sort_by">الترتيب حسب</string>
     <string name="filter_route_number">رقم المسار</string>
