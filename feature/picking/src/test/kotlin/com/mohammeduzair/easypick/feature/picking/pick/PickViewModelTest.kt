@@ -349,13 +349,15 @@ class PickViewModelTest {
         product: Int,
         seconds: Long,
         matchesTarget: Boolean,
-    ) = AnalyticsEvent.PickConfirmed(product, seconds, matchesTarget, usedFillTarget = false)
+    ) = AnalyticsEvent.PickConfirmed(140, product, seconds, matchesTarget, usedFillTarget = false)
+
+    private fun opened(product: Int) = AnalyticsEvent.ProductOpened(140, product)
 
     @Test
     fun `opening and confirming a product are tracked with the time taken`() {
         picking.emit(140, products.map { it.copy(freshLoad = Quantity(2, 0)) })
         withSheet { viewModel, _, _ ->
-            assertThat(events).containsExactly(AnalyticsEvent.ProductOpened(1))
+            assertThat(events).containsExactly(opened(1))
             clock.now = clock.now.plusSeconds(7)
 
             // One crate and a crate's worth of pieces are the two crates of the target.
@@ -365,11 +367,11 @@ class PickViewModelTest {
 
             assertThat(events)
                 .containsExactly(
-                    AnalyticsEvent.ProductOpened(1),
+                    opened(1),
                     confirmed(1, seconds = 7, matchesTarget = true),
-                    AnalyticsEvent.ProductOpened(2),
+                    opened(2),
                     confirmed(2, seconds = 3, matchesTarget = false),
-                    AnalyticsEvent.ProductOpened(3),
+                    opened(3),
                 ).inOrder()
         }
     }
@@ -391,7 +393,7 @@ class PickViewModelTest {
 
             send(viewModel, PickIntent.ConfirmClicked(1, "1", "0"))
 
-            assertThat(events).containsExactly(AnalyticsEvent.ProductOpened(1))
+            assertThat(events).containsExactly(opened(1))
         }
 
     private val twoCrates = Quantity(2, 0)

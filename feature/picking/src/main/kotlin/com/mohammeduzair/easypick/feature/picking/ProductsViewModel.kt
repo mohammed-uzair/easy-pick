@@ -2,6 +2,8 @@ package com.mohammeduzair.easypick.feature.picking
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.mohammeduzair.easypick.core.analytics.AnalyticsEvent
+import com.mohammeduzair.easypick.core.analytics.AnalyticsTracker
 import com.mohammeduzair.easypick.core.designsystem.formattedId
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.domain.Outcome
@@ -39,6 +41,7 @@ import java.util.Locale
 import javax.inject.Inject
 
 private const val KEY_QUERY = "query"
+private const val KEY_OPENED = "opened"
 
 /** Everything the user or a running call changed. The products themselves stay in the repository. */
 internal data class ProductsInput(
@@ -129,6 +132,7 @@ internal class ProductsViewModel
         repositories: ProductsRepositories,
         private val visibleOrder: VisibleProductOrder,
         private val feedback: FeedbackPlayer,
+        private val tracker: AnalyticsTracker,
         private val savedState: SavedStateHandle,
     ) : MviViewModel<ProductsState, ProductsIntent, ProductsEffect>() {
         private val routes = repositories.routes
@@ -161,6 +165,11 @@ internal class ProductsViewModel
             }.asState(ProductsState(routeNumber = routeNumber))
 
         init {
+            // A screen restored after process death is still the same visit.
+            if (savedState.get<Boolean>(KEY_OPENED) != true) {
+                savedState[KEY_OPENED] = true
+                tracker.track(AnalyticsEvent.RouteOpened(routeNumber))
+            }
             refresh()
             viewModelScope.launch {
                 val remembered = settingsRepository.settings.first().productFilter

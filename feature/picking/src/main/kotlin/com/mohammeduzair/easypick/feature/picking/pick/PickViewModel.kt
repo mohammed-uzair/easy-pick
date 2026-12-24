@@ -91,6 +91,7 @@ internal fun pickState(
 }
 
 private fun pickConfirmed(
+    routeNumber: Int,
     product: Product,
     typed: Quantity,
     seconds: Long,
@@ -99,6 +100,7 @@ private fun pickConfirmed(
     val entered = typed.normalised(product.unitsPerCrate) as? NormalisedQuantity.Valid
     val target = product.freshLoad.normalised(product.unitsPerCrate) as? NormalisedQuantity.Valid
     return AnalyticsEvent.PickConfirmed(
+        routeNumber = routeNumber,
         number = product.number,
         seconds = seconds,
         matchesTarget = target != null && entered?.units == target.units,
@@ -154,7 +156,7 @@ internal class PickViewModel
         private var shownAt: Instant = services.clock.instant()
 
         init {
-            services.tracker.track(AnalyticsEvent.ProductOpened(input.value.productNumber))
+            services.tracker.track(AnalyticsEvent.ProductOpened(routeNumber, input.value.productNumber))
         }
 
         override val state: StateFlow<PickState> =
@@ -252,7 +254,7 @@ internal class PickViewModel
                     }
                 pickingRepository.savePick(routeNumber, number, quantity)
                 val seconds = Duration.between(openedAt, services.clock.instant()).seconds
-                services.tracker.track(pickConfirmed(product, typed, seconds, usedFillTarget))
+                services.tracker.track(pickConfirmed(routeNumber, product, typed, seconds, usedFillTarget))
                 services.feedback.positive()
                 // Another product may have been requested while this one was saved.
                 if (input.value.productNumber == number) show(step = 1)
@@ -288,7 +290,7 @@ internal class PickViewModel
             savedState.set<Boolean>(KEY_USED_FILL, null)
             input.value = PickInput(productNumber = productNumber, fillTarget = offersFillTarget())
             shownAt = services.clock.instant()
-            services.tracker.track(AnalyticsEvent.ProductOpened(productNumber))
+            services.tracker.track(AnalyticsEvent.ProductOpened(routeNumber, productNumber))
         }
 
         @AssistedFactory

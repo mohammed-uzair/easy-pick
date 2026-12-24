@@ -5,6 +5,8 @@ import androidx.hilt.work.HiltWorker
 import androidx.room3.withWriteTransaction
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.mohammeduzair.easypick.core.analytics.AnalyticsEvent
+import com.mohammeduzair.easypick.core.analytics.AnalyticsTracker
 import com.mohammeduzair.easypick.core.database.EasyPickDatabase
 import com.mohammeduzair.easypick.core.database.PendingSubmissionEntity
 import com.mohammeduzair.easypick.core.domain.AppError
@@ -26,6 +28,7 @@ internal class SubmitPicksWorker
         private val database: EasyPickDatabase,
         private val remote: PickRemoteDataSource,
         private val settings: CachedSettings,
+        private val tracker: AnalyticsTracker,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             settings.current()
@@ -59,12 +62,14 @@ internal class SubmitPicksWorker
             val day = WorkDay(submission.depotCode, submission.salesDate)
             val sent =
                 picks.map { (product, quantity) -> quantity.toSubmittedPick(submission.routeNumber, product, day) }
-            database.withWriteTransaction {
-                // Cancelling can come too late: after a discard or a new work day nothing may be written.
-                if (database.pendingSubmissionDao().find(submission.routeNumber) != null) {
-                    database.workDao().completeSubmission(submission, status, sent)
+            val completed =
+                database.withWriteTransaction {
+                    // Cancelling can come too late: after a discard or a new work day nothing may be written.
+                    val isPending = database.pendingSubmissionDao().find(submission.routeNumber) != null
+                    if (isPending) database.workDao().completeSubmission(submission, status, sent)
+                    isPending
                 }
-            }
+            if (completed) tracker.track(AnalyticsEvent.RouteSubmitted(submission.routeNumber, status))
             return Result.success()
         }
 

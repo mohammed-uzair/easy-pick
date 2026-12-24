@@ -80,6 +80,7 @@ class ProductsScreenTest {
                 ),
                 VisibleProductOrder(),
                 FakeFeedbackPlayer(),
+                tracker = {},
                 SavedStateHandle(),
             )
         composeRule.setContent {

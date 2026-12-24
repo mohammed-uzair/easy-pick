@@ -25,11 +25,12 @@ internal val AnalyticsEvent.params: Map<String, Any>
             }
 
             is AnalyticsEvent.ProductOpened -> {
-                mapOf("product_number" to number)
+                mapOf("route_number" to routeNumber, "product_number" to number)
             }
 
             is AnalyticsEvent.PickConfirmed -> {
                 mapOf(
+                    "route_number" to routeNumber,
                     "product_number" to number,
                     "seconds_to_confirm" to seconds,
                     "matches_target" to matchesTarget,

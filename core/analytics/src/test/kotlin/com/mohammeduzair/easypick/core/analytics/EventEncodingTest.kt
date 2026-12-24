@@ -9,11 +9,13 @@ class EventEncodingTest {
         mapOf(
             AnalyticsEvent.AppOpened to ("app_opened" to emptyMap()),
             AnalyticsEvent.RouteOpened(7) to ("route_opened" to mapOf("route_number" to 7)),
-            AnalyticsEvent.ProductOpened(4012) to ("product_opened" to mapOf("product_number" to 4012)),
-            AnalyticsEvent.PickConfirmed(4012, seconds = 9, matchesTarget = true, usedFillTarget = false) to
+            AnalyticsEvent.ProductOpened(7, 4012) to
+                ("product_opened" to mapOf("route_number" to 7, "product_number" to 4012)),
+            AnalyticsEvent.PickConfirmed(7, 4012, seconds = 9, matchesTarget = true, usedFillTarget = false) to
                 (
                     "pick_confirmed" to
                         mapOf(
+                            "route_number" to 7,
                             "product_number" to 4012,
                             "seconds_to_confirm" to 9L,
                             "matches_target" to true,
