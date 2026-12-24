@@ -22,6 +22,7 @@ internal object PickSamples {
             entered = Quantity(4, 15),
             enteredUnits = 175,
         )
+    val fillTarget = content.copy(targetFill = Quantity(5, 0))
     val untouched =
         content.copy(
             status = PickStatus.NOT_PICKED,

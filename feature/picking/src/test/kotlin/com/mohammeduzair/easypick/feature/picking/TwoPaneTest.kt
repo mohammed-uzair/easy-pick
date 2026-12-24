@@ -54,6 +54,7 @@ class TwoPaneTest {
                 picking,
                 SavedStateHandle(),
                 PickSheetServices(VisibleProductOrder(), FakeFeedbackPlayer(), tracker = {}, clock = Clock.systemUTC()),
+                experiments = { false },
             )
         var size by mutableStateOf(Wide)
         composeRule.setContent {

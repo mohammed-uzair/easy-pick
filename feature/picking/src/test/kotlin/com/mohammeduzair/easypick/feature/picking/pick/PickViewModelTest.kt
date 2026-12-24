@@ -5,6 +5,7 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.turbineScope
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.analytics.AnalyticsEvent
+import com.mohammeduzair.easypick.core.analytics.Experiment
 import com.mohammeduzair.easypick.core.domain.SubmissionState
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.testing.FakePickingRepository
@@ -53,6 +54,8 @@ class PickViewModelTest {
 
     private val events = mutableListOf<AnalyticsEvent>()
     private val clock = MovableClock()
+    private var treatment = false
+    private val experimentReads = mutableListOf<Experiment>()
 
     private fun viewModel(
         product: Int = 1,
@@ -63,6 +66,10 @@ class PickViewModelTest {
         picking,
         handle,
         PickSheetServices(order, feedback, tracker = { events += it }, clock = clock),
+        experiments = {
+            experimentReads += it
+            treatment
+        },
     )
 
     private fun TestScope.latest(state: ReceiveTurbine<PickState>): PickState {
@@ -386,4 +393,68 @@ class PickViewModelTest {
 
             assertThat(events).containsExactly(AnalyticsEvent.ProductOpened(1))
         }
+
+    private val twoCrates = Quantity(2, 0)
+
+    @Test
+    fun `the control variant offers no target to fill`() =
+        withSheet { _, state, _ ->
+            assertThat(latest(state).targetFill).isNull()
+        }
+
+    @Test
+    fun `the treatment variant offers the fresh load and is read once for each product`() {
+        treatment = true
+        withSheet { viewModel, state, _ ->
+            assertThat(latest(state).targetFill).isEqualTo(twoCrates)
+
+            // Neither typing nor a change of the data asks again.
+            send(viewModel, PickIntent.QuantityEdited(1, "1", "0"))
+            picking.emit(140, products.map { it.copy(truckStock = Quantity(9, 0)) })
+            runCurrent()
+            assertThat(experimentReads).containsExactly(Experiment.PICK_FILL_TARGET)
+
+            send(viewModel, PickIntent.SkipClicked)
+            send(viewModel, PickIntent.ProductRequested(2))
+
+            assertThat(experimentReads).hasSize(2)
+        }
+    }
+
+    @Test
+    fun `there is nothing to fill without units per crate or with an empty fresh load`() {
+        treatment = true
+        withSheet { _, state, _ ->
+            picking.emit(140, products.map { it.copy(unitsPerCrate = 0) })
+            assertThat(latest(state).targetFill).isNull()
+
+            picking.emit(140, products.map { it.copy(freshLoad = Quantity(0, 0)) })
+            assertThat(latest(state).targetFill).isNull()
+        }
+    }
+
+    @Test
+    fun `a locked route offers no target to fill`() {
+        treatment = true
+        picking.emitPending(listOf(testPendingSubmission(140, SubmissionState.PENDING)))
+        withSheet { _, state, _ ->
+            assertThat(latest(state).targetFill).isNull()
+        }
+    }
+
+    @Test
+    fun `only a pick after the button was used says so`() {
+        treatment = true
+        withSheet { viewModel, _, _ ->
+            send(viewModel, PickIntent.FillTargetClicked(1))
+            send(viewModel, PickIntent.ConfirmClicked(1, "2", "0"))
+            // A late click for the product before is ignored.
+            send(viewModel, PickIntent.FillTargetClicked(1))
+            send(viewModel, PickIntent.ConfirmClicked(2, "2", "0"))
+
+            assertThat(events.filterIsInstance<AnalyticsEvent.PickConfirmed>().map { it.usedFillTarget })
+                .containsExactly(true, false)
+                .inOrder()
+        }
+    }
 }

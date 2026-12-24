@@ -3,6 +3,8 @@ package com.mohammeduzair.easypick.feature.picking.pick
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.mohammeduzair.easypick.core.analytics.AnalyticsEvent
+import com.mohammeduzair.easypick.core.analytics.Experiment
+import com.mohammeduzair.easypick.core.analytics.Experiments
 import com.mohammeduzair.easypick.core.domain.NormalisedQuantity
 import com.mohammeduzair.easypick.core.domain.PendingSubmission
 import com.mohammeduzair.easypick.core.domain.PickingRepository
@@ -31,6 +33,7 @@ private const val KEY_PRODUCT = "product"
 private const val KEY_CRATES = "crates"
 private const val KEY_PIECES = "pieces"
 private const val KEY_ORDER = "order"
+private const val KEY_USED_FILL = "usedFillTarget"
 
 /** Everything the user or a running call changed. The products themselves stay in the repository. */
 internal data class PickInput(
@@ -40,6 +43,9 @@ internal data class PickInput(
     val pieces: String? = null,
     /** A save or a move is running, or the sheet is closing. */
     val isBusy: Boolean = false,
+    /** Decided once when the product comes up, so the button can't appear or vanish under a finger. */
+    val fillTarget: Boolean = false,
+    val usedFillTarget: Boolean = false,
 )
 
 /** Anything but digits is dropped, so an amount is never negative. */
@@ -77,6 +83,10 @@ internal fun pickState(
         entered = (entered as? NormalisedQuantity.Valid)?.quantity,
         enteredUnits = (entered as? NormalisedQuantity.Valid)?.units ?: 0,
         isLocked = pending.locks(routeNumber),
+        targetFill =
+            (target as? NormalisedQuantity.Valid)
+                ?.takeIf { input.fillTarget && it.units > 0 && !pending.locks(routeNumber) }
+                ?.quantity,
     )
 }
 
@@ -84,6 +94,7 @@ private fun pickConfirmed(
     product: Product,
     typed: Quantity,
     seconds: Long,
+    usedFillTarget: Boolean,
 ): AnalyticsEvent {
     val entered = typed.normalised(product.unitsPerCrate) as? NormalisedQuantity.Valid
     val target = product.freshLoad.normalised(product.unitsPerCrate) as? NormalisedQuantity.Valid
@@ -91,7 +102,7 @@ private fun pickConfirmed(
         number = product.number,
         seconds = seconds,
         matchesTarget = target != null && entered?.units == target.units,
-        usedFillTarget = false,
+        usedFillTarget = usedFillTarget,
     )
 }
 
@@ -120,6 +131,7 @@ internal class PickViewModel
         private val pickingRepository: PickingRepository,
         private val savedState: SavedStateHandle,
         private val services: PickSheetServices,
+        private val experiments: Experiments,
     ) : MviViewModel<PickState, PickIntent, PickEffect>() {
         /** Taken when a product is opened, so that saving a pick can't reorder what comes next. */
         private var order = takeOrder()
@@ -133,6 +145,8 @@ internal class PickViewModel
                     productNumber = savedState[KEY_PRODUCT] ?: productNumber,
                     crates = savedState[KEY_CRATES],
                     pieces = savedState[KEY_PIECES],
+                    fillTarget = offersFillTarget(),
+                    usedFillTarget = savedState[KEY_USED_FILL] ?: false,
                 ),
             )
 
@@ -165,6 +179,10 @@ internal class PickViewModel
                     if (accepts(intent.productNumber)) confirm(intent.crates, intent.pieces)
                 }
 
+                is PickIntent.FillTargetClicked -> {
+                    if (accepts(intent.productNumber)) useFillTarget()
+                }
+
                 PickIntent.SkipClicked -> {
                     move(step = 1)
                 }
@@ -173,6 +191,13 @@ internal class PickViewModel
                     move(step = -1)
                 }
             }
+        }
+
+        private fun offersFillTarget(): Boolean = experiments.isTreatment(Experiment.PICK_FILL_TARGET)
+
+        private fun useFillTarget() {
+            savedState[KEY_USED_FILL] = true
+            input.update { it.copy(usedFillTarget = true) }
         }
 
         private fun accepts(productNumber: Int): Boolean =
@@ -211,6 +236,7 @@ internal class PickViewModel
             // Set before launching: a second Enter arrives before the coroutine has run.
             input.update { it.copy(isBusy = true) }
             val openedAt = shownAt
+            val usedFillTarget = input.value.usedFillTarget
             viewModelScope.launch {
                 val number = input.value.productNumber
                 val product = pickingRepository.products(routeNumber).first().firstOrNull { it.number == number }
@@ -226,7 +252,7 @@ internal class PickViewModel
                     }
                 pickingRepository.savePick(routeNumber, number, quantity)
                 val seconds = Duration.between(openedAt, services.clock.instant()).seconds
-                services.tracker.track(pickConfirmed(product, typed, seconds))
+                services.tracker.track(pickConfirmed(product, typed, seconds, usedFillTarget))
                 services.feedback.positive()
                 // Another product may have been requested while this one was saved.
                 if (input.value.productNumber == number) show(step = 1)
@@ -259,7 +285,8 @@ internal class PickViewModel
             savedState[KEY_PRODUCT] = productNumber
             savedState.set<String>(KEY_CRATES, null)
             savedState.set<String>(KEY_PIECES, null)
-            input.value = PickInput(productNumber = productNumber)
+            savedState.set<Boolean>(KEY_USED_FILL, null)
+            input.value = PickInput(productNumber = productNumber, fillTarget = offersFillTarget())
             shownAt = services.clock.instant()
             services.tracker.track(AnalyticsEvent.ProductOpened(productNumber))
         }

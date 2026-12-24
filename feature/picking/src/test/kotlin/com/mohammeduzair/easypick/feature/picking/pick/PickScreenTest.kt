@@ -13,6 +13,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -54,7 +55,7 @@ class PickScreenTest {
         FakePickingRepository(mapOf(140 to listOf(1, 2, 3).map { testProduct(number = it, unitsPerCrate = 40) }))
     private val closed = mutableListOf<Unit>()
 
-    private fun showSheet() {
+    private fun showSheet(treatment: Boolean = false) {
         val viewModel =
             PickViewModel(
                 140,
@@ -62,6 +63,7 @@ class PickScreenTest {
                 picking,
                 SavedStateHandle(),
                 PickSheetServices(VisibleProductOrder(), FakeFeedbackPlayer(), tracker = {}, clock = Clock.systemUTC()),
+                experiments = { treatment },
             )
         composeRule.setContent {
             EasyPickTheme { PickRoute(viewModel = viewModel, onClose = { closed += Unit }, onMove = {}) }
@@ -87,6 +89,29 @@ class PickScreenTest {
         crates: Int,
         pieces: Int,
     ) = SavedPick(140, product, Quantity(crates, pieces))
+
+    @Test
+    fun `Fill target writes the fresh load into the fields and leaves confirming to the user`() {
+        showSheet(treatment = true)
+
+        composeRule.onNodeWithText("Fill target").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNode(hasSetTextAction() and hasText("Crates")).assertTextContains("2")
+        composeRule.onNode(hasSetTextAction() and hasText("Pieces")).assertTextContains("0")
+        assertThat(picking.savedPicks).isEmpty()
+
+        composeRule.onNodeWithText("Confirm and next").performClick()
+        composeRule.waitForIdle()
+        assertThat(picking.savedPicks).containsExactly(saved(1, 2, 0))
+    }
+
+    @Test
+    fun `the control sheet has no Fill target button`() {
+        showSheet()
+
+        composeRule.onNodeWithText("Fill target").assertDoesNotExist()
+    }
 
     @Test
     fun `a whole route can be picked with Enter and digits alone`() {
@@ -209,7 +234,7 @@ class PickScreenTest {
         var state by mutableStateOf(PickSamples.content)
         composeRule.setContent { EasyPickTheme { PickScreen(state, onIntent = {}) } }
 
-        with(PickSamples) { listOf(loading, untouched, content, invalidUnits, locked) }.forEach {
+        with(PickSamples) { listOf(loading, untouched, content, fillTarget, invalidUnits, locked) }.forEach {
             state = it
             composeRule.waitForIdle()
             composeRule.assertAccessible()

@@ -26,6 +26,8 @@ internal data class PickState(
     val enteredUnits: Int = 0,
     /** The route waits to be sent, so a change could stay behind unsent. */
     val isLocked: Boolean = false,
+    /** What the "Fill target" button writes into the fields. Null when there is no button. */
+    val targetFill: Quantity? = null,
 ) {
     val hasInvalidUnits: Boolean
         get() = !isLoading && unitsPerCrate <= 0
@@ -44,6 +46,11 @@ internal sealed interface PickIntent {
         val productNumber: Int,
         val crates: String,
         val pieces: String,
+    ) : PickIntent
+
+    /** The fields are already filled; this only says that the button was used. */
+    data class FillTargetClicked(
+        val productNumber: Int,
     ) : PickIntent
 
     data object SkipClicked : PickIntent
