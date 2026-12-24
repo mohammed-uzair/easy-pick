@@ -6,6 +6,7 @@ import com.mohammeduzair.easypick.core.domain.NormalisedQuantity
 import com.mohammeduzair.easypick.core.domain.PendingSubmission
 import com.mohammeduzair.easypick.core.domain.PickingRepository
 import com.mohammeduzair.easypick.core.domain.SubmissionState
+import com.mohammeduzair.easypick.core.domain.asciiDigits
 import com.mohammeduzair.easypick.core.domain.normalised
 import com.mohammeduzair.easypick.core.model.PickStatus
 import com.mohammeduzair.easypick.core.model.Product
@@ -41,7 +42,7 @@ internal data class PickInput(
 )
 
 /** Anything but digits is dropped, so an amount is never negative. */
-private fun amount(text: String): Int = text.filter { it.isDigit() }.toIntOrNull() ?: 0
+private fun amount(text: String): Int = text.asciiDigits().filter { it.isDigit() }.toIntOrNull() ?: 0
 
 private fun List<PendingSubmission>.locks(routeNumber: Int): Boolean =
     any { it.routeNumber == routeNumber && it.state == SubmissionState.PENDING }

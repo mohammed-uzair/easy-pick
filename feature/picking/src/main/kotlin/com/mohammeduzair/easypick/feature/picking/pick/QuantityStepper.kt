@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -35,6 +36,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
@@ -42,9 +44,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.designsystem.formattedId
 import com.mohammeduzair.easypick.core.designsystem.tabular
+import com.mohammeduzair.easypick.core.domain.asciiDigits
 import com.mohammeduzair.easypick.feature.picking.R
 import kotlinx.coroutines.delay
+import java.util.Locale
 
 private const val MAX_DIGITS = 4
 private const val MAX_AMOUNT = 9999
@@ -55,6 +60,18 @@ private val digitsOnly =
     InputTransformation {
         val tooLong = length > MAX_DIGITS && length > originalText.length
         if (tooLong || !asCharSequence().all { it.isDigit() }) revertAllChanges()
+    }
+
+/**
+ * Shows any typed or saved digit in the digits of the app language. The text itself stays as it was
+ * entered, and each digit is replaced on its own so that the cursor doesn't move.
+ */
+private fun localDigits(locale: Locale) =
+    OutputTransformation {
+        val shown = formattedId(asCharSequence().toString(), locale)
+        shown.forEachIndexed { index, digit ->
+            if (charAt(index) != digit) replace(index, index + 1, digit.toString())
+        }
     }
 
 /** What tells the two fields of the sheet apart. */
@@ -81,9 +98,14 @@ internal fun QuantityStepper(
     enabled: Boolean = true,
 ) {
     fun step(by: Int) {
-        val current = text.text.toString().toIntOrNull() ?: 0
+        val current =
+            text.text
+                .toString()
+                .asciiDigits()
+                .toIntOrNull() ?: 0
         text.setTextAndPlaceCursorAtEnd((current + by).coerceIn(0, MAX_AMOUNT).toString())
     }
+    val locale = LocalConfiguration.current.locales[0]
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(EasyPickTheme.spacing.small),
@@ -100,6 +122,7 @@ internal fun QuantityStepper(
                     .tabular()
                     .copy(textAlign = TextAlign.Center),
             inputTransformation = digitsOnly,
+            outputTransformation = remember(locale) { localDigits(locale) },
             keyboardOptions =
                 KeyboardOptions(
                     keyboardType = KeyboardType.Number,
