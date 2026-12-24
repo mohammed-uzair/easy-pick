@@ -2,6 +2,7 @@ package com.mohammeduzair.easypick.core.designsystem
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -106,7 +107,8 @@ class ComponentBehaviourTest {
         var clicks = 0
         composeRule.setContent {
             EasyPickTheme {
-                Column(Modifier.clickable(role = Role.Button) { clicks++ }.spokenRow("Route 129, open")) {
+                val row = Modifier.heightIn(min = EasyPickTheme.spacing.touchTarget).clickable(role = Role.Button) { clicks++ }
+                Column(row.spokenRow("Route 129, open")) {
                     Text("129", Modifier.clearAndSetSemantics {})
                     Text("Open", Modifier.clearAndSetSemantics {})
                 }

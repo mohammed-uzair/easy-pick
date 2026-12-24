@@ -14,5 +14,4 @@ dependencies {
     api(libs.bundles.unit.test)
     api(platform(libs.androidx.compose.bom))
     api(libs.bundles.robolectric.test)
-    api(libs.androidx.compose.ui.test.junit4.accessibility)
 }
