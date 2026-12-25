@@ -29,7 +29,8 @@ internal interface JourneyEntryPoint {
 
 /**
  * Starts the app against [MockApiServer], with background work that runs only when the test says so.
- * The test class needs `@HiltAndroidTest` and a process of its own: the settings file allows no second graph.
+ * The test class needs `@HiltAndroidTest`. The orchestrator gives each test its own process, because the
+ * settings file allows no second graph.
  */
 internal class JourneyRule(
     testInstance: Any,
