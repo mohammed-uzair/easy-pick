@@ -21,6 +21,7 @@ dependencies {
     implementation(libs.timber)
 
     testImplementation(project(":core:testing"))
+    testImplementation(project(":core:mockapi"))
     testImplementation(libs.bundles.unit.test)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.bundles.robolectric.test)

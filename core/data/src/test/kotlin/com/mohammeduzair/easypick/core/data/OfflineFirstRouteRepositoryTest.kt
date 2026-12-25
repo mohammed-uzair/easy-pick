@@ -6,12 +6,12 @@ import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.domain.ApiErrorCode
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.domain.Outcome
+import com.mohammeduzair.easypick.core.mockapi.Endpoint
 import com.mohammeduzair.easypick.core.model.AppSettings
 import com.mohammeduzair.easypick.core.model.ProductGroup
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.model.RouteLock
 import com.mohammeduzair.easypick.core.model.RouteStatus
-import com.mohammeduzair.easypick.core.network.RouteState
 import com.mohammeduzair.easypick.core.testing.testRoute
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -35,7 +35,7 @@ class OfflineFirstRouteRepositoryTest {
     @Test
     fun `the list is empty first and then shows what a refresh stored`() =
         runTest {
-            fixture.remoteRoutes.routesResult = Outcome.Success(listOf(testRoute(ROUTE)))
+            fixture.api.setRoutes(listOf(testRoute(ROUTE)))
 
             routes.routes.test {
                 assertThat(awaitItem()).isEmpty()
@@ -48,9 +48,10 @@ class OfflineFirstRouteRepositoryTest {
     fun `a failed refresh keeps the stored routes and reports the error`() =
         runTest {
             fixture.givenStored()
-            fixture.remoteRoutes.routesResult = Outcome.Failure(AppError.Offline)
+            fixture.api.offline = true
 
             assertThat(routes.refreshRoutes()).isEqualTo(Outcome.Failure(AppError.Offline))
+            fixture.api.offline = false
 
             assertThat(routes.routes.first()).containsExactly(testRoute(ROUTE))
         }
@@ -59,7 +60,7 @@ class OfflineFirstRouteRepositoryTest {
     fun `an empty route list from the server clears the stored routes`() =
         runTest {
             fixture.givenStored()
-            fixture.remoteRoutes.routesResult = Outcome.Success(emptyList())
+            fixture.api.setRoutes(emptyList())
 
             routes.refreshRoutes()
 
@@ -69,29 +70,34 @@ class OfflineFirstRouteRepositoryTest {
     @Test
     fun `the sales date reaches the server call unchanged and null sends today`() =
         runTest {
+            fixture.api.depots = setOf("101", "202")
             routes.refreshRoutes()
             val date = LocalDate.parse("2026-01-05")
             fixture.source.emit(AppSettings(depotCode = "202", salesDate = date))
 
             routes.refreshRoutes()
 
-            assertThat(fixture.calls)
-                .containsExactly(Call("routes", "101", TODAY), Call("routes", "202", date))
-                .inOrder()
+            assertThat(fixture.api.calls.map { it.asked() })
+                .containsExactly(
+                    Triple(Endpoint.ROUTES, "101", TODAY.toString()),
+                    Triple(Endpoint.ROUTES, "202", date.toString()),
+                ).inOrder()
         }
 
     @Test
     fun `no request is made before the settings are read`() =
         runTest(timeout = kotlin.time.Duration.parse("30s")) {
             val waiting = DataFixture(settings = null)
+            waiting.api.depots = setOf("303")
             val refresh = async { waiting.routes.refreshRoutes() }
             runCurrent()
-            assertThat(waiting.calls).isEmpty()
+            assertThat(waiting.api.calls).isEmpty()
 
             waiting.source.emit(AppSettings(depotCode = "303"))
             refresh.await()
 
-            assertThat(waiting.calls).containsExactly(Call("routes", "303", TODAY))
+            assertThat(waiting.api.calls.map { it.asked() })
+                .containsExactly(Triple(Endpoint.ROUTES, "303", TODAY.toString()))
             waiting.close()
         }
 
@@ -101,11 +107,15 @@ class OfflineFirstRouteRepositoryTest {
             val bakery = testRoute(140, groups = setOf(ProductGroup.BAKERY))
             val dairy = testRoute(141, groups = setOf(ProductGroup.DAIRY, ProductGroup.NON_IPNC))
             fixture.source.emit(AppSettings(routeGroup = ProductGroup.NON_IPNC))
-            fixture.remoteRoutes.routesResult = Outcome.Success(listOf(bakery, dairy))
+            fixture.api.setRoutes(listOf(bakery, dairy))
 
             routes.refreshRoutes()
 
-            assertThat(fixture.remoteRoutes.askedGroups).containsExactly(null)
+            assertThat(
+                fixture.api.calls
+                    .single()
+                    .query,
+            ).doesNotContainKey("group")
             assertThat(routes.routes.first()).containsExactly(dairy)
             fixture.source.emit(AppSettings())
             assertThat(routes.routes.first()).containsExactly(bakery, dairy).inOrder()
@@ -126,14 +136,11 @@ class OfflineFirstRouteRepositoryTest {
     @Test
     fun `refreshed statuses are shown except for a route that waits to be sent`() =
         runTest {
-            fixture.remoteRoutes.routesResult = Outcome.Success(listOf(testRoute(ROUTE), testRoute(141)))
+            fixture.api.setRoutes(listOf(testRoute(ROUTE), testRoute(141)))
             routes.refreshRoutes()
             fixture.picking.savePick(ROUTE, 1001, Quantity(1, 0))
             fixture.picking.submit(ROUTE)
-            fixture.remoteRoutes.statusesResult =
-                Outcome.Success(
-                    listOf(ROUTE, 141).map { RouteState(it, RouteStatus.SERVED, RouteLock.FREE) },
-                )
+            fixture.api.setRoutes(listOf(ROUTE, 141).map { testRoute(it, status = RouteStatus.SERVED) })
 
             assertThat(routes.refreshStatuses()).isEqualTo(Outcome.Success(Unit))
 
@@ -162,6 +169,7 @@ class OfflineFirstRouteRepositoryTest {
                 .isEqualTo(Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_LOCKED)))
 
             assertThat(fixture.calls).isEmpty()
+            assertThat(fixture.api.calls).isEmpty()
             assertThat(stored()?.lock).isEqualTo(RouteLock.HELD_BY_OTHER)
         }
 
@@ -204,8 +212,9 @@ class OfflineFirstRouteRepositoryTest {
             fixture.givenStored()
             val refused = Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_LOCKED))
             fixture.remotePicks.lockResult = refused
-            fixture.remoteRoutes.statusesResult =
-                Outcome.Success(listOf(RouteState(ROUTE, RouteStatus.SERVING, RouteLock.HELD_BY_OTHER)))
+            fixture.api.setRoutes(
+                listOf(testRoute(ROUTE, status = RouteStatus.SERVING, lock = RouteLock.HELD_BY_OTHER)),
+            )
 
             assertThat(routes.claim(ROUTE)).isEqualTo(refused)
 

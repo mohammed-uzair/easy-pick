@@ -13,7 +13,7 @@ import com.mohammeduzair.easypick.core.model.AppSettings
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.model.RouteLock
 import com.mohammeduzair.easypick.core.model.RouteStatus
-import com.mohammeduzair.easypick.core.network.RouteState
+import com.mohammeduzair.easypick.core.testing.testRoute
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -34,6 +34,7 @@ class SubmitPicksWorkerTest {
         picks.forEach { (product, quantity) -> picking.savePick(ROUTE, product, quantity) }
         picking.submit(ROUTE)
         fixture.calls.clear()
+        fixture.api.clearCalls()
     }
 
     private suspend fun givenSubmitted() = givenSubmitted(1001 to Quantity(2, 0))
@@ -100,14 +101,14 @@ class SubmitPicksWorkerTest {
             fixture.worker().doWork()
 
             assertThat(fixture.calls).containsExactly(Call("submit", "101", TODAY, ROUTE))
+            assertThat(fixture.api.calls).isEmpty()
         }
 
     @Test
     fun `a refresh that answers the old status after a submit changes nothing on screen`() =
         runTest {
             givenSubmitted()
-            fixture.remoteRoutes.statusesResult =
-                Outcome.Success(listOf(RouteState(ROUTE, RouteStatus.NOT_SERVED, RouteLock.FREE)))
+            fixture.api.setRoutes(listOf(testRoute(ROUTE, status = RouteStatus.NOT_SERVED)))
             fixture.routes.refreshStatuses()
             assertThat(route().status).isEqualTo(RouteStatus.SERVING)
             fixture.worker().doWork()
@@ -143,10 +144,12 @@ class SubmitPicksWorkerTest {
             givenSubmitted()
             fixture.routes.discard(ROUTE)
             fixture.calls.clear()
+            fixture.api.clearCalls()
 
             assertThat(fixture.worker().doWork()).isEqualTo(Result.success())
 
             assertThat(fixture.calls).isEmpty()
+            assertThat(fixture.api.calls).isEmpty()
             assertThat(fixture.events).isEmpty()
         }
 

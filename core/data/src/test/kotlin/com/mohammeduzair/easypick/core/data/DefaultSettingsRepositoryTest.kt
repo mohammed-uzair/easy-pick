@@ -6,6 +6,7 @@ import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.domain.Outcome
 import com.mohammeduzair.easypick.core.domain.WorkDayResult
+import com.mohammeduzair.easypick.core.mockapi.Endpoint
 import com.mohammeduzair.easypick.core.model.AppSettings
 import com.mohammeduzair.easypick.core.model.ProductGroup
 import com.mohammeduzair.easypick.core.model.Quantity
@@ -44,6 +45,7 @@ class DefaultSettingsRepositoryTest {
             assertThat(settings().salesDate).isEqualTo(TODAY)
             assertThat(storedRoutes()).hasSize(1)
             assertThat(fixture.calls).isEmpty()
+            assertThat(fixture.api.calls).isEmpty()
         }
 
     @Test
@@ -56,6 +58,7 @@ class DefaultSettingsRepositoryTest {
             assertThat(settings().depotCode).isEqualTo("101")
             assertThat(storedRoutes()).hasSize(1)
             assertThat(fixture.calls).isEmpty()
+            assertThat(fixture.api.calls).isEmpty()
         }
 
     @Test
@@ -81,12 +84,14 @@ class DefaultSettingsRepositoryTest {
             fixture.picking.savePick(ROUTE, 1002, Quantity(1, 0))
             fixture.remotePicks.unlockResult = Outcome.Failure(AppError.Offline)
             fixture.calls.clear()
+            fixture.api.clearCalls()
 
             assertThat(repository.setWorkDay("202", TODAY.plusDays(1), discardPicks = true))
                 .isEqualTo(WorkDayResult.CHANGED)
 
             assertThat(fixture.calls.map { it.name }).containsExactly("cancel", "unlock").inOrder()
             assertThat(fixture.calls.last()).isEqualTo(Call("unlock", "101", TODAY, ROUTE))
+            assertThat(fixture.api.calls).isEmpty()
             assertThat(storedRoutes()).isEmpty()
             assertThat(fixture.database.pickDao().forRoute(ROUTE)).isEmpty()
             assertThat(fixture.database.submittedPickDao().forRoute(ROUTE)).isEmpty()
@@ -98,12 +103,17 @@ class DefaultSettingsRepositoryTest {
     @Test
     fun `the next call after a change is made for the new work day`() =
         runTest {
+            fixture.api.depots = setOf("101", "202")
             fixture.givenStored(testRoute(ROUTE))
 
             repository.setWorkDay("202", TODAY.plusDays(1))
             fixture.routes.refreshRoutes()
 
-            assertThat(fixture.calls.last()).isEqualTo(Call("routes", "202", TODAY.plusDays(1)))
+            assertThat(
+                fixture.api.calls
+                    .last()
+                    .asked(),
+            ).isEqualTo(Triple(Endpoint.ROUTES, "202", TODAY.plusDays(1).toString()))
         }
 
     @Test

@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.database.SavedPaperEntity
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.domain.Outcome
+import com.mohammeduzair.easypick.core.mockapi.Endpoint
 import com.mohammeduzair.easypick.core.model.DailyPapersSaved
 import com.mohammeduzair.easypick.core.model.PapersSaved
 import com.mohammeduzair.easypick.core.model.StatisticsRange
@@ -27,9 +28,15 @@ class DefaultStatisticsRepositoryTest {
     ) = DailyPapersSaved(LocalDate.parse(date), sheets)
 
     private fun givenServer(vararg days: DailyPapersSaved) {
-        // The total of the server covers other days than the range, so it must not be passed on.
-        fixture.remoteStatistics.result = Outcome.Success(PapersSaved(total = 9999, days = days.toList()))
+        // The server answers all its days and their total, so that total must not be passed on.
+        fixture.api.setPapersSaved(days.toList())
     }
+
+    private fun asked() =
+        fixture.api.calls.map { call ->
+            assertThat(call.endpoint).isEqualTo(Endpoint.PAPERS_SAVED)
+            Triple(call.depotCode, call.query["from"], call.query["to"])
+        }
 
     private suspend fun givenLocal(
         date: String,
@@ -93,7 +100,7 @@ class DefaultStatisticsRepositoryTest {
             val to = LocalDate.parse("2026-06-03")
 
             assertThat(saved(StatisticsRange.Between(from, to)).total).isEqualTo(6)
-            assertThat(fixture.remoteStatistics.asked).containsExactly(Triple("101", from, to))
+            assertThat(asked()).containsExactly(Triple("101", from.toString(), to.toString()))
         }
 
     @Test
@@ -101,22 +108,25 @@ class DefaultStatisticsRepositoryTest {
         runTest {
             saved(StatisticsRange.LastDays(7))
 
-            assertThat(fixture.remoteStatistics.asked)
-                .containsExactly(Triple("101", LocalDate.parse("2025-12-23"), TODAY))
+            assertThat(asked())
+                .containsExactly(Triple("101", "2025-12-23", TODAY.toString()))
         }
 
     @Test
     fun `no data at all gives an empty result`() =
         runTest {
+            givenServer()
+
             assertThat(saved(StatisticsRange.LastDays(30))).isEqualTo(PapersSaved(0, emptyList()))
         }
 
     @Test
     fun `a failure of the server is passed on`() =
         runTest {
-            fixture.remoteStatistics.result = Outcome.Failure(AppError.Offline)
+            fixture.api.offline = true
 
             assertThat(fixture.statistics.papersSaved(StatisticsRange.LastDays(7)))
                 .isEqualTo(Outcome.Failure(AppError.Offline))
+            fixture.api.offline = false
         }
 }
