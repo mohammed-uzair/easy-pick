@@ -80,6 +80,10 @@ case "$1" in
       echo "\$ config/check-locks.sh"
       config/check-locks.sh >> "$LOG" 2>&1 || { sed -n '/^Stale dependency/,$p;/What went wrong/,+8p' "$LOG"; echo "Full log: $TOP/$LOG"; exit 1; }
     fi
+    if [ -e config/check-time.sh ]; then
+      echo "\$ config/check-time.sh"
+      config/check-time.sh 2>&1 | tee -a "$LOG" || exit 1
+    fi
     "$ROOT/.revamp/bin/guard.sh" tree ;;
   gradle) shift; run "$@" ;;
 esac
