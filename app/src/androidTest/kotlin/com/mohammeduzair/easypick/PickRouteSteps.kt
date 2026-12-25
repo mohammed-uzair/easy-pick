@@ -1,12 +1,13 @@
 package com.mohammeduzair.easypick
 
+import androidx.annotation.StringRes
 import com.mohammeduzair.easypick.core.ui.R as UiR
 import com.mohammeduzair.easypick.feature.onboarding.R as OnboardingR
 import com.mohammeduzair.easypick.feature.picking.R as PickingR
 import com.mohammeduzair.easypick.feature.routes.R as RoutesR
 
 // Route 140 of the mock API, and the name of the work that submits it.
-private const val ROUTE = "140"
+internal const val ROUTE = "140"
 private const val ROUTE_NAME = "Palm Trading"
 private const val PRODUCT_COUNT = "40"
 internal const val SUBMIT_WORK = "submit-picks-$ROUTE"
@@ -26,27 +27,44 @@ private val PICKS =
         Pick("1709", "Greek Yoghurt 150g", crates = "4", pieces = "6"),
     )
 
-private val NEXT_PRODUCT = Pick("1712", "Sliced White Bread", crates = "", pieces = "")
+private val FOURTH_PRODUCT = Pick("1712", "Sliced White Bread", crates = "8", pieces = "0")
+
+private val FIFTH_PRODUCT = Pick("1713", "Butter Croissant 6 Pack", crates = "5", pieces = "0")
 
 /** From the first start to the product list of the route with three products picked. */
 internal fun Robot.claimRouteAndPickThreeProducts() {
-    click(text(OnboardingR.string.onboarding_skip))
+    skipOnboarding()
     click(text(R.string.tab_routes))
-    val row = text(RoutesR.string.routes_row_spoken, ROUTE, ROUTE_NAME, text(UiR.string.status_open))
+    claimRoute(UiR.string.status_open)
+    openProduct(PICKS.first())
+    PICKS.forEach { pick(it) }
+    closeSheetBefore(FOURTH_PRODUCT)
+    seePickedCount(PICKS.size)
+}
+
+internal fun Robot.skipOnboarding() {
+    click(text(OnboardingR.string.onboarding_skip))
+}
+
+/** From the route list, where the route has [status], to its product list. */
+internal fun Robot.claimRoute(
+    @StringRes status: Int,
+) {
+    val row = text(RoutesR.string.routes_row_spoken, ROUTE, ROUTE_NAME, text(status))
     scrollToDescribed(row)
     clickDescribed(row)
     click(text(RoutesR.string.routes_claim_confirm))
-    clickDescribed("Product ${PICKS.first().number},")
-    PICKS.forEach { pick ->
-        // The sheet shows the next product before its fields may be typed in.
-        waitFor(title(pick))
-        type(text(PickingR.string.pick_crates), pick.crates)
-        type(text(PickingR.string.pick_pieces), pick.pieces)
-        scrollToAndClick(text(PickingR.string.pick_confirm))
-    }
-    waitFor(title(NEXT_PRODUCT))
-    dismissSheet()
-    waitFor(text(PickingR.string.products_progress, PICKS.size.toString(), PRODUCT_COUNT))
+}
+
+/** Picks the product after the first three in full, from the product list and back to it. */
+internal fun Robot.pickFourthProduct() {
+    openProduct(FOURTH_PRODUCT)
+    pick(FOURTH_PRODUCT)
+    closeSheetBefore(FIFTH_PRODUCT)
+}
+
+internal fun Robot.seePickedCount(count: Int) {
+    waitFor(text(PickingR.string.products_progress, count.toString(), PRODUCT_COUNT))
 }
 
 /** Submits with products still open, which closes the product list. */
@@ -63,6 +81,24 @@ internal fun Robot.seeRouteWaitingToSync() {
 
 internal fun Robot.seeRoutePartiallyServed() {
     scrollToDescribed(text(RoutesR.string.routes_row_spoken, ROUTE, ROUTE_NAME, text(UiR.string.status_partial)))
+}
+
+private fun Robot.openProduct(pick: Pick) {
+    clickDescribed("Product ${pick.number},")
+}
+
+private fun Robot.pick(pick: Pick) {
+    // The sheet shows the next product before its fields may be typed in.
+    waitFor(title(pick))
+    type(text(PickingR.string.pick_crates), pick.crates)
+    type(text(PickingR.string.pick_pieces), pick.pieces)
+    scrollToAndClick(text(PickingR.string.pick_confirm))
+}
+
+/** Closes the sheet once it has moved on to [next], so that the pick before is stored. */
+private fun Robot.closeSheetBefore(next: Pick) {
+    waitFor(title(next))
+    dismissSheet()
 }
 
 private fun Robot.title(pick: Pick): String = text(PickingR.string.pick_title, pick.number, pick.name)
