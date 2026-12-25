@@ -21,12 +21,14 @@ class BaselineProfileGenerator {
     /** Left out of the startup profile, which is for the code a start needs. */
     @Test
     fun pickingJourney() =
-        rule.collect(packageName = targetAppId()) {
-            pressHome()
-            skipOnboarding()
-            openRoutes()
-            scrollList()
-            claimRoute(ROUTE)
-            openPickSheet()
+        holdingRoute { claim ->
+            rule.collect(packageName = targetAppId()) {
+                pressHome()
+                skipOnboarding()
+                openRoutes()
+                scrollList()
+                claim()
+                openPickSheet()
+            }
         }
 }

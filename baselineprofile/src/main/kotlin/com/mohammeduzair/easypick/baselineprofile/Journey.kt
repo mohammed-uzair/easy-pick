@@ -16,18 +16,14 @@ private val ONBOARDING_NEXT = By.text("Next")
 private val ONBOARDING_SKIP = By.text("Skip")
 private val HOME_TAB = By.text("Home")
 private val ROUTES_TAB = By.text("Routes")
-private val ROUTE_ROW = By.desc(Pattern.compile("Route \\d{3}, .+"))
-private val SERVE_BUTTON = By.text("Serve")
-private val PRODUCT_ROW = By.desc(Pattern.compile("Product \\d{4}, .+"))
+internal val ROUTE_ROW = By.desc(Pattern.compile("Route \\d{3}, .+"))
+internal val PRODUCT_ROW = By.desc(Pattern.compile("Product \\d{4}, .+"))
 private val PICK_SHEET = By.text("Crates")
 private val SCROLLABLE = By.scrollable(true)
 
-/** The route that is claimed and picked. */
-internal const val ROUTE = 140
-
-private const val TIMEOUT_MS = 30_000L
-private const val SHORT_TIMEOUT_MS = 3_000L
-private const val MOST_SCROLLS = 10
+internal const val TIMEOUT_MS = 30_000L
+internal const val SHORT_TIMEOUT_MS = 3_000L
+internal const val MOST_SCROLLS = 10
 private const val MOST_TAPS = 5
 private const val SCROLL_STEP = 0.5f
 
@@ -60,24 +56,16 @@ internal fun MacrobenchmarkScope.scrollList() {
     fling(Direction.UP)
 }
 
-/** From the route list to the products. A route claimed by an earlier run can be claimed again. */
-internal fun MacrobenchmarkScope.claimRoute(number: Int) {
-    val row = By.desc(Pattern.compile("Route $number, .+"))
-    findByScrolling(row)
-    tapUntilShown(row, SERVE_BUTTON).click()
-    await(PRODUCT_ROW)
-}
-
 /** From the products to the pick of the first one shown. */
 internal fun MacrobenchmarkScope.openPickSheet() {
     tapUntilShown(PRODUCT_ROW, PICK_SHEET)
 }
 
-private fun MacrobenchmarkScope.await(selector: BySelector): UiObject2 =
+internal fun MacrobenchmarkScope.await(selector: BySelector): UiObject2 =
     requireNotNull(device.wait(Until.findObject(selector), TIMEOUT_MS)) { "Not on screen: $selector" }
 
 /** A list row ignores taps while its screen is still coming in, so it is tapped until that has an effect. */
-private fun MacrobenchmarkScope.tapUntilShown(
+internal fun MacrobenchmarkScope.tapUntilShown(
     row: BySelector,
     expected: BySelector,
 ): UiObject2 {
@@ -100,13 +88,18 @@ private fun MacrobenchmarkScope.largestList(): UiObject2 {
     return device.findObjects(SCROLLABLE).maxBy { it.visibleBounds.height() }
 }
 
-private fun MacrobenchmarkScope.findByScrolling(selector: BySelector): UiObject2 {
+internal fun MacrobenchmarkScope.findByScrolling(selector: BySelector): UiObject2 {
     repeat(MOST_SCROLLS) {
         if (device.hasObject(selector)) return await(selector)
-        val list = largestList()
-        list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_PART)
-        list.scroll(Direction.DOWN, SCROLL_STEP)
-        device.waitForIdle()
+        scrollDown()
     }
     return await(selector)
+}
+
+/** Half a screen further down the list. */
+internal fun MacrobenchmarkScope.scrollDown() {
+    val list = largestList()
+    list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_PART)
+    list.scroll(Direction.DOWN, SCROLL_STEP)
+    device.waitForIdle()
 }

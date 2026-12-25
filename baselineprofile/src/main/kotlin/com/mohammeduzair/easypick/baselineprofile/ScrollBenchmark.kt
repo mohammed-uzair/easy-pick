@@ -24,15 +24,18 @@ class ScrollBenchmark {
     fun routesWithProfile() = measure(CompilationMode.Partial(BaselineProfileMode.Require)) { openRoutes() }
 
     @Test
-    fun productsWithoutProfile() = measure(CompilationMode.None()) { openProducts() }
+    fun productsWithoutProfile() = measureProducts(CompilationMode.None())
 
     @Test
-    fun productsWithProfile() = measure(CompilationMode.Partial(BaselineProfileMode.Require)) { openProducts() }
+    fun productsWithProfile() = measureProducts(CompilationMode.Partial(BaselineProfileMode.Require))
 
-    private fun MacrobenchmarkScope.openProducts() {
-        openRoutes()
-        claimRoute(ROUTE)
-    }
+    private fun measureProducts(compilationMode: CompilationMode) =
+        holdingRoute { claim ->
+            measure(compilationMode) {
+                openRoutes()
+                claim()
+            }
+        }
 
     private fun measure(
         compilationMode: CompilationMode,
