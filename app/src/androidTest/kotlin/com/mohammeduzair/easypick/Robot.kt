@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
+import java.util.UUID
 
 private const val TIMEOUT_MILLIS = 20_000L
 
@@ -71,6 +72,19 @@ internal class Robot(
         waitFor(sheet)
         composeRule.onAllNodes(sheet).onFirst().performSemanticsAction(SemanticsActions.Dismiss)
         composeRule.waitUntil(TIMEOUT_MILLIS) { composeRule.onAllNodes(sheet).fetchSemanticsNodes().isEmpty() }
+    }
+
+    fun workIds(workName: String): Set<UUID> = work(workName).map { it.id }.toSet()
+
+    /**
+     * Waits for work that is none of [earlier]. A second submit replaces the finished first one later, and
+     * [runQueuedWork] would take that one for it.
+     */
+    fun waitForNewWork(
+        workName: String,
+        earlier: Set<UUID>,
+    ) {
+        composeRule.waitUntil(TIMEOUT_MILLIS) { work(workName).any { it.id !in earlier } }
     }
 
     /** Waits until the submission is queued, then lets it run once and fail, so that it is queued again. */
