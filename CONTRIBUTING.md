@@ -1,7 +1,7 @@
 # Contributing
 
 ## Setup
-You need a current Android Studio and JDK 25. Use the Gradle wrapper. No key or account is needed to build. Outside Android Studio, set `ANDROID_HOME` to your Android SDK.
+You need a current Android Studio and JDK 25. No key or account is needed to build. The [development guide](docs/development.md) covers installing, building, the optional services and signing.
 
 ## Before you open a pull request
 

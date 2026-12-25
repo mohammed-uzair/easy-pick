@@ -68,6 +68,18 @@ flowchart LR
 - Destinations are serializable keys in `:core:navigation`; each module adds its own screens.
 - Wide screens show the product list and the pick sheet side by side.
 
+## Links
+
+With the app installed, these links open a screen. Before onboarding is finished, the screen opens after it.
+
+| Link | Opens |
+|---|---|
+| `easypick://routes` | The list of routes |
+| `easypick://routes/{number}` | The list of routes, asking to claim that route |
+| `easypick://statistics` | Statistics |
+| `easypick://settings` | Settings |
+| `easypick://report` | The form to report a problem |
+
 ## Device input
 
 - The scanner reads barcodes and QR codes with CameraX and ML Kit, to open a route or a product.
