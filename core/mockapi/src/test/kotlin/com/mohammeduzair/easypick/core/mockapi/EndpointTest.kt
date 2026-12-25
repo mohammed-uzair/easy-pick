@@ -135,6 +135,16 @@ class EndpointTest {
     }
 
     @Test
+    fun `each registration gets the next token`() {
+        val first = api.send("POST", "installations")
+        val second = api.send("POST", "installations")
+
+        assertThat(first.status).isEqualTo(201)
+        assertThat(first.text("token")).isEqualTo("test-token-1")
+        assertThat(second.text("token")).isEqualTo("test-token-2")
+    }
+
+    @Test
     fun `replaced routes are answered`() {
         api.setRoutes(listOf(Route(7, "Test", null, emptySet(), RouteStatus.NOT_SERVED, RouteLock.FREE, 0)))
 

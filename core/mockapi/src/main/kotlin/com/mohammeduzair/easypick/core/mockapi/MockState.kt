@@ -30,6 +30,7 @@ internal class MockState {
     private val statusBeforeLock = mutableMapOf<Int, RouteStatus>()
     private val accepted = mutableMapOf<Int, AcceptedSubmit>()
     private var ticketCount = 0
+    private var installationCount = 0
     var papersSaved = startPapersSaved()
 
     init {
@@ -59,6 +60,10 @@ internal class MockState {
         when (match.endpoint) {
             Endpoint.HEALTH -> {
                 ok(buildJsonObject { put("status", "UP") })
+            }
+
+            Endpoint.INSTALLATIONS -> {
+                installation()
             }
 
             Endpoint.ROUTES -> {
@@ -213,6 +218,12 @@ internal class MockState {
 
     private fun products(routeNumber: Int): List<Product> =
         products.getOrPut(routeNumber) { startProducts(routeNumber) }
+
+    private fun installation(): Answer {
+        installationCount++
+        val body = buildJsonObject { put("token", "test-token-$installationCount") }
+        return ok(body, HttpURLConnection.HTTP_CREATED)
+    }
 
     private fun ticket(method: String): Answer {
         ticketCount++
