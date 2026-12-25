@@ -133,6 +133,13 @@ internal class Robot(
         }
     }
 
+    /** Waits until the submission is queued, then lets it run once and waits until it is sent or refused. */
+    fun runQueuedWorkOnce(workName: String) {
+        composeRule.waitUntil(TIMEOUT_MILLIS) { queued(workName).isNotEmpty() }
+        queued(workName).forEach { allowToRun(it) }
+        composeRule.waitUntil(TIMEOUT_MILLIS) { work(workName).all { it.state.isFinished } }
+    }
+
     private fun waitFor(matcher: SemanticsMatcher) {
         composeRule.waitUntil(TIMEOUT_MILLIS) {
             // A recreated activity, as after a change of language, has no screen for a moment.
