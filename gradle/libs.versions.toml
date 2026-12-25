@@ -252,7 +252,7 @@ camera = [
     "androidx-camera-mlkit-vision",
     "mlkit-barcode-scanning",
 ]
-unit-test = ["junit4", "kotlinx-coroutines-test", "mockk", "truth", "turbine"]
+unit-test = ["junit4", "kotlinx-coroutines-test", "truth", "turbine"]
 robolectric-test = [
     "androidx-compose-ui-test-junit4",
     "androidx-test-core",

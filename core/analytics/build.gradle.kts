@@ -29,6 +29,7 @@ dependencies {
     implementation(libs.timber)
 
     testImplementation(libs.bundles.unit.test)
+    testImplementation(libs.mockk)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.bundles.robolectric.test)
 }
