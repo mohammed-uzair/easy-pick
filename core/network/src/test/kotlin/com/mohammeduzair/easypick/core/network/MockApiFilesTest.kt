@@ -1,7 +1,6 @@
 package com.mohammeduzair.easypick.core.network
 
 import com.google.common.truth.Truth.assertThat
-import com.google.common.truth.Truth.assertWithMessage
 import com.mohammeduzair.easypick.core.domain.Outcome
 import com.mohammeduzair.easypick.core.network.di.createJson
 import com.mohammeduzair.easypick.core.network.di.createRetrofit
@@ -25,10 +24,9 @@ class MockApiFilesTest {
     private val date = LocalDate(2026, 12, 23)
 
     @Test
-    fun `every read path is a file of the static API and that file parses`() =
+    fun `every file of the start data parses as the answer of its read`() =
         runTest {
-            val paths = mutableListOf<String>()
-            // The released app reads these files as they are, so the answers are their bytes.
+            // The test server starts with these files, so each one has to parse as the app reads it.
             val fromFiles =
                 Interceptor {
                     val path =
@@ -36,8 +34,7 @@ class MockApiFilesTest {
                             .request()
                             .url.encodedPath
                             .removePrefix("/")
-                    paths += path
-                    val file = mockApi.resolve(path)
+                    val file = mockApi.resolve("$path.json")
                     val content = if (file.isFile) file.readText() else ""
                     Response
                         .Builder()
@@ -51,14 +48,12 @@ class MockApiFilesTest {
             val json = createJson()
             val client = OkHttpClient.Builder().addInterceptor(fromFiles).build()
             val retrofit = createRetrofit("http://localhost/", client, json)
-            val routesApi: RoutesApi = retrofit.create()
-            val routes = RetrofitRouteDataSource(routesApi, json)
+            val routes = RetrofitRouteDataSource(retrofit.create(), json)
             val picks = RetrofitPickDataSource(retrofit.create(), json)
             val statistics = RetrofitStatisticsDataSource(retrofit.create(), json)
 
             val outcomes =
                 listOf(
-                    safeApiCall(json) { routesApi.health() },
                     routes.routes("101", date, null),
                     routes.statuses("101", date),
                     routes.route("101", date, 129),
@@ -68,7 +63,6 @@ class MockApiFilesTest {
             val products = numbers.map { picks.products("101", date, it) }
 
             assertThat(numbers).isNotEmpty()
-            paths.forEach { assertWithMessage(it).that(mockApi.resolve(it).isFile).isTrue() }
             (outcomes + products).forEach { assertThat(it).isInstanceOf(Outcome.Success::class.java) }
         }
 }

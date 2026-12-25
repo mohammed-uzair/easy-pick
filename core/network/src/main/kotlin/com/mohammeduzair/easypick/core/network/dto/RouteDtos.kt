@@ -3,11 +3,6 @@ package com.mohammeduzair.easypick.core.network.dto
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal data class HealthDto(
-    val status: String,
-)
-
-@Serializable
 internal data class RouteListDto(
     val routes: List<RouteDto>,
 )

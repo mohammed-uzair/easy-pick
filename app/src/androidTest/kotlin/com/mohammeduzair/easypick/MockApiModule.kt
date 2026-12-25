@@ -2,7 +2,6 @@ package com.mohammeduzair.easypick
 
 import com.mohammeduzair.easypick.core.mockapi.MockApi
 import com.mohammeduzair.easypick.core.network.di.BaseUrl
-import com.mohammeduzair.easypick.core.network.di.BaseUrlModule
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.components.SingletonComponent

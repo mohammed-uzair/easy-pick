@@ -6,7 +6,6 @@ import com.mohammeduzair.easypick.core.mockapi.MockApi
 import com.mohammeduzair.easypick.core.network.di.createClient
 import com.mohammeduzair.easypick.core.network.di.createJson
 import com.mohammeduzair.easypick.core.network.di.createLogging
-import com.mohammeduzair.easypick.core.testclock.TestClock
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -19,7 +18,6 @@ import java.net.SocketTimeoutException
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
-import kotlin.time.Instant
 
 private const val PARALLEL_CALLS = 5
 private const val SLOW_REGISTRATION_MILLIS = 500L
@@ -39,15 +37,12 @@ class InstallationTokenInterceptorTest {
     private val store = MemoryTokenStore()
     private val passOn = Interceptor { it.proceed(it.request()) }
 
-    private fun buildClient(
-        logging: Interceptor = passOn,
-        localWrites: Interceptor = passOn,
-    ) = createClient(
-        HeadersInterceptor("2.0.0"),
-        InstallationTokenInterceptor(store, createJson(), api.baseUrl),
-        logging,
-        localWrites,
-    )
+    private fun buildClient(logging: Interceptor = passOn) =
+        createClient(
+            HeadersInterceptor("2.0.0"),
+            InstallationTokenInterceptor(store, createJson(), api.baseUrl),
+            logging,
+        )
 
     private val client = buildClient()
 
@@ -211,7 +206,7 @@ class InstallationTokenInterceptorTest {
                 }
                 chain.proceed(chain.request())
             }
-        val slowClient = buildClient(localWrites = slowNetwork)
+        val slowClient = buildClient(logging = slowNetwork)
         val failures = Collections.synchronizedList(mutableListOf<Throwable?>())
 
         List(PARALLEL_CALLS) {
@@ -228,16 +223,6 @@ class InstallationTokenInterceptorTest {
         api.offline = true
 
         assertThrows(IOException::class.java) { routes() }
-    }
-
-    @Test
-    fun `registration is answered on the device while writes are`() {
-        val clock = TestClock(Instant.parse("2026-12-23T10:42:00Z"))
-
-        routes(buildClient(localWrites = LocalWriteInterceptor(createJson(), clock)))
-
-        assertThat(registrations()).isEqualTo(0)
-        assertThat(sentTokens()).containsExactly(null)
     }
 
     @Test
