@@ -26,21 +26,35 @@ private const val MOST_BACKS = 4
  */
 internal fun holdingRoute(journey: (claim: MacrobenchmarkScope.() -> Unit) -> Unit) {
     var route: Int? = null
-    try {
-        journey { route = route?.also { claimRoute(it) } ?: claimFreeRoute() }
-    } finally {
-        // Outside the journey, so that giving the route back is neither measured nor profiled.
-        route?.let { MacrobenchmarkScope(targetAppId(), launchWithClearTask = true).releaseRoute(it) }
+    // Told before the server is asked, since it can lock the route and the products still not load.
+    val onHeld: (Int?) -> Unit = { route = it }
+    val journeyResult =
+        runCatching {
+            journey {
+                val number = route
+                if (number == null) claimFreeRoute(onHeld) else claimRoute(number, onHeld)
+            }
+        }
+    // Outside the journey, so that giving the route back is neither measured nor profiled.
+    val releaseResult =
+        runCatching {
+            route?.let { MacrobenchmarkScope(targetAppId(), launchWithClearTask = true).releaseRoute(it) }
+        }
+    journeyResult.exceptionOrNull()?.let { failure ->
+        // The failed step is what gets reported, not what it broke for the release.
+        releaseResult.exceptionOrNull()?.let(failure::addSuppressed)
+        throw failure
     }
+    releaseResult.getOrThrow()
 }
 
 /** From the route list to the products of the first route that can be claimed. */
-private fun MacrobenchmarkScope.claimFreeRoute(): Int {
+private fun MacrobenchmarkScope.claimFreeRoute(onHeld: (Int?) -> Unit) {
     val tried = mutableSetOf<Int>()
     repeat(MOST_SCROLLS) {
         await(ROUTE_ROW)
         shownRoutes().forEach { number ->
-            if (tried.add(number) && tryClaim(number)) return number
+            if (tried.add(number) && tryClaim(number, onHeld)) return
         }
         scrollDown()
     }
@@ -53,24 +67,38 @@ private fun MacrobenchmarkScope.shownRoutes(): List<Int> =
         .mapNotNull { ROUTE_NUMBER.find(it.contentDescription.orEmpty()) }
         .map { it.groupValues[1].toInt() }
 
-private fun MacrobenchmarkScope.claimRoute(number: Int) {
+private fun MacrobenchmarkScope.claimRoute(
+    number: Int,
+    onHeld: (Int?) -> Unit,
+) {
     findByScrolling(routeRow(number))
-    check(tryClaim(number)) { "Route $number can't be claimed" }
+    check(tryClaim(number, onHeld)) { "Route $number can't be claimed" }
 }
 
 /** False when the route is served or held by someone else, with the list on screen again. */
-private fun MacrobenchmarkScope.tryClaim(number: Int): Boolean {
-    val claimed = tapUntilShown(routeRow(number), CLAIM_ANSWER).text == "Serve" && serve(number)
+private fun MacrobenchmarkScope.tryClaim(
+    number: Int,
+    onHeld: (Int?) -> Unit,
+): Boolean {
+    val claimed = tapUntilShown(routeRow(number), CLAIM_ANSWER).text == "Serve" && serve(number, onHeld)
     if (!claimed) dismissRefusal()
     return claimed
 }
 
 /** Confirms the claim. The server can still refuse a route that looked free. */
-private fun MacrobenchmarkScope.serve(number: Int): Boolean {
-    await(SERVE_BUTTON).click()
+private fun MacrobenchmarkScope.serve(
+    number: Int,
+    onHeld: (Int?) -> Unit,
+): Boolean {
+    val button = await(SERVE_BUTTON)
+    onHeld(number)
+    button.click()
     repeat(MOST_ANSWER_WAITS) {
         if (device.wait(Until.hasObject(PRODUCT_ROW), SHORT_TIMEOUT_MS)) return true
-        if (device.hasObject(REFUSED_BUTTON)) return false
+        if (device.hasObject(REFUSED_BUTTON)) {
+            onHeld(null)
+            return false
+        }
     }
     error("Neither products nor a refusal for route $number")
 }
@@ -87,7 +115,7 @@ private fun MacrobenchmarkScope.releaseRoute(number: Int) {
     killProcess()
     skipOnboarding()
     openRoutes()
-    claimRoute(number)
+    claimRoute(number, onHeld = {})
     openPickSheet()
     // Enter confirms the pick, once the sheet has put the cursor in a field.
     await(FOCUSED_FIELD)
