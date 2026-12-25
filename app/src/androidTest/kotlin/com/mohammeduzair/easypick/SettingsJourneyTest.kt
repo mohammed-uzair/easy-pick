@@ -3,11 +3,11 @@ package com.mohammeduzair.easypick
 import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.test.platform.app.InstrumentationRegistry
-import com.mohammeduzair.easypick.feature.settings.R as SettingsR
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
+import com.mohammeduzair.easypick.feature.settings.R as SettingsR
 
 @HiltAndroidTest
 internal class SettingsJourneyTest {
