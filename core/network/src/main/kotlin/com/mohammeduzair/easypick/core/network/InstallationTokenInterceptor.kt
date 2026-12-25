@@ -80,7 +80,8 @@ private class LastRegistration {
 }
 
 /**
- * Sends the installation token with every request, and registers one when there is none or it is refused.
+ * Sends the installation token with every request to the API host, and registers one when there is none
+ * or it is refused. A request to another host passes through without one.
  * Requests that arrive during a registration wait for it and share its result, also a failure,
  * so that there is only one. A request that comes later tries again.
  */
@@ -91,11 +92,19 @@ internal class InstallationTokenInterceptor
         private val json: Json,
         @BaseUrl baseUrl: String,
     ) : Interceptor {
-        private val registrationUrl = checkNotNull(baseUrl.toHttpUrl().resolve("installations"))
+        private val apiUrl = baseUrl.toHttpUrl()
+        private val registrationUrl = checkNotNull(apiUrl.resolve("installations"))
         private val lock = Any()
         private val last = LastRegistration()
 
-        override fun intercept(chain: Interceptor.Chain): Response {
+        override fun intercept(chain: Interceptor.Chain): Response =
+            if (chain.request().url.host == apiUrl.host) {
+                authorized(chain)
+            } else {
+                chain.proceed(chain.request())
+            }
+
+        private fun authorized(chain: Interceptor.Chain): Response {
             val seen = last.finished
             val registration = synchronized(lock) { storedOrNew(chain, seen) }
             val response = chain.send(registration)
