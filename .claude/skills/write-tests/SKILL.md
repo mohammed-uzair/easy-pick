@@ -12,7 +12,7 @@ Compiled examples: `$H/feature/routes/src/test/`. The code to copy is in [refere
 
 File paths above the code blocks in the reference files are relative to `$H`.
 
-In a batch, write the tests but run nothing: no `verify.sh`, no recording, no break-and-see-fail run. The one batch build runs them and records the images; then open every PNG of your module and commit it with your paths. Make sure by reading that each test asserts what its line protects; the reviewer checks that.
+In a batch, or as a subagent, write the tests but run nothing: no `verify.sh`, no recording, no break-and-see-fail run. The one batch build runs them and records the images; then open every PNG of your module and commit it with your paths. Make sure by reading that each test asserts what its line protects; the reviewer checks that.
 
 ## Which test
 | Question | Test | Runs on |

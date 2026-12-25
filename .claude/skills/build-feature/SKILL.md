@@ -6,6 +6,8 @@ effort: medium
 ---
 # Build a feature
 
+A subagent runs no build, in a batch or not: skip every `verify.sh` step here and report what the main session should run.
+
 The reference feature is `$H/feature/routes/`: contract, ViewModel, screen, dialogs, filter, navigation and tests. Copy its shape. Its APIs (Navigation 3, Material 3, lifecycle) are newer than what you remember, so take signatures from the code, never from memory.
 
 File paths above the code blocks in the reference files are relative to `$H`.
