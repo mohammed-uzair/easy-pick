@@ -29,7 +29,7 @@ sleep 15; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
 With more than one device attached, also `export ANDROID_SERIAL=<serial from adb devices>`.
 
 ## 2. Build and install
-Run inside the checkout you want to see.
+Run inside the checkout you want to see. A subagent doesn't build: it runs only the `adb install` part on the APK the main session built, and reports if there is none.
 
 ```bash
 "$H/.revamp/bin/verify.sh" gradle :app:assembleDebug && adb install -r "$(git rev-parse --show-toplevel)/app/build/outputs/apk/debug/app-debug.apk"
