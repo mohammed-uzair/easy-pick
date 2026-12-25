@@ -7,7 +7,8 @@ You need a current Android Studio and JDK 25. Use the Gradle wrapper. No key or 
 
 ```bash
 ./gradlew spotlessApply   # fix formatting
-./gradlew qualityFull     # everything CI runs
+./gradlew qualityFull     # format, static analysis and tests, as in CI
+./config/check-time.sh    # no code reads the system time, as in CI
 ```
 
 While working, `./gradlew :feature:routes:qualityQuick` checks one module.
