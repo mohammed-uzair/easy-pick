@@ -18,10 +18,13 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import org.junit.Rule
+import org.junit.rules.ExternalResource
+import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.TimeZone
 
 /**
  * Share of pixels that may differ from the golden image. Goldens are recorded on a developer machine and
@@ -37,6 +40,9 @@ private const val CHANGE_THRESHOLD = 0.0001f
 open class ScreenshotTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @get:Rule
+    val zoneRule: TestRule = UtcZoneRule()
 
     /** Writes `<name>_light.png` and `<name>_dark.png`. Call it once per test. */
     protected fun capture(
@@ -66,5 +72,19 @@ open class ScreenshotTest {
             composeRule.waitForIdle()
             composeRule.onRoot().captureRoboImage("${name}_$suffix.png", roborazziOptions = options)
         }
+    }
+}
+
+/** The golden images also hold when a test runs from the IDE, which does not set the zone of the build. */
+private class UtcZoneRule : ExternalResource() {
+    private lateinit var previous: TimeZone
+
+    override fun before() {
+        previous = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+    }
+
+    override fun after() {
+        TimeZone.setDefault(previous)
     }
 }

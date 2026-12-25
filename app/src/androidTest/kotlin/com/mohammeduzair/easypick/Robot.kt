@@ -20,6 +20,9 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.mohammeduzair.easypick.core.designsystem.formattedDate
+import kotlinx.datetime.LocalDate
+import java.time.format.FormatStyle
 import java.util.UUID
 
 private const val TIMEOUT_MILLIS = 20_000L
@@ -39,6 +42,10 @@ internal class Robot(
         quantity: Int,
         vararg args: Any,
     ): String = context.resources.getQuantityString(id, quantity, *args)
+
+    /** [date] as the app writes it in the header of a screen. */
+    fun fullDate(date: LocalDate): String =
+        formattedDate(date, FormatStyle.FULL, context.resources.configuration.locales[0])
 
     fun waitFor(text: String) = waitFor(hasText(text))
 

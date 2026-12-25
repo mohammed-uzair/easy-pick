@@ -13,6 +13,7 @@ import androidx.work.Configuration
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.mohammeduzair.easypick.core.mockapi.MockApi
+import com.mohammeduzair.easypick.core.testclock.TestClock
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -28,6 +29,8 @@ import org.junit.runners.model.Statement
 @InstallIn(SingletonComponent::class)
 internal interface JourneyEntryPoint {
     fun server(): MockApi
+
+    fun clock(): TestClock
 
     fun workerFactory(): HiltWorkerFactory
 }
@@ -49,6 +52,9 @@ internal class JourneyRule(
     lateinit var server: MockApi
         private set
 
+    lateinit var clock: TestClock
+        private set
+
     val robot = Robot(composeRule, context)
 
     private val app =
@@ -58,6 +64,7 @@ internal class JourneyRule(
                 val entryPoint =
                     EntryPointAccessors.fromApplication(context.applicationContext, JourneyEntryPoint::class.java)
                 server = entryPoint.server()
+                clock = entryPoint.clock()
                 // Before the activity: nothing else configures WorkManager in the test application.
                 val configuration =
                     Configuration

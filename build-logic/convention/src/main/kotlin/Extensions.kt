@@ -4,6 +4,7 @@ import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalog
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.tasks.testing.AbstractTestTask
+import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
@@ -28,6 +29,8 @@ internal fun Project.configureTestTasks() {
         // Show the assertion message in the console, not only the line it came from.
         testLogging.exceptionFormat = TestExceptionFormat.FULL
     }
+    // Without it a test JVM takes the zone of the machine it runs on.
+    tasks.withType<Test>().configureEach { systemProperty("user.timezone", "UTC") }
 }
 
 /** Android Lint runs from its own classpath, which a constraint on the module doesn't reach. */
