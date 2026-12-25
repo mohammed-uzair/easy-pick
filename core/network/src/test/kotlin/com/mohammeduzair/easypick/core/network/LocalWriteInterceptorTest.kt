@@ -17,7 +17,9 @@ import com.mohammeduzair.easypick.core.network.di.createRetrofit
 import com.mohammeduzair.easypick.core.network.dto.RouteStatusDto
 import com.mohammeduzair.easypick.core.network.dto.SubmitResultDto
 import kotlinx.coroutines.test.runTest
+import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
+import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
 import mockwebserver3.junit4.MockWebServerRule
 import okhttp3.Interceptor
@@ -27,12 +29,37 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.Rule
 import org.junit.Test
 import retrofit2.create
+import java.io.File
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
 private const val ROUTE_129 = "depots/101/routes/129"
+
+/** Gradle runs the tests in the module folder. */
+private val mockApi = File("../../mock-api/v1")
+
+/** Serves the static API files as GitHub does: query ignored, missing file is a plain 404. */
+private class MockApiServer(
+    private val replaced: Map<String, MockResponse> = emptyMap(),
+) : Dispatcher() {
+    val requests = mutableListOf<RecordedRequest>()
+
+    override fun dispatch(request: RecordedRequest): MockResponse {
+        requests += request
+        val path = request.url.encodedPath.removePrefix("/")
+        val file = File(mockApi, path)
+        return replaced[path]
+            ?: if (file.isFile) {
+                MockResponse(
+                    body = file.readText(),
+                )
+            } else {
+                MockResponse(code = 404, body = "404: Not Found")
+            }
+    }
+}
 
 class LocalWriteInterceptorTest {
     @get:Rule
