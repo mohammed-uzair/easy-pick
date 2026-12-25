@@ -19,6 +19,7 @@ If you changed a dependency or a version, run `./gradlew lockDependencies --writ
 ## Code
 - Kotlin and Jetpack Compose only.
 - Versions belong in `gradle/libs.versions.toml`.
+- Inject `Clock` and `TimeZone`, and use `TestClock` in tests: `config/check-time.sh` fails on code that reads the system time.
 - Keep declarations `internal` unless another module needs them, and respect the [module rules](docs/architecture.md).
 - User-visible text goes into `strings.xml`, in English and Arabic.
 - Colours, type, shape and spacing come from the theme.

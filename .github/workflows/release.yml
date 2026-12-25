@@ -58,6 +58,9 @@ jobs:
       - name: Check the dependency lock files
         run: ./config/check-locks.sh
 
+      - name: Check that only the time module reads the system time
+        run: ./config/check-time.sh
+
       # A local build falls back to the debug key. A published one must not.
       - name: Add the signing key
         env:
