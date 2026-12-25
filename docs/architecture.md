@@ -58,7 +58,8 @@ flowchart LR
 - Routes, products and picks are read from Room only; the network writes into it. Statistics come from the network, merged with the paper saved on this device, and settings from DataStore.
 - Repository calls that use the network return `Outcome<T>`, a success or a typed `AppError`, instead of throwing. Local writes, such as saving a pick or a setting, do not.
 - A submitted route is stored first and sent by a worker when there is a connection.
-- The "server" is a set of static JSON files in [`mock-api`](../mock-api). Writes are answered on the device.
+- The app calls a hosted server over REST and JSON. `:app` sets the address per build type: `release` uses production, all other build types use staging. Claims, picks and tickets are sent there.
+- Tests use `:core:mockapi` instead, a server that starts with the data in [`mock-api`](../mock-api).
 
 ## Screens and navigation
 
@@ -81,7 +82,8 @@ flowchart LR
 1. [Modules with enforced boundaries](decisions/0001-modules.md)
 2. [MVI for presentation](decisions/0002-mvi.md)
 3. [Offline first with Room](decisions/0003-offline-first.md)
-4. [Static files as the backend](decisions/0004-static-backend.md)
+4. [Static files as the backend](decisions/0004-static-backend.md) (superseded by 8)
 5. [Navigation 3](decisions/0005-navigation-3.md)
 6. [Analytics behind consent](decisions/0006-analytics-consent.md)
 7. [Locked dependency versions](decisions/0007-locked-dependencies.md)
+8. [A hosted server](decisions/0008-hosted-server.md)

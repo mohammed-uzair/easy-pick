@@ -33,7 +33,7 @@ You need JDK 25, the Android SDK with `ANDROID_HOME` pointing to it (licences ac
 git clone https://github.com/mohammed-uzair/easy-pick.git && cd easy-pick && ./gradlew :app:installDebug
 ```
 
-Open **Easy Pick** on the device. It shows invented sample data for depot 101, read from the [`mock-api`](mock-api) folder of this repository on GitHub, so the first start needs a network. No server, account or key is needed.
+Open **Easy Pick** on the device. It shows invented data for depot 101 from the Easy Pick server, so the first start needs a network. Release builds use the production server, all other builds, including this one, use staging. Claims, submitted picks and problem reports are sent there, so don't enter anything private. No account or key is needed.
 
 ## Links
 
@@ -91,7 +91,7 @@ The diagram shows the main dependencies. `:app` also uses the other core modules
 | [Modules with enforced boundaries](docs/decisions/0001-modules.md) | Layering that is only a convention erodes. Here a wrong dependency fails the checks. |
 | [MVI for presentation](docs/decisions/0002-mvi.md) | A picking screen mixes stored data, input and running requests. One state keeps them from drifting apart. |
 | [Offline first with Room](docs/decisions/0003-offline-first.md) | Warehouse coverage can be patchy, and picked quantities must not get lost. |
-| [Static files as the backend](docs/decisions/0004-static-backend.md) | Anyone can clone and run the app without a server or an account. |
+| [A hosted server](docs/decisions/0008-hosted-server.md) | Claims, picks and reports have to be stored and shared between devices. |
 | [Analytics behind consent](docs/decisions/0006-analytics-consent.md) | Usage and crash data need the user's permission, so sharing is off until switched on. |
 
 ## Testing
