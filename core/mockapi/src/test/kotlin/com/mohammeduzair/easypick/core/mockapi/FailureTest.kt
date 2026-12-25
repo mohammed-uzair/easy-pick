@@ -35,6 +35,17 @@ class FailureTest {
     }
 
     @Test
+    fun `any body can be answered once`() {
+        api.answerNext(Endpoint.HEALTH, 200, "not json")
+
+        val first = api.send("GET", "health")
+
+        assertThat(first.status).isEqualTo(200)
+        assertThat(first.body).isEqualTo("not json")
+        assertThat(api.send("GET", "health").text("status")).isEqualTo("UP")
+    }
+
+    @Test
     fun `an action runs before the answer arrives and may send a request itself`() {
         val seen = mutableListOf<String>()
         api.onCall(Endpoint.LOCK) { seen += api.send("GET", "depots/101/routes/129").text("lock") }
