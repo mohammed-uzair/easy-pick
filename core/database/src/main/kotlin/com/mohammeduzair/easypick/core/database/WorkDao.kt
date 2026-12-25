@@ -42,16 +42,8 @@ abstract class WorkDao internal constructor(
         sent: List<SubmittedPickEntity>,
     ) {
         val routeNumber = submission.routeNumber
-        database.routeOverrideDao().upsert(
-            RouteOverrideEntity(
-                routeNumber = routeNumber,
-                depotCode = submission.depotCode,
-                salesDate = submission.salesDate,
-                status = status,
-                lock = RouteLock.FREE,
-                statusBeforeClaim = null,
-            ),
-        )
+        database.routeDao().updateStatus(routeNumber, status, RouteLock.FREE)
+        database.routeOverrideDao().delete(routeNumber)
         database.submittedPickDao().upsertAll(sent)
         sent.forEach {
             database.pickDao().deleteIfUnchanged(routeNumber, it.productNumber, it.crates, it.pieces)
@@ -66,12 +58,8 @@ abstract class WorkDao internal constructor(
         database.pendingSubmissionDao().delete(routeNumber)
         val overrides = database.routeOverrideDao()
         val claim = overrides.find(routeNumber)?.takeIf { it.lock == RouteLock.HELD_BY_ME } ?: return
-        val statusBefore = claim.statusBeforeClaim
-        if (statusBefore == null) {
-            overrides.delete(routeNumber)
-        } else {
-            overrides.upsert(claim.copy(status = statusBefore, lock = RouteLock.FREE, statusBeforeClaim = null))
-        }
+        claim.statusBeforeClaim?.let { database.routeDao().updateStatus(routeNumber, it, RouteLock.FREE) }
+        overrides.delete(routeNumber)
     }
 
     /** Forgets what the user did on any other depot or sales date. */

@@ -106,7 +106,7 @@ class SubmitPicksWorkerTest {
         }
 
     @Test
-    fun `a refresh that answers the old status overlapping a submit changes nothing on screen`() =
+    fun `answers overlapping a submit keep the claim and the sent picks`() =
         runTest {
             givenSubmitted()
             // Old status, but the claim stays, or the server would refuse the submit.
@@ -116,13 +116,24 @@ class SubmitPicksWorkerTest {
             // The server answers as if the submit had not reached it yet, and the answer arrives after it.
             fixture.api.onCall(Endpoint.PRODUCTS) { runBlocking { fixture.worker().doWork() } }
             picking.refreshProducts(ROUTE)
-            fixture.api.setRoutes(listOf(testRoute(ROUTE)))
-
-            fixture.routes.refreshStatuses()
-            fixture.routes.refreshRoutes()
 
             assertThat(route().status).isEqualTo(RouteStatus.PARTIALLY_SERVED)
             assertThat(picks().first()?.quantity).isEqualTo(Quantity(2, 0))
+        }
+
+    @Test
+    fun `after a submit the lock of another picker is shown`() =
+        runTest {
+            givenSubmitted()
+            fixture.worker().doWork()
+            fixture.api.setRoutes(
+                listOf(testRoute(ROUTE, status = RouteStatus.SERVING, lock = RouteLock.HELD_BY_OTHER)),
+            )
+
+            fixture.routes.refreshStatuses()
+
+            assertThat(route().status).isEqualTo(RouteStatus.SERVING)
+            assertThat(route().lock).isEqualTo(RouteLock.HELD_BY_OTHER)
         }
 
     @Test

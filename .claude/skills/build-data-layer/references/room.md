@@ -15,7 +15,7 @@ A refresh writes server tables only; what the user did lives in its own table, w
 
 `core/database/src/main/kotlin/com/mohammeduzair/easypick/core/database/RouteOverrideEntity.kt`
 ```kotlin
-/** What the user did to a route. Reads prefer its status and lock to the ones of [RouteEntity]. */
+/** This device's claim of a route. Reads prefer its status and lock to the ones of [RouteEntity]. */
 @Entity(tableName = "route_overrides")
 data class RouteOverrideEntity(
     @PrimaryKey val routeNumber: Int,

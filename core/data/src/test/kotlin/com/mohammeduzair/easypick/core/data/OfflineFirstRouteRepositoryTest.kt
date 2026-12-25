@@ -166,14 +166,23 @@ class OfflineFirstRouteRepositoryTest {
         }
 
     @Test
-    fun `a route held by someone else is never claimed`() =
+    fun `a route shown as held by someone else is claimed when the server says it is free`() =
         runTest {
             fixture.givenStored(testRoute(ROUTE, lock = RouteLock.HELD_BY_OTHER))
+            fixture.api.setRoutes(listOf(testRoute(ROUTE)))
 
-            assertThat(routes.claim(ROUTE))
-                .isEqualTo(Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_LOCKED)))
+            assertThat(routes.claim(ROUTE)).isEqualTo(Outcome.Success(Unit))
 
-            assertThat(fixture.api.calls).isEmpty()
+            assertThat(stored()?.lock).isEqualTo(RouteLock.HELD_BY_ME)
+        }
+
+    @Test
+    fun `a route held by someone else does not open without a connection`() =
+        runTest {
+            fixture.givenStored(testRoute(ROUTE, lock = RouteLock.HELD_BY_OTHER))
+            fixture.api.offline = true
+
+            assertThat(routes.claim(ROUTE)).isEqualTo(Outcome.Failure(AppError.Offline))
             assertThat(stored()?.lock).isEqualTo(RouteLock.HELD_BY_OTHER)
         }
 

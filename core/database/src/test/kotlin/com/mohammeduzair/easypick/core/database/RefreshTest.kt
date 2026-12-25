@@ -131,18 +131,21 @@ class RefreshTest : DatabaseTest() {
         }
 
     @Test
-    fun `a refresh after a submit keeps status, lock and sent picks`() =
+    fun `a refresh after a submit shows the server's status and lock and keeps sent picks`() =
         runTest {
             routes.replaceAll(listOf(route(129)))
             products.replaceForRoute(129, listOf(product(129, 1)))
             pending.upsert(submission(129))
             work.completeSubmission(submission(129), RouteStatus.SERVED, listOf(sentPick(129, 1, crates = 3)))
 
-            routes.replaceAll(listOf(route(129)))
+            assertThat(routes.find(129)).isEqualTo(route(129, RouteStatus.SERVED))
+
+            val taken = route(129, RouteStatus.SERVING, RouteLock.HELD_BY_OTHER)
+            routes.replaceAll(listOf(taken))
             products.replaceForRoute(129, listOf(product(129, 1)))
             submitted.insertIfAbsent(listOf(sentPick(129, 1, crates = 1)))
 
-            assertThat(routes.find(129)).isEqualTo(route(129, RouteStatus.SERVED))
+            assertThat(routes.find(129)).isEqualTo(taken)
             assertThat(shown(129).single().pickedCrates).isEqualTo(3)
             assertThat(shown(129).single().sent).isTrue()
         }

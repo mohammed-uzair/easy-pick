@@ -6,7 +6,7 @@ import com.mohammeduzair.easypick.core.model.RouteLock
 import com.mohammeduzair.easypick.core.model.RouteStatus
 import kotlinx.datetime.LocalDate
 
-/** What the user did to a route. Reads prefer its status and lock to the ones of [RouteEntity]. */
+/** This device's claim of a route. Reads prefer its status and lock to the ones of [RouteEntity]. */
 @Entity(tableName = "route_overrides")
 data class RouteOverrideEntity(
     @PrimaryKey val routeNumber: Int,
