@@ -47,6 +47,7 @@ include(
     ":core:navigation",
     ":core:network",
     ":core:scanner",
+    ":core:testclock",
     ":core:testing",
     ":core:ui",
     ":feature:home",

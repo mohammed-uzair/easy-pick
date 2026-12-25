@@ -19,9 +19,10 @@ private const val DESIGNSYSTEM = ":core:designsystem"
 private const val ANALYTICS = ":core:analytics"
 private const val TESTING = ":core:testing"
 private const val MOCK_API = ":core:mockapi"
+private const val TEST_CLOCK = ":core:testclock"
 
-/** Test helpers: no module may ship them, so only test configurations may name them. */
-private val testOnly = setOf(TESTING, MOCK_API)
+/** Test helpers: no module may ship them, so only test configurations and [TESTING] itself may name them. */
+private val testOnly = setOf(TESTING, MOCK_API, TEST_CLOCK)
 private val contracts = setOf(MODEL, DOMAIN, COMMON)
 private val feature =
     contracts + setOf(":core:mvi", NAVIGATION, DESIGNSYSTEM, ":core:ui", ANALYTICS)
@@ -46,6 +47,7 @@ private val rules: Map<String, Set<String>> =
         ":core:data" to contracts + setOf(":core:network", ":core:database", ":core:datastore", ANALYTICS),
         TESTING to setOf(":core:$ANY"),
         MOCK_API to setOf(MODEL, DOMAIN),
+        TEST_CLOCK to emptySet(),
     )
 
 private fun allowedFor(path: String): Set<String>? = rules[path] ?: feature.takeIf { path.startsWith(":feature:") }
@@ -63,7 +65,8 @@ abstract class CheckModuleDependencies : DefaultTask() {
     @TaskAction
     fun check() {
         if (!known.get()) throw GradleException("${module.get()} has no entry in ModuleRules.kt")
-        val forbidden = declared.get().filter { it in testOnly || !isAllowed(it) }
+        val mayName = module.get() == TESTING
+        val forbidden = declared.get().filter { (it in testOnly && !mayName) || !isAllowed(it) }
         if (forbidden.isNotEmpty()) {
             throw GradleException("${module.get()} must not depend on ${forbidden.sorted().joinToString()}")
         }
