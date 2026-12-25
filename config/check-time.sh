@@ -9,7 +9,7 @@ pattern+='|ZoneId\.systemDefault\(|Calendar\.getInstance\('
 pattern+='|(^|[^A-Za-z0-9_])((ZonedDateTime|OffsetDateTime|LocalTime|YearMonth|Year|MonthDay)\.now\(|Date\(\))'
 
 status=0
-git grep -nE --untracked "$pattern" -- '*.kt' ':(exclude).revamp' \
+git grep -nE --untracked "$pattern" -- '*.kt' \
   ':(exclude)core/common/src/main/kotlin/com/mohammeduzair/easypick/core/common/di/TimeModule.kt' || status=$?
 
 # git grep: 0 is a match, 1 is none, anything else means the search itself failed.

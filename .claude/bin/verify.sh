@@ -1,14 +1,14 @@
 #!/bin/bash
 # The only way agents run builds, so every result is comparable.
 #   verify.sh quick :feature:routes :core:data   format + static analysis + unit tests of the named modules
-#   verify.sh full                               what CI runs; required before integration
+#   verify.sh full                               what CI's quality job runs; required before a pull request
 #   verify.sh gradle <args...>                   any other Gradle call with the right JDK
-# Run it from inside the task worktree. Full log: build/verify.log
+# Run it from inside the ticket's worktree. Full log: build/verify.log
 # One build at a time across all worktrees: a later call waits its turn, first come, first served.
 set -uo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"; . "$ROOT/.revamp/config.sh"
+BIN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; . "$BIN/config.sh"
 TOP="$(git rev-parse --show-toplevel)" && cd "$TOP" || exit 1
-export JAVA_HOME="${REVAMP_JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
+export JAVA_HOME="${HARNESS_JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 mkdir -p build; LOG=build/verify.log
 run() {
@@ -23,7 +23,7 @@ run() {
 }
 # The queue is one file per caller, t.<number>.<pid>, in the main checkout. The lowest live number builds.
 # There is no separate lock to take over: a ticket whose process is gone is simply deleted.
-QUEUE="$REVAMP_ROOT/.revamp/state/build-queue"; TICKET=""
+QUEUE="$LOCAL_DIR/build-queue"; TICKET=""
 alive() {
   local cmd; cmd="$(ps -ww -p "$1" -o command= 2>/dev/null)"
   case "$cmd" in *verify.sh*) return 0 ;; '') kill -0 "$1" 2>/dev/null ;; *) return 1 ;; esac   # else the PID was reused
@@ -80,10 +80,11 @@ case "$1" in
       echo "\$ config/check-locks.sh"
       config/check-locks.sh >> "$LOG" 2>&1 || { sed -n '/^Stale dependency/,$p;/What went wrong/,+8p' "$LOG"; echo "Full log: $TOP/$LOG"; exit 1; }
     fi
-    if [ -e config/check-time.sh ]; then
-      echo "\$ config/check-time.sh"
-      config/check-time.sh 2>&1 | tee -a "$LOG" || exit 1
-    fi
-    "$ROOT/.revamp/bin/guard.sh" tree ;;
+    for check in config/check-time.sh config/check-no-mocks.sh; do
+      [ -e "$check" ] || continue
+      echo "\$ $check"
+      "$check" 2>&1 | tee -a "$LOG" || exit 1
+    done
+    "$BIN/guard.sh" tree ;;
   gradle) shift; run "$@" ;;
 esac
