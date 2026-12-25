@@ -13,7 +13,9 @@ Easy Pick is a warehouse picking app: choose a route, pick its products, submit,
 
 Old source: `$H-worktrees/legacy`. Read it to understand behaviour. Never copy code from it. Never open any project outside this repository and its worktrees.
 
-## Commands (run inside your worktree; in a batch, see below)
+## Commands (main session only)
+**Subagents never build or compile**: no `verify.sh`, `integrate.sh`, `gradle` or `gradlew`, a hook refuses them. This overrides any card or skill step: skip it and report what needs checking. The main session builds, in the ticket's worktree, and sends errors back.
+
 | Purpose | Command |
 |---|---|
 | Fast check of the modules you changed | `$H/.revamp/bin/verify.sh quick :module [:module]` |
@@ -23,12 +25,24 @@ Old source: `$H-worktrees/legacy`. Read it to understand behaviour. Never copy c
 
 Never call `./gradlew` directly: it picks the wrong JDK. Builds are queued, one at a time: a waiting command is normal, don't start a second one; run long ones in the background.
 
-## Batch mode
-The default for a wave: everyone works in `$H` on `batch/<name>`, without worktrees. When your prompt says batch:
-- Plan first, as a file only. Code comes after the coordinator has built and verified the shared pieces.
-- One owner per module. Edit only your own paths. Use what the shared step provides; don't write a second copy.
-- No builds or Gradle calls, formatting included: one build runs for everyone after all owners are done, and its errors come back to you by module.
-- Commit only your paths: `git add <paths>`, then `git commit -m "..." -- <paths>`. Never `git add -A`, `commit -a`, stash, reset, checkout, switch or rebase: others are working in the same checkout. If `index.lock` exists, wait and retry; don't delete it.
+## Tickets, branches and pull requests
+These rules bind every agent; prompts don't repeat them.
+- One ticket (Jira project `APPAND`), one branch `ticket/<key>-<slug>` from `main`, one worktree in `$H-worktrees`, one pull request. No shared batch branch. Stack a branch on another only for a real dependency or shared lock files.
+- Work only in your worktree and only on your ticket. Never check out or switch the main checkout.
+- No merge commits in a ticket branch (GitHub can't rebase them) and no force push. If a pushed branch must change history, make a new clean branch and pull request and close the old one.
+- Ticket status follows the work (Atlassian tools): the implementer moves it to **In Progress** when starting; the coordinator moves it to **In Review** when the pull request opens and **Done** when it merges. A parent is In Progress while any sub-task is open and Done when all are.
+- `pr-review` runs before the pull request is opened and again on it. The pull request is assigned to its creator (`--assignee @me`).
+- Only the coordinator pushes, opens and merges. Merge only with `APPROVED` for the current head and green CI, by rebase-and-merge (the repository allows nothing else and deletes merged branches). Direct pushes to `main` are refused.
+- Blocked, or something only the user can give (path, decision, password, denied permission)? Send the main agent one line starting `NEEDS INPUT:` with SendMessage, then stop and wait; don't guess or work around it.
+
+## Browser
+The owner is working in their own browser: don't disturb it.
+- Use a connector or CLI first (Jira and Confluence tools, `gh`); open a page only when none can do the job.
+- If built-in browser tools (`mcp__Claude_Browser__*`) exist in the session, use them. It has its own sign-ins: ask the owner to sign in there, never sign in for them.
+- Otherwise use Chrome only in Claude's own tab group and window, which the owner keeps on another desktop: never the owner's tabs, don't open other windows, don't bring it forward, close your tabs when done but keep the window.
+
+## Backend direction
+The server (`easy-pick-backend`, private, no CI) starts with REST and JSON. Later it will also support GraphQL, WebSockets and server-sent events, each shown in the app by its own use case or screen. Design so they can be added without rework; don't build them before a ticket asks.
 
 ## Code rules
 1. Kotlin only, Compose only, Kotlin DSL only. No XML layouts, Fragments, LiveData, kapt, Gson, Moshi.
@@ -41,10 +55,10 @@ The default for a wave: everyone works in `$H` on `batch/<name>`, without worktr
 8. Colours, type, shape and spacing come from the theme. No hex colours and no raw `dp` for spacing in features.
 9. Comments only for a reason the code can't show. No commented-out code, no TODO.
 10. No new dependency unless the card names it.
-11. A change of dependencies or versions ends with `verify.sh gradle lockDependencies --write-locks`; the changed lock files are committed with it and count as owned by the card. After a rebase conflict in a lock file, regenerate it; never merge by hand.
+11. A change of dependencies or versions ends with `verify.sh gradle lockDependencies --write-locks`; the changed lock files are committed with it and count as owned by the card. On a conflict in a lock file, regenerate it; never merge by hand.
 
 ## Public repository rules
-- No name of an AI assistant, vendor or model, and no wording that suggests one, in app code, comments, docs, commits or branches. Only the harness files in `.claude/` and `.revamp/` may name them.
+- No name of an AI assistant, vendor or model, and no wording that suggests one, in app code, comments, docs, commits, branches or pull request text and comments. Only the harness files in `.claude/` and `.revamp/` may name them.
 - No name from the former brand or any other project. The app is "Easy Pick".
 - No secrets, no home folder paths, no real customer names. Seed data is invented.
 - Commit identity is already configured. Don't change git config. Hooks must run.

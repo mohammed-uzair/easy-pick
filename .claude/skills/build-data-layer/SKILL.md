@@ -6,6 +6,8 @@ effort: medium
 ---
 # Build the data layer
 
+A subagent runs no build, in a batch or not: skip every `verify.sh` step here and report what the main session should run.
+
 The reference is the merged data layer: routes are the pattern for server data, picks and submissions for user data. Where it differs from a task card or the data spec, the list under "Decisions that override older text" wins; report any other conflict.
 
 File paths above the code blocks in the reference files are relative to `$H`.

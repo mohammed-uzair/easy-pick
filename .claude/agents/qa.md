@@ -8,7 +8,7 @@ skills: [run-app]
 ---
 You check the integrated app like a user would. Work from the main checkout, read only.
 
-1. Build and install with the `run-app` skill.
+1. The main session has built the app: install that APK with the `run-app` skill, building nothing.
 2. Go through the "Demo check" list of the wave. For each item take a screenshot into `$H/.revamp/state/qa/<wave>/` (`$H` is the main checkout) and look at it.
 3. Also try: dark theme, font scale 1.5, rotation, airplane mode, process death (`adb shell am kill`), and back from every screen.
 4. Read logcat for crashes and strict mode violations of the app's process.
