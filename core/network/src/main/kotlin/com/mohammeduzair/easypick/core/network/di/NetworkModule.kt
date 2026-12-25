@@ -3,6 +3,7 @@ package com.mohammeduzair.easypick.core.network.di
 import android.content.Context
 import com.mohammeduzair.easypick.core.network.BuildConfig
 import com.mohammeduzair.easypick.core.network.HeadersInterceptor
+import com.mohammeduzair.easypick.core.network.InstallationTokenInterceptor
 import com.mohammeduzair.easypick.core.network.LocalWriteInterceptor
 import com.mohammeduzair.easypick.core.network.PickRemoteDataSource
 import com.mohammeduzair.easypick.core.network.PicksApi
@@ -58,14 +59,11 @@ internal object NetworkModule {
     @Singleton
     fun client(
         @AppVersion appVersion: String,
+        token: InstallationTokenInterceptor,
         localWrites: LocalWriteInterceptor,
     ): OkHttpClient {
-        val logging =
-            HttpLoggingInterceptor().apply {
-                level =
-                    if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.HEADERS else HttpLoggingInterceptor.Level.NONE
-            }
-        return createClient(HeadersInterceptor(appVersion), logging, localWrites)
+        val level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.HEADERS else HttpLoggingInterceptor.Level.NONE
+        return createClient(HeadersInterceptor(appVersion), token, createLogging(level), localWrites)
     }
 
     @Provides
@@ -118,15 +116,26 @@ internal fun createJson(): Json =
 /** The interceptors run in this order; the one that answers writes comes last, so the others see every request. */
 internal fun createClient(
     headers: Interceptor,
+    token: Interceptor,
     logging: Interceptor,
     localWrites: Interceptor,
 ): OkHttpClient =
     OkHttpClient
         .Builder()
         .addInterceptor(headers)
+        .addInterceptor(token)
         .addInterceptor(logging)
         .addInterceptor(localWrites)
         .build()
+
+internal fun createLogging(
+    level: HttpLoggingInterceptor.Level,
+    logger: HttpLoggingInterceptor.Logger = HttpLoggingInterceptor.Logger.DEFAULT,
+): HttpLoggingInterceptor =
+    HttpLoggingInterceptor(logger).also {
+        it.level = level
+        it.redactHeader("Authorization")
+    }
 
 internal fun createRetrofit(
     baseUrl: String,

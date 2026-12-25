@@ -10,6 +10,7 @@ import com.mohammeduzair.easypick.core.data.DefaultSubmissionRecovery
 import com.mohammeduzair.easypick.core.data.DefaultTicketRepository
 import com.mohammeduzair.easypick.core.data.OfflineFirstPickingRepository
 import com.mohammeduzair.easypick.core.data.OfflineFirstRouteRepository
+import com.mohammeduzair.easypick.core.data.StoredTokenStore
 import com.mohammeduzair.easypick.core.data.SubmissionRecovery
 import com.mohammeduzair.easypick.core.data.SubmissionScheduler
 import com.mohammeduzair.easypick.core.data.WorkManagerSubmissionScheduler
@@ -18,6 +19,7 @@ import com.mohammeduzair.easypick.core.domain.RouteRepository
 import com.mohammeduzair.easypick.core.domain.SettingsRepository
 import com.mohammeduzair.easypick.core.domain.StatisticsRepository
 import com.mohammeduzair.easypick.core.domain.TicketRepository
+import com.mohammeduzair.easypick.core.network.TokenStore
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -49,6 +51,9 @@ internal interface DataModule {
     @Binds
     @Singleton
     fun settingsRepository(repository: DefaultSettingsRepository): SettingsRepository
+
+    @Binds
+    fun tokenStore(store: StoredTokenStore): TokenStore
 
     @Binds
     fun submissionRecovery(recovery: DefaultSubmissionRecovery): SubmissionRecovery

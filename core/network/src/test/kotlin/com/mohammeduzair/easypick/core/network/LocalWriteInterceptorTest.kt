@@ -73,7 +73,7 @@ class LocalWriteInterceptorTest {
 
     private val client by lazy {
         val passOn = Interceptor { it.proceed(it.request()) }
-        createClient(HeadersInterceptor("2.0.0"), passOn, LocalWriteInterceptor(json, clock))
+        createClient(HeadersInterceptor("2.0.0"), passOn, passOn, LocalWriteInterceptor(json, clock))
             .newBuilder()
             .readTimeout(200.milliseconds.toJavaDuration())
             .build()

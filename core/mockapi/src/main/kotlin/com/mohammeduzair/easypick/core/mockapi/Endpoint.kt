@@ -8,6 +8,7 @@ enum class Endpoint(
     val path: String,
 ) {
     HEALTH("GET", "health"),
+    INSTALLATIONS("POST", "installations"),
     ROUTES("GET", "depots/{depot}/routes"),
     ROUTE_STATUSES("GET", "depots/{depot}/route-statuses"),
     ROUTE("GET", "depots/{depot}/routes/{route}"),

@@ -6,9 +6,13 @@ import androidx.datastore.dataStoreFile
 import com.mohammeduzair.easypick.core.common.ApplicationScope
 import com.mohammeduzair.easypick.core.common.IoDispatcher
 import com.mohammeduzair.easypick.core.datastore.DataStoreSettingsDataSource
+import com.mohammeduzair.easypick.core.datastore.DataStoreTokenDataSource
 import com.mohammeduzair.easypick.core.datastore.SettingsDataSource
 import com.mohammeduzair.easypick.core.datastore.StoredSettings
+import com.mohammeduzair.easypick.core.datastore.StoredToken
+import com.mohammeduzair.easypick.core.datastore.TokenDataSource
 import com.mohammeduzair.easypick.core.datastore.createSettingsStore
+import com.mohammeduzair.easypick.core.datastore.createTokenFileStore
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -25,6 +29,9 @@ internal interface DataStoreModule {
     @Binds
     fun settingsDataSource(implementation: DataStoreSettingsDataSource): SettingsDataSource
 
+    @Binds
+    fun tokenDataSource(implementation: DataStoreTokenDataSource): TokenDataSource
+
     companion object {
         @Provides
         @Singleton
@@ -35,6 +42,17 @@ internal interface DataStoreModule {
         ): DataStore<StoredSettings> =
             createSettingsStore(CoroutineScope(applicationScope.coroutineContext + ioDispatcher)) {
                 context.dataStoreFile("settings.json")
+            }
+
+        @Provides
+        @Singleton
+        fun tokenStore(
+            @ApplicationContext context: Context,
+            @ApplicationScope applicationScope: CoroutineScope,
+            @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        ): DataStore<StoredToken> =
+            createTokenFileStore(CoroutineScope(applicationScope.coroutineContext + ioDispatcher)) {
+                context.dataStoreFile("installation_token")
             }
     }
 }
