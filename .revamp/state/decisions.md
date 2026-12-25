@@ -61,9 +61,9 @@
 | P3-02 | Messages | Effects carry `UiText`; state keeps `AppError` |
 | P3-02 | Status polling | 15 s, doubled after a failure up to 2 min, part of the shared state flow |
 | P9 data | Static API data | Superseded by the 2026-12-25 "Hosted server" row above: the app no longer reads static JSON. |
-| P2-01 | Write paths | Named like the files: `lock.put.json`, `lock.delete.json`, `picks.put.json`, `tickets.post.json` |
-| P2-01 | Writes offline | The interceptor reads a file first, so a write without network fails and the outbox retries |
-| P2-03 | Local tables | `route_overrides`, `submitted_picks`, `saved_papers`, so a refresh of static values changes nothing the user did |
+| P2-01 | Write paths | Superseded by the 2026-12-25 "Hosted server" row above: writes go to the server's endpoints, not to files. |
+| P2-01 | Writes offline | Superseded by the 2026-12-25 "Hosted server" row above: no write is answered on the device. |
+| P2-03 | Local tables | Superseded by the 2026-12-25 "Hosted server" row above: `saved_papers` is gone, and there are no static values. `route_overrides` and `submitted_picks` remain. |
 | P2-05 | Papers saved | Owner decision: 1 sheet for each submitted route and sales date, added to the static days |
 | P2-05 | Statistics range | Owner decision: 7, 30 and 90 days count back from the newest date in the data (server days and local submissions), not from today. Custom uses the picked dates |
 
