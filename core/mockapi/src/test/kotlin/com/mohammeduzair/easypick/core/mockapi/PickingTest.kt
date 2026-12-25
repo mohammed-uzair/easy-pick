@@ -85,9 +85,19 @@ class PickingTest {
 
         assertThat(reply.text("status")).isEqualTo("PARTIALLY_SERVED")
         assertThat(reply.text("pickedCount")).isEqualTo("0")
-        val products = api.send("GET", "depots/101/routes/129/products").json.getValue("products").jsonArray
+        val products =
+            api
+                .send("GET", "depots/101/routes/129/products")
+                .json
+                .getValue("products")
+                .jsonArray
         val picked = products.map { it.jsonObject.getValue("picked") }
-        assertThat(picked[0].jsonObject.getValue("crates").jsonPrimitive.content).isEqualTo("1")
+        assertThat(
+            picked[0]
+                .jsonObject
+                .getValue("crates")
+                .jsonPrimitive.content,
+        ).isEqualTo("1")
         assertThat(picked[1]).isEqualTo(JsonNull)
     }
 
