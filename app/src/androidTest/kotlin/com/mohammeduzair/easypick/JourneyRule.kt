@@ -2,8 +2,10 @@ package com.mohammeduzair.easypick
 
 import android.content.Context
 import android.content.Intent
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.core.net.toUri
+import androidx.core.os.LocaleListCompat
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -68,6 +70,10 @@ internal class JourneyRule(
             }
 
             override fun after() {
+                // While the activity is there, and also after a failed test: the next one starts in English.
+                InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+                }
                 scenario?.close()
                 server.close()
             }

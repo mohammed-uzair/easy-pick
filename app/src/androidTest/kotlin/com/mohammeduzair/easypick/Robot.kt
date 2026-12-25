@@ -1,6 +1,7 @@
 package com.mohammeduzair.easypick
 
 import android.content.Context
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -32,6 +33,12 @@ internal class Robot(
         @StringRes id: Int,
         vararg args: Any,
     ): String = context.getString(id, *args)
+
+    fun plural(
+        @PluralsRes id: Int,
+        quantity: Int,
+        vararg args: Any,
+    ): String = context.resources.getQuantityString(id, quantity, *args)
 
     fun waitFor(text: String) = waitFor(hasText(text))
 
@@ -105,7 +112,10 @@ internal class Robot(
     }
 
     private fun waitFor(matcher: SemanticsMatcher) {
-        composeRule.waitUntil(TIMEOUT_MILLIS) { composeRule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntil(TIMEOUT_MILLIS) {
+            // A recreated activity, as after a change of language, has no screen for a moment.
+            composeRule.onAllNodes(matcher).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
     }
 
     private fun click(target: SemanticsMatcher) {
