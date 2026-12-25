@@ -67,6 +67,15 @@ class MockApi : Closeable {
         synchronized(lock) { refusals.getOrPut(endpoint) { ArrayDeque() }.add(problem(status, code)) }
     }
 
+    /** Like [refuseNext], but with any body, also one that is not JSON. */
+    fun answerNext(
+        endpoint: Endpoint,
+        status: Int,
+        body: String,
+    ) {
+        synchronized(lock) { refusals.getOrPut(endpoint) { ArrayDeque() }.add(Answer(status, body)) }
+    }
+
     /** [action] runs on the server thread, after the answer is decided and before it is sent. Null removes it. */
     fun onCall(
         endpoint: Endpoint,
