@@ -8,7 +8,10 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
 import kotlin.time.Clock
 
-/** The one place that reads the system time and zone, everything else gets them injected. */
+/**
+ * The one place that reads the system time and zone, everything else gets them injected.
+ * Public so that the device tests of the app can replace it.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object TimeModule {
