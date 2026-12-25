@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks every project skill and agent for the required model and effort, and every skill against Anthropic's authoring checklist and this project's stricter limits.
+"""Checks the harness: every skill and agent for the required model and effort, every skill against Anthropic's authoring checklist and this project's stricter limits, and every harness page for paths and code samples that no longer match the repository.
 Usage: skill-check.py [skill-name ...]      exit 1 if anything fails
 Source: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
 """
@@ -8,8 +8,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS = ROOT / ".claude/skills"
-REGISTER = ROOT / ".revamp/plan/skills-register.md"
-MAX_LINES = 120          # official limit is 500; ours is lower because implementers preload skills next to a task card
+REGISTER = ROOT / ".claude/docs/skills-register.md"
+MAX_LINES = 120          # official limit is 500; ours is lower because implementers preload skills next to a ticket
 MAX_REFERENCE_LINES = 300
 # owner decision: every skill and agent; full model ID so the alias can't resolve to another version
 REQUIRED = {"model": "claude-sonnet-5-6", "effort": "medium"}
@@ -47,9 +47,6 @@ def check(folder):
     # every file it points to must exist, otherwise the skill can't run the same way twice
     for link in re.findall(r"\]\(([^)#:]+)\)", body):
         if not (folder / link).exists(): bad.append(f"broken link {link}")
-    paths = re.findall(r"`(?:\$H/)?((?:\.revamp|\.claude)/[\w./-]+\.(?:md|sh|py))", body)
-    for p in paths:
-        if not (ROOT / p).exists(): bad.append(f"missing file {p}")
     for agent in re.findall(r"`(\w+)` agent|start `(\w+)`", body):
         a = agent[0] or agent[1]
         if not (ROOT / f".claude/agents/{a}.md").exists(): bad.append(f"unknown agent {a}")
@@ -63,6 +60,22 @@ def check(folder):
         if re.search(r"\]\([^):]+\.md\)", text): bad.append(f"{rel} links to further files; keep references one level deep")
     if f"| `{name}` |" not in (REGISTER.read_text() if REGISTER.exists() else ""): bad.append("not justified in skills-register.md")
     return bad
+
+def missing_paths(text):
+    """Repository paths a page names in backticks or above a sample. A page that points nowhere sends an agent off track."""
+    paths = re.findall(r"`(?:\$H/)?((?:\.claude|\.github|app|build-logic|config|core|docs|feature|gradle|mock-api)/[\w./-]+)(?=[`\s,:])", text)
+    # Untracked by design, so absent in a worktree.
+    local = ("app/google-services.json", ".claude/local", ".claude/secrets")
+    return sorted({p for p in paths if "..." not in p and not p.startswith(local) and not (ROOT / p).exists()})
+
+def stale_samples(text):
+    """A sample is a path in backticks with a Kotlin block under it. Each of its lines must still be in that file."""
+    flat = lambda code: [line for line in (re.sub(r"\s+", "", l) for l in code.splitlines()) if line]
+    for path, code in re.findall(r"`([\w./-]+\.kts?)`\n```kotlin\n(.*?)```", text, re.S):
+        file = ROOT / path
+        source = set(flat(file.read_text())) if file.exists() else set()
+        gone = [line for line in flat(code) if line != "//..." and line not in source]
+        if gone: yield f"sample differs from {path}: {gone[0][:80]}"
 
 names = sys.argv[1:] or sorted(p.name for p in SKILLS.iterdir() if p.is_dir())
 failed = False
@@ -79,4 +92,12 @@ for agent in sorted((ROOT / ".claude/agents").glob("*.md")):
     wanted = re.findall(r"[\w-]+", meta.get("skills", ""))
     for s in wanted:
         if not (SKILLS / s / "SKILL.md").exists(): print(f"note agent {agent.stem} preloads '{s}', which doesn't exist yet")
+if not sys.argv[1:]:
+    for page in [ROOT / "CLAUDE.md", *sorted((ROOT / ".claude").rglob("*.md"))]:
+        if not page.exists() or {"local", "secrets"} & set(page.relative_to(ROOT).parts): continue
+        text = page.read_text()
+        problems = [f"missing file {p}" for p in missing_paths(text)] + list(stale_samples(text))
+        if problems:
+            failed = True
+            print(f"FAIL {page.relative_to(ROOT)}" + "".join(f"\n       - {p}" for p in problems))
 sys.exit(failed)

@@ -9,7 +9,7 @@ interceptors='(^|[^A-Za-z0-9_])(Fake|Mock|Local)[A-Za-z0-9_]*Interceptor'
 status=0
 git grep -nE --untracked "$hosts|$interceptors" -- \
   ':(glob)**/src/main/**' ':(glob)**/src/debug/**' ':(glob)**/src/release/**' ':(glob)**/build.gradle.kts' \
-  ':(exclude,glob)**/generated/baselineProfiles/**' ':(exclude).revamp' || status=$?
+  ':(exclude,glob)**/generated/baselineProfiles/**' || status=$?
 
 # git grep: 0 is a match, 1 is none, anything else means the search itself failed.
 case "$status" in
