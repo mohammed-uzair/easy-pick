@@ -41,6 +41,7 @@ include(
     ":core:datastore",
     ":core:designsystem",
     ":core:domain",
+    ":core:mockapi",
     ":core:model",
     ":core:mvi",
     ":core:navigation",
