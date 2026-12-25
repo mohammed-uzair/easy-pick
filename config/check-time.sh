@@ -4,6 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 pattern='Clock\.System|Clock\.system|System\.currentTimeMillis|Instant\.now\(|LocalDate(Time)?\.now\(|currentSystemDefault\(|\.currentTimeZone\('
+# The Java ways. The leading boundary keeps names that only end in one of these from matching.
+pattern+='|ZoneId\.systemDefault\(|Calendar\.getInstance\('
+pattern+='|(^|[^A-Za-z0-9_])((ZonedDateTime|OffsetDateTime|LocalTime|YearMonth|Year|MonthDay)\.now\(|Date\(\))'
 
 status=0
 git grep -nE --untracked "$pattern" -- '*.kt' ':(exclude).revamp' \
