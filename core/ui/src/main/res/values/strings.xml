@@ -16,6 +16,7 @@
     <string name="error_lock_required">This route is no longer reserved for you. Open it again before you submit.</string>
     <string name="error_nothing_picked">Pick at least one product before you submit.</string>
     <string name="error_unknown_product">A product is no longer on this route. Refresh and try again.</string>
+    <string name="error_payload_too_large">The pictures are too large. Remove some and try again.</string>
     <string name="error_refused">The server refused the request.</string>
     <string name="quantity_spoken">%1$s, %2$s</string>
     <string name="search_scan">Scan a code</string>

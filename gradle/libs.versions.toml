@@ -17,6 +17,7 @@ androidxActivity = "1.13.1"
 androidxAppcompat = "1.8.0"
 androidxCore = "1.20.0"
 androidxCoreSplashscreen = "1.2.0"
+androidxExifinterface = "1.4.2"
 androidxLifecycle = "2.11.1"
 androidxMetrics = "1.0.0"
 androidxProfileinstaller = "1.4.1"
@@ -106,6 +107,7 @@ androidx-activity-compose = { module = "androidx.activity:activity-compose", ver
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "androidxAppcompat" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "androidxCoreSplashscreen" }
+androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "androidxExifinterface" }
 androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "androidxProfileinstaller" }
 androidx-metrics-performance = { module = "androidx.metrics:metrics-performance", version.ref = "androidxMetrics" }
 

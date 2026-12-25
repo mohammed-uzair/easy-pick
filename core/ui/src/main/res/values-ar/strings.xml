@@ -16,6 +16,7 @@
     <string name="error_lock_required">لم يعد هذا المسار محجوزًا لك. افتحه مرة أخرى قبل الإرسال.</string>
     <string name="error_nothing_picked">انتقِ منتجًا واحدًا على الأقل قبل الإرسال.</string>
     <string name="error_unknown_product">أحد المنتجات لم يعد ضمن هذا المسار. حدّث ثم حاول مرة أخرى.</string>
+    <string name="error_payload_too_large">الصور كبيرة جدًا. أزل بعضها وحاول مرة أخرى.</string>
     <string name="error_refused">رفض الخادم الطلب.</string>
     <string name="quantity_spoken">%1$s، %2$s</string>
     <string name="search_scan">مسح رمز</string>

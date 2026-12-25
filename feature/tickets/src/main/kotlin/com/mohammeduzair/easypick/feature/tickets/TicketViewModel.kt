@@ -15,12 +15,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 private const val KEY_TYPE = "type"
 private const val KEY_DESCRIPTION = "description"
 private const val KEY_PICTURES = "pictures"
 private const val KEY_NUMBER = "number"
+private const val KEY_IDEMPOTENCY = "idempotencyKey"
 
 /** What must survive process death: the form, and the number once the ticket exists. */
 internal data class TicketDraft(
@@ -118,7 +120,11 @@ internal class TicketViewModel
 
         /** The form is locked while it is being sent: a change would be lost on success. */
         private fun edit(change: () -> Unit) {
-            if (!input.value.isSending) change()
+            if (input.value.isSending) return
+            val before = savedDraft()
+            change()
+            // A changed form is another ticket: the server would answer the old key with the old one.
+            if (savedDraft() != before) savedState.remove<String>(KEY_IDEMPOTENCY)
         }
 
         private fun attach(addresses: List<String>) {
@@ -145,7 +151,7 @@ internal class TicketViewModel
             // Set before launching: a second tap arrives before the coroutine has run.
             input.update { TicketInput(isSending = true) }
             viewModelScope.launch {
-                val ticket = NewTicket(form.type, form.description.trim(), form.pictures)
+                val ticket = NewTicket(form.type, form.description.trim(), form.pictures, idempotencyKey())
                 when (val outcome = repository.create(ticket)) {
                     is Outcome.Success -> {
                         savedState[KEY_NUMBER] = outcome.value.value
@@ -159,6 +165,10 @@ internal class TicketViewModel
                 }
             }
         }
+
+        private fun idempotencyKey(): String =
+            savedState[KEY_IDEMPOTENCY]
+                ?: UUID.randomUUID().toString().also { savedState[KEY_IDEMPOTENCY] = it }
 
         private fun close() {
             if (isClosed || savedDraft().ticketNumber == null) return

@@ -136,7 +136,7 @@ class RemoteSourcesOverMockApiTest {
                     TicketFile("screen.png", "image/png", "pixels".encodeToByteArray()),
                     TicketFile("log.txt", "text/plain", "lines".encodeToByteArray()),
                 )
-            val ticket = NewTicket(TicketType.BUG, "Broken", listOf("content://a", "content://b"))
+            val ticket = NewTicket(TicketType.BUG, "Broken", listOf("content://a", "content://b"), "key")
 
             val outcome = tickets.create(ticket, files)
 
