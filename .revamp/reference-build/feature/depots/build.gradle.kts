@@ -1,3 +1,0 @@
-plugins { id("easypick.android.feature") }
-
-android { namespace = "com.mohammeduzair.easypick.feature.depots" }
