@@ -42,6 +42,13 @@ internal class Robot(
 
     fun waitFor(text: String) = waitFor(hasText(text))
 
+    /** For something that closes: what was behind it is on screen all along. */
+    fun waitUntilGone(text: String) {
+        composeRule.waitUntil(TIMEOUT_MILLIS) {
+            composeRule.onAllNodes(hasText(text)).fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty()
+        }
+    }
+
     fun click(text: String) = click(hasText(text) and hasClickAction())
 
     /** For a row, which is one node with nothing but a spoken description. */
