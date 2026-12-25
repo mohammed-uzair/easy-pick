@@ -40,8 +40,10 @@ internal class OfflineFirstPickingRepository
 
         override suspend fun refreshProducts(routeNumber: Int): Outcome<Unit> {
             val day = guard.current()
+            // An answer can be older than a submission that finishes while it is on its way.
+            val before = database.withWriteTransaction { localPicks(routeNumber) }
             return when (val outcome = remote.products(day.depotCode, day.date, routeNumber)) {
-                is Outcome.Success -> store(routeNumber, outcome.value, day)
+                is Outcome.Success -> store(routeNumber, outcome.value, day, before)
                 is Outcome.Failure -> outcome
             }
         }
@@ -96,14 +98,16 @@ internal class OfflineFirstPickingRepository
             routeNumber: Int,
             products: List<Product>,
             day: WorkDay,
+            before: LocalPicks,
         ): Outcome<Unit> =
-            guard.writeFor(day) { write(routeNumber, products, day) }
+            guard.writeFor(day) { write(routeNumber, products, day, before) }
                 ?: Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_NOT_FOUND))
 
         private suspend fun write(
             routeNumber: Int,
             products: List<Product>,
             day: WorkDay,
+            before: LocalPicks,
         ): Outcome<Unit> =
             database.withWriteTransaction {
                 // The route may have gone since the request: products can't be stored without it.
@@ -114,25 +118,42 @@ internal class OfflineFirstPickingRepository
                     storeSent(
                         routeNumber,
                         products.mapNotNull { it.pick?.quantity?.toSubmittedPick(routeNumber, it.number, day) },
+                        before,
                     )
                     Outcome.Success(Unit)
                 }
             }
 
-        /** Others pick the route too, so the server's amounts count unless this device has some still to send. */
+        /**
+         * Others pick the route too, so the server's amounts count. Not when this device had some still to send
+         * before or after the request, or sent some in between.
+         */
         private suspend fun storeSent(
             routeNumber: Int,
             reported: List<SubmittedPickEntity>,
+            before: LocalPicks,
         ) {
-            val sent = database.submittedPickDao()
-            val hasUnsent =
-                database.pendingSubmissionDao().find(routeNumber) != null ||
-                    database.pickDao().forRoute(routeNumber).isNotEmpty()
-            if (hasUnsent) {
-                sent.insertIfAbsent(reported)
+            val dao = database.submittedPickDao()
+            val now = localPicks(routeNumber)
+            if (before.hasUnsent || now.hasUnsent || before.sent != now.sent) {
+                dao.insertIfAbsent(reported)
             } else {
-                sent.clearRoute(routeNumber)
-                sent.upsertAll(reported)
+                dao.clearRoute(routeNumber)
+                dao.upsertAll(reported)
             }
         }
+
+        private suspend fun localPicks(routeNumber: Int) =
+            LocalPicks(
+                hasUnsent =
+                    database.pendingSubmissionDao().find(routeNumber) != null ||
+                        database.pickDao().forRoute(routeNumber).isNotEmpty(),
+                sent = database.submittedPickDao().forRoute(routeNumber),
+            )
+
+        /** What this device holds for a route besides the server's products. */
+        private data class LocalPicks(
+            val hasUnsent: Boolean,
+            val sent: List<SubmittedPickEntity>,
+        )
     }
