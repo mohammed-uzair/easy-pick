@@ -1,7 +1,9 @@
 name: Device tests
 
-# Too slow for every push: these start an emulator.
 on:
+  pull_request:
+  push:
+    branches: [main]
   schedule:
     - cron: "0 3 * * 1"
   workflow_dispatch:
@@ -11,12 +13,12 @@ permissions:
 
 concurrency:
   group: device-tests-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   journeys:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,23 +40,9 @@ jobs:
       - name: Accept the SDK licences
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
 
-      # Each journey gets a run of its own: the app keeps one settings store per process.
-      - name: Pick a route
+      - name: Run the device tests
         run: >-
           ./gradlew :app:ciApi37DebugAndroidTest
-          -Pandroid.testInstrumentationRunnerArguments.class=com.mohammeduzair.easypick.PickRouteJourneyTest
-          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
-
-      - name: Pick a route offline
-        run: >-
-          ./gradlew :app:ciApi37DebugAndroidTest
-          -Pandroid.testInstrumentationRunnerArguments.class=com.mohammeduzair.easypick.PickRouteOfflineJourneyTest
-          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
-
-      - name: Leak check
-        run: >-
-          ./gradlew :app:ciApi37DebugAndroidTest
-          -Pandroid.testInstrumentationRunnerArguments.class=com.mohammeduzair.easypick.LeakTest
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 
       - name: Upload reports

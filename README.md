@@ -104,7 +104,7 @@ The diagram shows the main dependencies. `:app` also uses the other core modules
 | Screens | Compose UI tests on the JVM with Robolectric |
 | Appearance | Roborazzi screenshot checks, including dark theme, Arabic and large text |
 | Module boundaries | A Gradle task checks every module against an allow-list |
-| Whole journeys | Device tests that pick a route online and offline, run weekly on an emulator |
+| Whole journeys | Device tests that pick a route online and offline, run on an emulator on every pull request, on `main` and weekly |
 | Performance | Macrobenchmarks and a baseline profile in `:baselineprofile` |
 
 `./gradlew qualityFull` runs everything down to the module boundaries, plus formatting, detekt, Android Lint with warnings as errors, a line coverage threshold of 80 % on domain, data and view models, and debug and release builds. CI runs it on every push to `main` and every pull request.
