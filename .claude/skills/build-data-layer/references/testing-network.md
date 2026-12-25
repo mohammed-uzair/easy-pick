@@ -7,7 +7,7 @@
 ```kotlin
 class RemoteSourcesOverMockApiTest {
     private val api = MockApi()
-    private val date = LocalDate.of(2026, 12, 23)
+    private val date = LocalDate(2026, 12, 23)
     private val json = createJson()
     private val retrofit = createRetrofit(api.baseUrl, OkHttpClient(), json)
 ```
@@ -24,9 +24,8 @@ private class Sources(
 ) {
     val json = createJson()
     private val retrofit =
-        createRetrofit(baseUrl, OkHttpClient.Builder().readTimeout(Duration.ofMillis(200)).build(), json)
-    val routesApi: RoutesApi = retrofit.create()
-    val routes = RetrofitRouteDataSource(routesApi, json)
+        createRetrofit(baseUrl, OkHttpClient.Builder().readTimeout(200.milliseconds.toJavaDuration()).build(), json)
+    val routes = RetrofitRouteDataSource(retrofit.create(), json)
     val picks = RetrofitPickDataSource(retrofit.create(), json)
     val statistics = RetrofitStatisticsDataSource(retrofit.create(), json)
     val tickets = RetrofitTicketDataSource(retrofit.create(), json, "2.0.0")

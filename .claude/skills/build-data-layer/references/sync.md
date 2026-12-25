@@ -58,7 +58,7 @@ val request =
     OneTimeWorkRequestBuilder<SubmitPicksWorker>()
         .setInputData(workDataOf(SubmitPicksWorker.KEY_ROUTE_NUMBER to routeNumber))
         .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, FIRST_BACKOFF)
+        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, FIRST_BACKOFF.toJavaDuration())
         .build()
 workManager.enqueueUniqueWork(workName(routeNumber), ExistingWorkPolicy.REPLACE, request)
 ```

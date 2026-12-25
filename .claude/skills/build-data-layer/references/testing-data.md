@@ -77,7 +77,7 @@ fun worker(routeNumber: Int = ROUTE): SubmitPicksWorker =
 
 `core/data/src/test/kotlin/com/mohammeduzair/easypick/core/data/SubmitPicksWorkerTest.kt`
 ```kotlin
-fun `all picked ends as served, sent and counted as saved paper`() =
+fun `all picked ends as served and sent`() =
     runTest {
         givenSubmitted(1001 to Quantity(2, 0), 1002 to Quantity(2, 0))
 
