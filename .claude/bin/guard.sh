@@ -39,7 +39,8 @@ FLAG="$(mktemp -t guard)" || exit 1
 trap 'rm -f "$FLAG"' EXIT
 # True in an agent's shell. The owner's own terminal is never restricted to a branch.
 agent_shell() { [ "${CLAUDECODE:-0}" = "1" ]; }
-fail() { echo x >> "$FLAG"; echo "GUARD BLOCKED: $1" >&2; [ -n "${2:-}" ] && printf '%s\n' "$2" | head -5 | cut -c1-160 | sed 's/^/    /' >&2; return 0; }
+# $1 message $2 details $3 how many lines of them to show
+fail() { echo x >> "$FLAG"; echo "GUARD BLOCKED: $1" >&2; [ -n "${2:-}" ] && printf '%s\n' "$2" | head -n "${3:-5}" | cut -c1-160 | sed 's/^/    /' >&2; return 0; }
 
 # Without the patterns the name checks find nothing. An agent must not take that for a pass.
 check_patterns() {
@@ -76,8 +77,8 @@ check_ident() { # $1 label $2 "Name <email>"
   [ "$2" = "$GIT_NAME <$GIT_EMAIL>" ] || fail "$1 is '$2', expected '$GIT_NAME <$GIT_EMAIL>'"
 }
 check_protected() { # $1 base $2 head. Every commit counts, also one that a later commit undoes.
-  local hit; hit="$(git log -m --full-history --no-renames --format= --name-only "$1..$2" -- "${PROTECTED[@]}" | sort -u)"
-  [ -z "$hit" ] || fail "protected files changed; the owner reads and pushes these" "$hit"
+  local hit; hit="$(git log -m --full-history --no-renames --format= --name-only "$1..$2" -- "${PROTECTED[@]}")" || { fail "can't read the commits $1..$2"; return 0; }
+  [ -z "$hit" ] || fail "protected files changed; the owner reads and pushes these" "$(printf '%s\n' "$hit" | sort -u)" 1000
 }
 added() { sed -n '/^+++ /d; s/^+//p'; }
 
