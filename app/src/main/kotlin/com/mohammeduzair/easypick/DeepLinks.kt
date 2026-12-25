@@ -27,18 +27,17 @@ internal fun deepLinkTarget(uri: Uri): DeepLinkTarget? {
 }
 
 private val matchers: List<BackStackMatcher<NavKey, NavKey>> =
-    matchers("routes", serializer<RoutesKey>(), listOf(RoutesKey)) +
-        matchers("routes/{routeNumber}", serializer<RouteLink>(), listOf(RoutesKey)) +
-        matchers("statistics", serializer<StatisticsKey>(), listOf(StatisticsKey)) +
-        matchers("settings", serializer<SettingsKey>(), listOf(SettingsKey)) +
-        matchers("report", serializer<TicketKey>(), listOf(SettingsKey, TicketKey))
+    listOf(
+        matcher("routes", serializer<RoutesKey>(), listOf(RoutesKey)),
+        matcher("routes/{routeNumber}", serializer<RouteLink>(), listOf(RoutesKey)),
+        matcher("statistics", serializer<StatisticsKey>(), listOf(StatisticsKey)),
+        matcher("settings", serializer<SettingsKey>(), listOf(SettingsKey)),
+        matcher("report", serializer<TicketKey>(), listOf(SettingsKey, TicketKey)),
+    )
 
-/** A path works with the own scheme and, without one in the pattern, with both http and https. */
-private fun <T : NavKey> matchers(
+private fun <T : NavKey> matcher(
     path: String,
     serializer: KSerializer<T>,
     stack: List<NavKey>,
-): List<BackStackMatcher<T, NavKey>> =
-    listOf("easypick://$path", "mohammeduzair.com/easypick/$path").map { pattern ->
-        UriDeepLinkMatcher(DeepLinkUri(pattern), serializer).withBackStack<T, NavKey> { stack }
-    }
+): BackStackMatcher<T, NavKey> =
+    UriDeepLinkMatcher(DeepLinkUri("easypick://$path"), serializer).withBackStack<T, NavKey> { stack }
