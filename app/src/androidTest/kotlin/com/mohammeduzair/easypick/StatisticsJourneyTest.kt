@@ -1,9 +1,9 @@
 package com.mohammeduzair.easypick
 
-import com.mohammeduzair.easypick.feature.statistics.R as StatisticsR
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Rule
 import org.junit.Test
+import com.mohammeduzair.easypick.feature.statistics.R as StatisticsR
 
 // The sheets of the mock API's last 30 and last 7 days with data.
 private const val TOTAL_30_DAYS = "64,929"

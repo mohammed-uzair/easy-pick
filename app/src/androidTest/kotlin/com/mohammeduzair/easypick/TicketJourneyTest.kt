@@ -1,11 +1,11 @@
 package com.mohammeduzair.easypick
 
-import com.mohammeduzair.easypick.core.ui.R as UiR
-import com.mohammeduzair.easypick.feature.settings.R as SettingsR
-import com.mohammeduzair.easypick.feature.tickets.R as TicketsR
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Rule
 import org.junit.Test
+import com.mohammeduzair.easypick.core.ui.R as UiR
+import com.mohammeduzair.easypick.feature.settings.R as SettingsR
+import com.mohammeduzair.easypick.feature.tickets.R as TicketsR
 
 // The first ticket the mock API creates.
 private const val TICKET_NUMBER = "TCK-20261223-0001"
