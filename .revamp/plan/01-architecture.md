@@ -106,8 +106,8 @@ GitHub ignores query parameters (`date`, `group`, `from`, `to`), caches answers 
 
 | Table | Kind | A refresh | Local writes |
 |---|---|---|---|
-| `routes` | server | `replaceAll` | none |
-| `route_overrides` (route, depot, date, status, lock, statusBeforeClaim) | local | never changes its values | Claim: `SERVING`, `HELD_BY_ME`, and the status before (kept if already set). Submitted: the answered status, `FREE`, no status before. Discard: back to the status before with `FREE`, or the row is deleted when there is none. Reads use the override's status and lock when a row exists |
+| `routes` | server | `replaceAll` | status and lock after an accepted submit or a discard |
+| `route_overrides` (route, depot, date, status, lock, statusBeforeClaim) | local | never changes its values | Claim: `SERVING`, `HELD_BY_ME`, and the status before (kept if already set). Submitted: the answered status and `FREE` go to the `routes` row and the override is deleted. Discard of a claim: the status before, if known, and `FREE` go to the `routes` row and the override is deleted. Reads use the override's status and lock when a row exists, so the server's show once this device no longer holds the route |
 | `products` | server | upsert, delete missing | none |
 | `picks` (not yet sent) | local | never touched | `savePick`. Deleted by discard and by a successful submit |
 | `submitted_picks` (route, product, depot, date, crates, pieces) | local | adds the server's `picked` values with `insertIfAbsent` | A successful submit upserts what was sent. A screen shows the `picks` row, else this one |

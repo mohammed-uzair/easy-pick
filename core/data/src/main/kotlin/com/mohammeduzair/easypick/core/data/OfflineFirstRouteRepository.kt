@@ -68,10 +68,6 @@ internal class OfflineFirstRouteRepository
 
         override suspend fun claim(number: Int): Outcome<Unit> {
             val day = guard.current()
-            // Without a network too, the answer is that someone else holds the route, not that there is no connection.
-            if (database.routeDao().find(number)?.lock == RouteLock.HELD_BY_OTHER) {
-                return Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_LOCKED))
-            }
             return when (val outcome = remotePicks.lock(day.depotCode, day.date, number)) {
                 is Outcome.Success -> {
                     claimed(number, day)

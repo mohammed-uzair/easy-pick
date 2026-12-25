@@ -64,13 +64,13 @@ Depends: P1-07, P2-01, P2-03, P2-04, P2-06. Skills: build-data-layer, write-test
 7. Settings in memory: one application-scoped `StateFlow<AppSettings?>`. From it implement `AnalyticsConsent` of `:core:analytics`. Every network call, the worker's too, awaits the settings first.
 **Found while building P2-01 to P2-04** (handle and test each)
 - Cancel a route's work before discard or clear, so a late completion can't write the old override or sent picks.
-- `completeSubmission` still writes the answered status and FREE when newer picks or a newer submission remain: the screen must not lose those.
+- `completeSubmission` still writes the answered status and FREE to the route row when newer picks or a newer submission remain: the screen must not lose those.
 - Its pending row is matched by `createdAt`, stored to the millisecond: the worker passes the row read from the database.
 - A server product refresh is `replaceForRoute` plus `insertIfAbsent`: run both in one transaction.
-- Never claim a route shown as `HELD_BY_OTHER`: the local write answer would accept it.
+- A claim always asks the server, also for a route shown as `HELD_BY_OTHER`: the server decides who holds it.
 - Settings setters are on `SettingsDataSource`; work day is set with `setWorkDay(depotCode, salesDate)`.
 
-**Tests** Turbine for flows; a real in-memory database with a fake remote source. Refresh failure keeps data. Local picks win. A refresh that answers the old status after a submit changes nothing on screen. Papers saved: local sheets add to server days; 7, 30 and 90 days end on the newest date of both, also when that date is a local one only; a range over month and year ends; a custom range keeps its dates; no data at all gives an empty result. Submit, retry, 4xx to `FAILED`, discard while offline doesn't throw. Worker tests for 200, 500 and 409.
+**Tests** Turbine for flows; a real in-memory database with a fake remote source. Refresh failure keeps data. Local picks win. A refresh after a submit shows the server's status and lock. Papers saved: local sheets add to server days; 7, 30 and 90 days end on the newest date of both, also when that date is a local one only; a range over month and year ends; a custom range keeps its dates; no data at all gives an empty result. Submit, retry, 4xx to `FAILED`, discard while offline doesn't throw. Worker tests for 200, 500 and 409.
 **Done when** These lines of the regression list in DS 16 have a test with a matching name: all, some and none picked; saving picks keeps a product's groups and names; an empty route list from the server clears the stored routes; discarding offline does not crash; the sales date reaches the server call unchanged (null sends today). The line about a changed server address no longer applies. The other lines belong to P1-04, P2-01, P2-04 and P3-02.
 
 ### P2-06 Analytics

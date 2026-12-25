@@ -29,6 +29,7 @@ class WorkDaoTest : DatabaseTest() {
             work.discard(129)
 
             assertThat(routes.find(129)).isEqualTo(route(129, RouteStatus.PARTIALLY_SERVED))
+            assertThat(overrides.find(129)).isNull()
             assertThat(picks.forRoute(129)).isEmpty()
             assertThat(pending.find(129)).isNull()
         }
@@ -66,7 +67,7 @@ class WorkDaoTest : DatabaseTest() {
             work.completeSubmission(submission(129), RouteStatus.PARTIALLY_SERVED, listOf(sentPick(129, 1, 4)))
 
             assertThat(routes.find(129)).isEqualTo(route(129, RouteStatus.PARTIALLY_SERVED))
-            assertThat(overrides.find(129)?.statusBeforeClaim).isNull()
+            assertThat(overrides.find(129)).isNull()
             assertThat(submitted.forRoute(129)).containsExactly(sentPick(129, 1, 4))
             assertThat(picks.forRoute(129)).isEmpty()
             assertThat(picks.forRoute(140)).containsExactly(pick(140, 1, crates = 2))
@@ -198,7 +199,7 @@ class WorkDaoTest : DatabaseTest() {
             work.claim(129, "101", today)
             picks.upsert(pick(129, 1, crates = 4))
             pending.upsert(submission(129))
-            failOn("UPDATE", "route_overrides")
+            failOn("DELETE", "route_overrides")
 
             assertFails { work.discard(129) }
 
