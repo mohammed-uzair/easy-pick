@@ -60,7 +60,7 @@
 | P2-05 | Lost lock | `PickingRepository.submit` claims again when the stored failure is `LOCK_REQUIRED`; the screen's "Try again" just calls `submit` |
 | P3-02 | Messages | Effects carry `UiText`; state keeps `AppError` |
 | P3-02 | Status polling | 15 s, doubled after a failure up to 2 min, part of the shared state flow |
-| P9 data | Static API data | Owner decision: all static JSON is kept in the repository under `mock-api/v1/`, and the app reads it (`plan/09-static-data.md`) |
+| P9 data | Static API data | Superseded by the 2026-12-25 "Hosted server" row above: the app no longer reads static JSON. |
 | P2-01 | Write paths | Named like the files: `lock.put.json`, `lock.delete.json`, `picks.put.json`, `tickets.post.json` |
 | P2-01 | Writes offline | The interceptor reads a file first, so a write without network fails and the outbox retries |
 | P2-03 | Local tables | `route_overrides`, `submitted_picks`, `saved_papers`, so a refresh of static values changes nothing the user did |

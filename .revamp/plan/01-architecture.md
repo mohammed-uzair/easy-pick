@@ -23,7 +23,7 @@ feature:*  --intents-->  ViewModel (MVI)  -->  core:domain interfaces  <--implem
 | `:core:navigation` | Android | Nav keys, `Navigator`, `EntryBuilder` type for multibinding, bottom sheet scene |
 | `:core:designsystem` | Android, Compose | Tokens, `EasyPickTheme`, components without domain knowledge |
 | `:core:ui` | Android, Compose | Components that know domain models, `UiText`, `AppError` to text |
-| `:core:network` | Android | OkHttp, Retrofit services, DTOs, `safeApiCall`, header interceptor, the interceptor that answers writes (section 7) |
+| `:core:network` | Android | OkHttp, Retrofit services, DTOs, `safeApiCall`, header and installation token interceptors (section 7) |
 | `:core:database` | Android | Room 3 database, DAOs, entities, exported schemas |
 | `:core:datastore` | Android | Settings store |
 | `:core:data` | Android | Repository implementations, mapping, `SubmitPicksWorker` |
@@ -78,29 +78,25 @@ A further destination (detail, sheet) gets its own `<Name>Screen.kt`, because de
 ## 6. Errors
 Repositories return `Outcome<T>`; they don't throw. `AppError` has `Offline`, `Timeout`, `ServerFailure` (every 5xx), `Api(code)` (4xx only), `Unexpected(cause)`. `:core:ui` maps each one to a string resource. Screens handle: content plus banner when data exists, full-screen error with Retry when it doesn't.
 
-## 7. Offline first and GitHub as the server
+## 7. Offline first and the hosted server
 Data spec section 15 applies, with the changes below: Room is the only source the UI reads, picks live in their own table, submissions go through an outbox and WorkManager.
 
-**Base URL** `https://raw.githubusercontent.com/mohammed-uzair/easy-pick/main/mock-api/v1/`, the files in `mock-api/`. Paths are relative, have no `/api` prefix and end in the file name:
+**Server** Easy Pick's own, on Northflank, REST and JSON (`docs/decisions/0008-hosted-server.md`). `release` uses production; `debug` and all other build types use staging. `:app` sets the address (`app/build.gradle.kts`) and provides it as `@BaseUrl`; it ends in `/v1/`, and moving hosts needs an app update. Paths are relative to it:
 
 | Call | Path |
 |---|---|
-| GET | `health.json`, `depots/{depot}/routes.json`, `depots/{depot}/route-statuses.json`, `depots/{depot}/routes/{route}.json` (file exists for 129 only), `depots/{depot}/routes/{route}/products.json`, `depots/{depot}/statistics/papers-saved.json` |
-| PUT | `depots/{depot}/routes/{route}/lock.put.json`, `depots/{depot}/routes/{route}/picks.put.json` |
-| DELETE | `depots/{depot}/routes/{route}/lock.delete.json` |
-| POST | `tickets.post.json` |
+| GET | `depots/{depot}/routes`, `depots/{depot}/route-statuses`, `depots/{depot}/routes/{route}`, `depots/{depot}/routes/{route}/products`, `depots/{depot}/statistics/papers-saved` |
+| PUT | `depots/{depot}/routes/{route}/lock`, `depots/{depot}/routes/{route}/picks` |
+| DELETE | `depots/{depot}/routes/{route}/lock` |
+| POST | `installations`, `tickets` (with an `Idempotency-Key` header) |
 
-GitHub ignores query parameters (`date`, `group`, `from`, `to`), caches answers for a few minutes, refuses writes with 403 and answers a missing file (any depot but `101`) with a plain-text 404, which becomes `Api(UNKNOWN)`. There is no bundled data: a first launch without network shows the offline state.
+There is no bundled data: a first launch without network shows the offline state.
 
-**Writes** never leave the device. `LocalWriteInterceptor` (`:core:network`, internal, added last) answers every non-GET request with the success body of data spec 14.2. It first reads a file from GitHub through `chain.proceed`, so a write without network fails like any call (`Offline`, `Timeout`) and the outbox retries it. An unsuccessful read is returned as it is.
+**Writes** go to the server, which decides who holds a route and what a submit leaves behind. No write is answered on the device: without a network it fails like any call (`Offline`, `Timeout`) and the outbox retries a submit.
 
-| Request | Reads | Answers |
-|---|---|---|
-| PUT `lock.put.json` | `depots/{depot}/routes.json` | 200, that route with `SERVING` and `HELD_BY_ME`; a number not in the list: 404 `ROUTE_NOT_FOUND` |
-| DELETE `lock.delete.json` | `health.json` | 204 |
-| PUT `picks.put.json` | that route's `products.json` | 200 with the status from the domain rules (`pickStatus`, `routeStatusAfterSubmit`, a product not sent is not picked), `pickedCount` = products that are `PICKED`, `productCount`, `submittedAt` from the clock; nothing picked: 422 `NOTHING_PICKED` |
-| POST `tickets.post.json` | the same URL | 201 with that file's body |
-| any other non-GET | nothing | 405 |
+**Installation token** There are no accounts. `InstallationTokenInterceptor` gets an anonymous token with `POST installations`, keeps it through `TokenStore`, sends it as `Authorization: Bearer` to the API host only, and after a 401 registers again and repeats the request once. The token is never logged.
+
+**Tests** run against `:core:mockapi`, which starts with the files of `mock-api/v1/`. Shipped code never reads them; `config/check-no-mocks.sh` fails CI when it names a paste or file host or has a fake-answer interceptor.
 
 **Room keeps what the user did.** A refresh writes server tables only; the screens read them merged with local tables. No local table has a foreign key to a server table.
 
@@ -112,13 +108,12 @@ GitHub ignores query parameters (`date`, `group`, `from`, `to`), caches answers 
 | `picks` (not yet sent) | local | never touched | `savePick`. Deleted by discard and by a successful submit |
 | `submitted_picks` (route, product, depot, date, crates, pieces) | local | adds the server's `picked` values with `insertIfAbsent` | A successful submit upserts what was sent. A screen shows the `picks` row, else this one |
 | `pending_submissions` | local outbox | never touched | as data spec 15.5 |
-| `saved_papers` (date, route, sheets) | local | never touched | A successful submit upserts 1 sheet (the printed list not needed) for the sales date and route |
 
 - A submit sends `submitted_picks` overlaid with `picks`, because `PUT picks` replaces everything.
-- Papers saved: the server's days are not stored. The repository merges them with `saved_papers` per date; both together are "the data". 7, 30 and 90 days count back from the newest date in the data, not from today; a custom range uses the picked dates. The total is the sum of the days inside the range. The request asks for the last 366 days up to today (custom: the picked dates).
-- No device id: nothing identifies the device to GitHub, and no `X-Device-Id` header is sent.
-- `refreshRoutes` first deletes `route_overrides` and `submitted_picks` of another depot or sales date (routes with a pending submission stay), so a new day starts clean. A change of depot or date in settings clears every table except `saved_papers`.
-- The route group of the settings is filtered in the repository, since GitHub ignores `group`.
+- Papers saved: the server counts the sheets, and the device keeps no count. 7, 30 and 90 days count back from the newest date the server has data for, not from today; a custom range uses the picked dates. The total is the sum of the days inside the range. The request asks for the last 366 days up to today (custom: the picked dates).
+- No device id: the server knows an installation by its token only, and no `X-Device-Id` header is sent.
+- `refreshRoutes` first deletes `route_overrides` and `submitted_picks` of another depot or sales date (routes with a pending submission stay), so a new day starts clean. A change of depot or date in settings clears every table.
+- The route group of the settings is filtered in the repository: all groups are asked for, so no route's products are dropped.
 
 ## 8. Navigation
 Navigation 3 1.2. Keys are `@Serializable` and live in `:core:navigation`, carrying ids only. Each feature contributes its entries through a Hilt set binding, so `:app` doesn't list screens. Key arguments reach the ViewModel through assisted injection. Details: skill `build-feature`.
