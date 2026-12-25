@@ -2,10 +2,9 @@
   "attribution": false,
   "permissions": {
     "allow": [
-      "Bash(.revamp/bin/worktree.sh *)",
-      "Bash(.revamp/bin/review.sh *)",
-      "Bash(.revamp/bin/verify.sh *)",
-      "Bash(.revamp/bin/guard.sh *)"
+      "Bash(.claude/bin/worktree.sh *)",
+      "Bash(.claude/bin/verify.sh *)",
+      "Bash(.claude/bin/guard.sh *)"
     ],
     "deny": [
       "Read(./keystore.properties)",

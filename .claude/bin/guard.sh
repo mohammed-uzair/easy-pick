@@ -7,34 +7,47 @@
 #   guard.sh range <base> [head]        every commit and added line in base..head
 #   guard.sh text <file>                PR title/body, release notes, any text to publish
 #   guard.sh tree                       every tracked file in the current checkout
+#   guard.sh protected <base> [head]    lists changes that only the owner may publish
 set -u
 export LC_ALL=C
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-. "$ROOT/.revamp/config.sh"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/config.sh"
 
 # Names of assistants, vendors and models, and attribution phrases.
 AI_RE='claude|anthropic|chatgpt|openai|copilot|gemini|cursor\.(sh|com|ai)|codex|co-authored-by|generated (with|by) .*(ai|agent|assistant|llm)|ai[- ](generated|assisted)|🤖'
 MODEL_RE='(^|[^a-z])(sonnet|opus|haiku|llm|subagent)([^a-z]|$)'
 # Private names and the former brand (the brand is allowed in deleted lines only).
-# The patterns name what must not be published, so they live in an untracked file; the checks run when it exists.
+# The patterns name what must not be published, so they live in an untracked file that sets both variables.
 PRIVATE_RE=''; BRAND_RE=''
-[ -f "$REVAMP_ROOT/.revamp/local/guard-patterns.sh" ] && . "$REVAMP_ROOT/.revamp/local/guard-patterns.sh"
+PATTERNS="$LOCAL_DIR/guard-patterns.sh"
+[ -f "$PATTERNS" ] && . "$PATTERNS"
 SECRET_RE='AIza[0-9A-Za-z_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[0-9A-Za-z]{30,}|github_pat_[0-9A-Za-z_]{30,}|(store|key)Password *= *"[^"$]+"|(STORE|KEY)_PASSWORD *= *[^ $]+'
 PATH_RE='/[U]sers/[a-z]+/'
-FILE_RE='(^|/)(keystore\.properties|google-services\.json|local\.properties|[^/]*\.(jks|keystore|p12|pem)|\.env[^/]*|AGENTS\.md|\.mcp\.json|settings\.local\.json|\.DS_Store)(/|$)|^\.revamp/(secrets|local|drafts)/|^\.revamp/research/01-|(^([^.]|\.[^c]).*/)CLAUDE[^/]*(/|$)|^CLAUDE\.(local|[^/]*\.local)[^/]*$'
+FILE_RE='(^|/)(keystore\.properties|google-services\.json|local\.properties|[^/]*\.(jks|keystore|p12|pem)|\.env[^/]*|AGENTS\.md|\.mcp\.json|settings\.local\.json|\.DS_Store)(/|$)|^\.claude/(secrets|local)/|(^([^.]|\.[^c]).*/)CLAUDE[^/]*(/|$)|^CLAUDE\.(local|[^/]*\.local)[^/]*$'
+# The only top-level dot folders that may be tracked. Any other one holds a tool's local data.
+DOT_FOLDERS='claude|github'
 # The development harness may name assistants and models; every other check applies to it too.
-HARNESS=(':(top).claude' ':(top).revamp' ':(top)CLAUDE.md')
-OUTSIDE=(':(top,exclude).claude' ':(top,exclude).revamp' ':(top,exclude)CLAUDE.md')
+HARNESS=(':(top).claude' ':(top)CLAUDE.md')
+OUTSIDE=(':(top,exclude).claude' ':(top,exclude)CLAUDE.md')
 BIN=(':(exclude)*.png' ':(exclude)*.webp' ':(exclude)*.jar')
+# What protects the repository. Agents may propose a change; the owner reads and pushes it. Any case: the file system may ignore it.
+PROTECTED=(':(top,icase).claude/bin/guard.sh' ':(top,icase).claude/bin/config.sh' ':(top,icase).claude/bin/setup.sh'
+  ':(top,icase,glob)**/.claude/settings*.json' ':(top,icase,glob)**/.claude/hooks' ':(top,icase,glob)**/.claude/hooks/**'
+  ':(top,icase,glob)**/.githooks/**' ':(top,icase,glob)**/.husky/**')
 
 # Checks run inside pipelines (subshells), so failures are recorded in a file: a variable would be lost.
 FLAG="$(mktemp -t guard)" || exit 1
 trap 'rm -f "$FLAG"' EXIT
-# True when an agent shell runs git outside bin/integrate.sh. The owner's own terminal is never restricted to a branch.
-agent_shell() { [ "${CLAUDECODE:-0}" = "1" ] && [ "${REVAMP_GATE:-0}" != "1" ]; }
+# True in an agent's shell. The owner's own terminal is never restricted to a branch.
+agent_shell() { [ "${CLAUDECODE:-0}" = "1" ]; }
 fail() { echo x >> "$FLAG"; echo "GUARD BLOCKED: $1" >&2; [ -n "${2:-}" ] && printf '%s\n' "$2" | head -5 | cut -c1-160 | sed 's/^/    /' >&2; return 0; }
 
-# $1 label $2 pattern $3 message, stdin text. An empty pattern (no local file) checks nothing.
+# Without the patterns the name checks find nothing. An agent must not take that for a pass.
+check_patterns() {
+  [ -f "$PATTERNS" ] && return 0
+  if agent_shell; then fail "no $PATTERNS: private and former names can't be checked (recovery guide, 'Guard')"
+  else echo "guard: no $PATTERNS, so private and former names are not checked" >&2; fi
+}
+# $1 label $2 pattern $3 message, stdin text. An empty pattern checks nothing.
 match() { local hit; [ -n "$2" ] || return 0; hit="$(grep -aniE "$2")" && fail "$1: $3" "$hit"; return 0; }
 check_text() { # $1 label, stdin text
   local text; text="$(cat)"
@@ -54,10 +67,17 @@ check_code() { # $1 label $2 "harness" allows assistant names, stdin added lines
   return 0
 }
 check_files() { # stdin file names that exist after the change
-  local hit; hit="$(grep -aiE "$FILE_RE")" && fail "file must not be tracked" "$hit"; return 0
+  local names hit; names="$(cat)"
+  hit="$(printf '%s\n' "$names" | grep -aiE "$FILE_RE")" && fail "file must not be tracked" "$hit"
+  hit="$(printf '%s\n' "$names" | grep -aE '^\.[^/]+/' | grep -avE "^\.($DOT_FOLDERS)/")" && fail "folder must not be tracked" "$hit"
+  return 0
 }
 check_ident() { # $1 label $2 "Name <email>"
   [ "$2" = "$GIT_NAME <$GIT_EMAIL>" ] || fail "$1 is '$2', expected '$GIT_NAME <$GIT_EMAIL>'"
+}
+check_protected() { # $1 base $2 head. Every commit counts, also one that a later commit undoes.
+  local hit; hit="$(git log -m --full-history --no-renames --format= --name-only "$1..$2" -- "${PROTECTED[@]}" | sort -u)"
+  [ -z "$hit" ] || fail "protected files changed; the owner reads and pushes these" "$hit"
 }
 added() { sed -n '/^+++ /d; s/^+//p'; }
 
@@ -74,6 +94,7 @@ check_range() { # $1 base $2 head
   done
 }
 
+case "${1:-}" in pre-commit|commit-msg|pre-push|range|text|tree) check_patterns ;; esac
 case "${1:-}" in
   pre-commit)
     check_ident "author"    "$(git var GIT_AUTHOR_IDENT    | sed -E 's/ [0-9]+ [+-][0-9]+$//')"
@@ -82,19 +103,21 @@ case "${1:-}" in
     git diff --cached --no-ext-diff --text -U0 -- . "${OUTSIDE[@]}" "${BIN[@]}" | added | check_code "staged lines"
     git diff --cached --no-ext-diff --text -U0 -- "${HARNESS[@]}" "${BIN[@]}" | added | check_code "staged harness lines" harness
     branch="$(git symbolic-ref --short -q HEAD || true)"
-    [ "$branch" = "$BASE_BRANCH" ] && agent_shell && fail "agents don't commit on '$branch'; use bin/worktree.sh and bin/integrate.sh"
+    [ "$branch" = "$BASE_BRANCH" ] && agent_shell && fail "agents don't commit on '$branch'; use a ticket branch in its own worktree (.claude/bin/worktree.sh)"
     ;;
   commit-msg) grep -v '^#' "$2" | check_text "commit message" ;;
   pre-push)
     while read -r _ local_sha remote_ref remote_sha; do
       case "$local_sha" in *[!0]*) ;; *) continue ;; esac   # branch deletion
       printf '%s\n' "$remote_ref" | check_text "branch name"
-      [ "$remote_ref" = "refs/heads/$BASE_BRANCH" ] && agent_shell && fail "agents don't push $BASE_BRANCH directly; bin/integrate.sh runs the review and build gates first"
+      [ "$remote_ref" = "refs/heads/$BASE_BRANCH" ] && agent_shell && fail "agents don't push $BASE_BRANCH; it changes only by merging a reviewed pull request"
       if git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then base="$remote_sha"
       else base="$(git merge-base "origin/$BASE_BRANCH" "$local_sha")"; fi
       check_range "$base" "$local_sha"
+      if agent_shell; then check_protected "$base" "$local_sha"; fi
     done ;;
   range) check_range "$2" "${3:-HEAD}" ;;
+  protected) check_protected "$2" "${3:-HEAD}" ;;
   text)  check_text "$2" < "$2" ;;
   tree)
     git ls-files | check_files
