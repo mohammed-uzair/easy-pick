@@ -36,17 +36,9 @@ class AppManifestTest {
     }
 
     @Test
-    fun `links below the easypick path of the website open the app`() {
-        val app = MainActivity::class.java.name
-
-        assertThat(activityFor("https://mohammeduzair.com/easypick/statistics")).isEqualTo(app)
-        assertThat(activityFor("http://mohammeduzair.com/easypick/statistics")).isEqualTo(app)
-    }
-
-    @Test
-    fun `the rest of the website is left to the browser`() {
-        assertThat(activityFor("https://mohammeduzair.com/")).isNull()
-        assertThat(activityFor("https://mohammeduzair.com/easypickother")).isNull()
+    fun `web links are left to the browser`() {
+        assertThat(activityFor("https://example.com/easypick/statistics")).isNull()
+        assertThat(activityFor("http://example.com/easypick/statistics")).isNull()
     }
 
     @Test

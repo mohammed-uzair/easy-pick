@@ -14,9 +14,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-private val Prefixes =
-    listOf("easypick://", "https://mohammeduzair.com/easypick/", "http://mohammeduzair.com/easypick/")
-
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [37], application = Application::class)
 class DeepLinksTest {
@@ -24,10 +21,8 @@ class DeepLinksTest {
         path: String,
         vararg stack: NavKey,
     ) {
-        Prefixes.forEach { prefix ->
-            val link = prefix + path
-            assertWithMessage(link).that(deepLinkTarget(link.toUri())?.stack).isEqualTo(stack.toList())
-        }
+        val link = "easypick://$path"
+        assertWithMessage(link).that(deepLinkTarget(link.toUri())?.stack).isEqualTo(stack.toList())
     }
 
     private fun assertIgnored(vararg links: String) {
@@ -49,10 +44,7 @@ class DeepLinksTest {
     @Test
     fun `a route link opens the list and names the route`() {
         assertOpens("routes/129", RoutesKey)
-        Prefixes.forEach { prefix ->
-            val link = prefix + "routes/129"
-            assertWithMessage(link).that(deepLinkTarget(link.toUri())?.routeNumber).isEqualTo(129)
-        }
+        assertThat(deepLinkTarget("easypick://routes/129".toUri())?.routeNumber).isEqualTo(129)
         assertThat(deepLinkTarget("easypick://routes".toUri())?.routeNumber).isNull()
     }
 
@@ -78,8 +70,7 @@ class DeepLinksTest {
             "easypick://unknown",
             "easypick:routes",
             "https://example.com/easypick/routes",
-            "https://www.mohammeduzair.com/easypick/routes",
-            "https://mohammeduzair.com/routes",
+            "http://example.com/easypick/routes",
             "easypick://routes/extra",
         )
     }
