@@ -26,7 +26,7 @@ Builds are queued one at a time: a waiting command is normal, so don't start a s
 
 1. Models and contracts (`:core:model`, `:core:domain`): domain types, repository interfaces, `AppError`. Check `:core:domain`.
 2. Network (P2-01): DTOs and APIs, `safeApiCall`, `RemoteDataSource`, Hilt module, one MockWebServer test per row of the error table. Check `:core:network`.
-3. Local writes (P2-01): `LocalWriteInterceptor` answers non-GET requests, so parsing and error mapping run unchanged. Check `:core:network`.
+3. Writes (P2-01): every write goes to the hosted server, with the installation token added by `InstallationTokenInterceptor`. Nothing is answered on the device. Check `:core:network`.
 4. Database (P2-03): entities, DAOs, database, module, DAO tests. Check `:core:database`, then confirm `core/database/schemas/**/1.json` exists and commit it.
 5. Settings (P2-04): see "Settings store" below. Check `:core:datastore`.
 6. Repositories and sync (P2-05): mapping, scheduler, worker, repositories, `@Binds`, tests. Check `:core:data`.
@@ -35,11 +35,11 @@ Builds are queued one at a time: a waiting command is normal, so don't start a s
 Changed a dependency or a version? End with `$H/.revamp/bin/verify.sh gradle lockDependencies --write-locks` and commit the changed lock files.
 
 ## Decisions that override older text
-- One app, no product flavors. Base URL, paths, the write interceptor and the local tables are fixed in `$H/.revamp/plan/01-architecture.md`, section 7. Read it first.
-- Retrofit paths are relative, have no `/api` prefix and end in `.json`.
-- A refresh writes server tables only. Claims, route status, picks and papers saved live in local tables that reads merge in.
-- No device id and no `X-Device-Id` header.
-- Statistics ranges of 7, 30 and 90 days end on the newest date in the data (server days and `saved_papers`), not on today.
+- One app, no product flavors. The server is Easy Pick's own (`docs/decisions/0008-hosted-server.md`): staging for `debug`, production for `release`, the address provided by `:app` as `@BaseUrl`. Where section 7 of `$H/.revamp/plan/01-architecture.md` describes static files or writes answered on the device, it no longer applies.
+- Retrofit paths are relative to the `/v1/` base URL and name endpoints, not files. No `config/check-no-mocks.sh` finding in shipped code.
+- A refresh writes server tables only. Claims, route status and picks live in local tables that reads merge in. The server counts the papers saved.
+- No device id and no `X-Device-Id` header. The server knows an installation by its anonymous token.
+- Statistics ranges of 7, 30 and 90 days end on the newest date the server has data for, not on today.
 - Every 5xx is `AppError.ServerFailure`. `AppError.Api(code)` is for 4xx only, and `ApiErrorCode` has no `INTERNAL_ERROR`. Why: retry or give up is decided by the error type, and the domain knows no HTTP numbers.
 - `safeApiCall` catches `Exception` as its last branch, with `@Suppress("TooGenericExceptionCaught")` and its reason. This is the only suppression allowed in the project. Add no other.
 

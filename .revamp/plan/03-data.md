@@ -3,6 +3,8 @@
 Spec: `$H/.revamp/research/03-data-backend-spec.md`, part B ("DS" below). Batches: A = P2-01, P2-03, P2-04. B = P2-06. C = P2-05. There is no P2-02. Nothing new can be seen in the app, so there is no demo check.
 Needs the owner: nothing.
 
+These cards are history. The app now calls its own server (`docs/decisions/0008-hosted-server.md`): what they say about reading GitHub, static files, writes answered on the device and `saved_papers` no longer applies.
+
 ### P2-01 API client
 Depends: P1-04. Skills: build-data-layer, write-tests. Tests: own.
 **Goal** Typed access to the v1 API, read from GitHub, with writes answered on the device and one error model.

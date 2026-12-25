@@ -1,8 +1,0 @@
-{
-  "type": "about:blank",
-  "title": "Depot not found",
-  "status": 404,
-  "code": "DEPOT_NOT_FOUND",
-  "detail": "No depot has this code.",
-  "traceId": "b1f0c7d2"
-}

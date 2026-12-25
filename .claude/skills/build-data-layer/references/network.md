@@ -6,7 +6,7 @@
 - API and data source
 - Unknown values
 - Hilt module
-- Local writes
+- Writes and the installation token
 
 ## Errors
 `core/domain/src/main/kotlin/com/mohammeduzair/easypick/core/domain/AppError.kt`
@@ -65,17 +65,17 @@ APIs and DTOs are `internal`; the `RemoteDataSource` interface is public and spe
 `core/network/src/main/kotlin/com/mohammeduzair/easypick/core/network/RoutesApi.kt`
 ```kotlin
 internal interface RoutesApi {
-    @GET("health.json")
+    @GET("health")
     suspend fun health(): HealthDto
 
-    @GET("depots/{depot}/routes.json")
+    @GET("depots/{depot}/routes")
     suspend fun routes(
         @Path("depot") depotCode: String,
         @Query("date") date: LocalDate,
         @Query("group") group: String?,
     ): RouteListDto
 
-    @GET("depots/{depot}/route-statuses.json")
+    @GET("depots/{depot}/route-statuses")
 ```
 
 `core/network/src/main/kotlin/com/mohammeduzair/easypick/core/network/RouteRemoteDataSource.kt`
@@ -109,47 +109,30 @@ internal fun RouteLockDto.toModel(): RouteLock =
 ```
 
 ## Hilt module
-The base URL has its own public module so tests replace it.
+`core/network` declares the `@BaseUrl` qualifier; `:app` provides the address per build type, and tests replace that module.
 
-`core/network/src/main/kotlin/com/mohammeduzair/easypick/core/network/di/BaseUrlModule.kt`
-```kotlin
-object BaseUrlModule {
-    @Provides
-    @BaseUrl
-    fun baseUrl(): String = GITHUB_MOCK_API
-}
-```
+`app/src/main/kotlin/com/mohammeduzair/easypick/BaseUrlModule.kt` provides `BuildConfig.API_URL`, set in `app/build.gradle.kts`.
 
 `core/network/src/main/kotlin/com/mohammeduzair/easypick/core/network/di/NetworkModule.kt`
 ```kotlin
+/** The interceptors run in this order, so the log comes last and sees the request as it is sent. */
 internal fun createClient(
     headers: Interceptor,
+    token: Interceptor,
     logging: Interceptor,
-    localWrites: Interceptor,
 ): OkHttpClient =
     OkHttpClient
         .Builder()
         .addInterceptor(headers)
+        .addInterceptor(token)
         .addInterceptor(logging)
-        .addInterceptor(localWrites)
         .build()
 ```
 
-## Local writes
-The server is static files, so writes are answered on the device after a real read, which fails offline.
+## Writes and the installation token
+Every write goes to the hosted server; no interceptor answers a request itself.
 
-`core/network/src/main/kotlin/com/mohammeduzair/easypick/core/network/LocalWriteInterceptor.kt`
-```kotlin
-override fun intercept(chain: Interceptor.Chain): Response {
-    val request = chain.request()
-    if (request.method == "GET") return chain.proceed(request)
-    val path = request.url.pathSegments
-    return when ("${request.method} ${path.last()}") {
-        "PUT lock.put.json" -> {
-            chain.answer("../../routes.json") { lock(request, path.routeNumber(), it) }
-        }
-
-        "DELETE lock.delete.json" -> {
-            chain.answer("../../../../health.json") {
-                respond(request, HttpURLConnection.HTTP_NO_CONTENT, "")
-```
+`core/network/src/main/kotlin/com/mohammeduzair/easypick/core/network/InstallationTokenInterceptor.kt`
+adds `Authorization: Bearer <token>` to requests for the API host only. Without a token it first calls
+`POST installations`; after a 401 it registers again and repeats the request once. `TokenStore` keeps the
+token, and it is never logged.

@@ -1,7 +1,7 @@
 # Network tests
 
 ## The server
-`:core:mockapi` is the mock API server of the network tests and the device journeys. `MockApi` starts with the data of `mock-api/v1/`, remembers claims and submits, and its `close()` fails the test when a request matched no endpoint. A module's tests add `testImplementation(project(":core:mockapi"))`; device tests also replace `BaseUrlModule` with a module that provides `MockApi.baseUrl`.
+`:core:mockapi` is the mock API server of the network tests and the device journeys. `MockApi` starts with the data of `mock-api/v1/`, remembers claims and submits, and its `close()` fails the test when a request matched no endpoint. A module's tests add `testImplementation(project(":core:mockapi"))`; device tests also replace the app's `BaseUrlModule` with `MockApiModule`, which provides `MockApi.baseUrl`. `mock-api/v1/` is test start data only; shipped code never reads it.
 
 `core/network/src/test/kotlin/com/mohammeduzair/easypick/core/network/RemoteSourcesOverMockApiTest.kt`
 ```kotlin
