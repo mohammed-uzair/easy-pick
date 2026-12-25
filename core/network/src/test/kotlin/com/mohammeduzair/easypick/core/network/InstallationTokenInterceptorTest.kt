@@ -8,7 +8,10 @@ import com.mohammeduzair.easypick.core.network.di.createJson
 import com.mohammeduzair.easypick.core.network.di.createLogging
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.logging.HttpLoggingInterceptor
 import org.junit.After
 import org.junit.Assert.assertThrows
@@ -78,6 +81,33 @@ class InstallationTokenInterceptorTest {
 
         assertThat(registrations()).isEqualTo(0)
         assertThat(sentTokens()).containsExactly("Bearer stored")
+    }
+
+    @Test
+    fun `a request to another host carries no token and registers none`() {
+        val sent = mutableListOf<Request>()
+        val otherHost =
+            Interceptor { chain ->
+                sent += chain.request()
+                Response
+                    .Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(401)
+                    .message("")
+                    .body("".toResponseBody())
+                    .build()
+            }
+        val request = Request.Builder().url("https://files.example.com/picture.jpg").build()
+
+        listOf(null, "stored").forEach { token ->
+            store.token = token
+            buildClient(logging = otherHost).newCall(request).execute().close()
+        }
+
+        assertThat(sent.map { it.header("Authorization") }).containsExactly(null, null)
+        assertThat(store.token).isEqualTo("stored")
+        assertThat(registrations()).isEqualTo(0)
     }
 
     @Test
