@@ -65,9 +65,12 @@ kover.reports {
         includes.classes(
             "com.mohammeduzair.easypick.core.domain.*",
             "com.mohammeduzair.easypick.core.data.*",
+            "com.mohammeduzair.easypick.core.network.*",
+            "com.mohammeduzair.easypick.core.database.*",
+            "com.mohammeduzair.easypick.core.datastore.*",
             "com.mohammeduzair.easypick.feature.*ViewModel*",
         )
-        // Classes written by Hilt and Room, and the wiring that only feeds them.
+        // Classes written by Hilt, Room and kotlinx.serialization, and the wiring that only feeds them.
         excludes.classes(
             "*_Factory*",
             "*_HiltModules*",
@@ -76,9 +79,10 @@ kover.reports {
             "*_Impl*",
             "hilt_aggregated_deps.*",
             "*.di.*",
+            "*\$\$serializer",
         )
     }
-    verify.rule("Line coverage of rules, data and view models") { minBound(80) }
+    verify.rule("Line coverage of rules, data, network, storage and view models") { minBound(80) }
 }
 
 // SonarQube Cloud counts every file the coverage report leaves out as not covered, so it gets the same
@@ -88,7 +92,13 @@ val sourcesWithoutCoverage =
         include("*/src/main/**/*.kt", "*/*/src/main/**/*.kt")
         exclude(
             fileTree(rootDir) {
-                include("core/domain/src/main/**/*.kt", "core/data/src/main/**/*.kt")
+                include(
+                    "core/domain/src/main/**/*.kt",
+                    "core/data/src/main/**/*.kt",
+                    "core/network/src/main/**/*.kt",
+                    "core/database/src/main/**/*.kt",
+                    "core/datastore/src/main/**/*.kt",
+                )
                 include("feature/*/src/main/**/*ViewModel*.kt")
                 exclude("**/di/**")
             }.map { it.relativeTo(rootDir).invariantSeparatorsPath },
