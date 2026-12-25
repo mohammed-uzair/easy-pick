@@ -4,9 +4,9 @@ import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.model.AppSettings
 import com.mohammeduzair.easypick.core.testclock.TEST_ZONE
 import com.mohammeduzair.easypick.core.testclock.TestClock
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZoneContext
 import org.junit.Test
-import java.time.LocalDate
 import kotlin.time.Instant
 
 class WorkDayTest {

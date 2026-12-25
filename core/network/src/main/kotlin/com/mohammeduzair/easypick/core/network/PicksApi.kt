@@ -4,13 +4,13 @@ import com.mohammeduzair.easypick.core.network.dto.PickListDto
 import com.mohammeduzair.easypick.core.network.dto.ProductListDto
 import com.mohammeduzair.easypick.core.network.dto.RouteDto
 import com.mohammeduzair.easypick.core.network.dto.SubmitResultDto
+import kotlinx.datetime.LocalDate
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
-import java.time.LocalDate
 
 internal interface PicksApi {
     @PUT("depots/{depot}/routes/{route}/lock.put.json")

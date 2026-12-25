@@ -5,12 +5,12 @@ import com.mohammeduzair.easypick.core.model.DailyPapersSaved
 import com.mohammeduzair.easypick.core.model.Route
 import com.mohammeduzair.easypick.core.model.RouteLock
 import com.mohammeduzair.easypick.core.model.RouteStatus
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertThrows
 import org.junit.Test
-import java.time.LocalDate
 
 class EndpointTest {
     private val api = MockApi()
@@ -94,7 +94,7 @@ class EndpointTest {
     @Test
     fun `papers saved answers for both path forms with the sum of the days`() {
         api.setPapersSaved(
-            listOf(DailyPapersSaved(LocalDate.of(2026, 12, 22), 3), DailyPapersSaved(LocalDate.of(2026, 12, 23), 4)),
+            listOf(DailyPapersSaved(LocalDate(2026, 12, 22), 3), DailyPapersSaved(LocalDate(2026, 12, 23), 4)),
         )
 
         val replies = both("GET", "depots/101/statistics/papers-saved")

@@ -4,7 +4,7 @@ import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 import com.mohammeduzair.easypick.core.model.RouteLock
 import com.mohammeduzair.easypick.core.model.RouteStatus
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 /** What the user did to a route. Reads prefer its status and lock to the ones of [RouteEntity]. */
 @Entity(tableName = "route_overrides")

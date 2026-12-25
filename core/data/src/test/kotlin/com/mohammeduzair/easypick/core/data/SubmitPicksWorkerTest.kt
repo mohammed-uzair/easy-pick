@@ -17,6 +17,8 @@ import com.mohammeduzair.easypick.core.testing.testRoute
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.plus
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -102,7 +104,7 @@ class SubmitPicksWorkerTest {
     fun `the depot and date of the submission are sent, not the current ones`() =
         runTest {
             givenSubmitted()
-            fixture.source.emit(AppSettings(depotCode = "202", salesDate = TODAY.plusDays(3)))
+            fixture.source.emit(AppSettings(depotCode = "202", salesDate = TODAY.plus(3, DateTimeUnit.DAY)))
 
             fixture.worker().doWork()
 

@@ -14,7 +14,7 @@ import com.mohammeduzair.easypick.core.designsystem.EasyPickDialog
 import com.mohammeduzair.easypick.core.designsystem.announcedTitle
 import com.mohammeduzair.easypick.core.ui.pickerDate
 import com.mohammeduzair.easypick.core.ui.toPickerMillis
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 @Composable
 internal fun SettingsDialogBox(

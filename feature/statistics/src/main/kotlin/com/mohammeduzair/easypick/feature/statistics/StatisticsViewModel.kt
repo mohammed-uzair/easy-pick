@@ -13,10 +13,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.todayIn
-import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.time.Clock
 
@@ -62,7 +61,7 @@ internal class StatisticsViewModel
             }
         }
 
-        private fun today(): LocalDate = clock.todayIn(zone).toJavaLocalDate()
+        private fun today(): LocalDate = clock.todayIn(zone)
 
         private fun show(range: StatisticsRange) {
             val current = mutableState.value

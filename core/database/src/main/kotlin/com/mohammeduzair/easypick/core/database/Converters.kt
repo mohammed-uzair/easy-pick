@@ -2,7 +2,7 @@ package com.mohammeduzair.easypick.core.database
 
 import androidx.room3.ColumnTypeConverter
 import com.mohammeduzair.easypick.core.model.ProductGroup
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
 internal class Converters {

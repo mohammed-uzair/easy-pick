@@ -16,9 +16,12 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.junit.Rule
 import org.junit.Test
-import java.time.LocalDate
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -26,7 +29,7 @@ class SettingsViewModelTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
 
-    private val today = LocalDate.of(2026, 3, 10)
+    private val today = LocalDate(2026, 3, 10)
     private val clock = TestClock(Instant.parse("${today}T00:00:00Z"))
     private val repository = FakeSettingsRepository()
 
@@ -92,14 +95,14 @@ class SettingsViewModelTest {
     fun `an allowed date is stored and today is stored as not set`() =
         runTest {
             val viewModel = viewModel()
-            send(viewModel, SettingsIntent.SalesDatePicked(today.plusDays(2)))
-            repository.emit(AppSettings(salesDate = today.plusDays(2)))
+            send(viewModel, SettingsIntent.SalesDatePicked(today.plus(2, DateTimeUnit.DAY)))
+            repository.emit(AppSettings(salesDate = today.plus(2, DateTimeUnit.DAY)))
 
             send(viewModel, SettingsIntent.SalesDatePicked(today))
 
             assertThat(repository.workDayChanges)
                 .containsExactly(
-                    WorkDayChange("101", today.plusDays(2), false),
+                    WorkDayChange("101", today.plus(2, DateTimeUnit.DAY), false),
                     WorkDayChange("101", null, false),
                 ).inOrder()
         }
@@ -111,8 +114,8 @@ class SettingsViewModelTest {
 
             send(
                 viewModel,
-                SettingsIntent.SalesDatePicked(today.plusDays(3)),
-                SettingsIntent.SalesDatePicked(today.minusDays(3)),
+                SettingsIntent.SalesDatePicked(today.plus(3, DateTimeUnit.DAY)),
+                SettingsIntent.SalesDatePicked(today.minus(3, DateTimeUnit.DAY)),
             )
 
             assertThat(repository.workDayChanges).isEmpty()
@@ -121,7 +124,7 @@ class SettingsViewModelTest {
     @Test
     fun `a stored date that is out of range is dropped with a new depot`() =
         runTest {
-            repository.emit(AppSettings(salesDate = today.minusDays(9)))
+            repository.emit(AppSettings(salesDate = today.minus(9, DateTimeUnit.DAY)))
 
             send(viewModel(), SettingsIntent.DepotEntered("202"))
 

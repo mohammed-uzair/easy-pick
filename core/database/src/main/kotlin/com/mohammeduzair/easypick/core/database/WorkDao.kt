@@ -5,7 +5,7 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import com.mohammeduzair.easypick.core.model.RouteLock
 import com.mohammeduzair.easypick.core.model.RouteStatus
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 /** The steps of the user's work that touch several tables. Each one happens completely or not at all. */
 @Dao

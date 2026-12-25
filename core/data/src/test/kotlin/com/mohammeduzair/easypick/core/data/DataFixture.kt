@@ -28,8 +28,8 @@ import com.mohammeduzair.easypick.core.testing.testRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.datetime.LocalDate
 import org.json.JSONObject
-import java.time.LocalDate
 import java.util.concurrent.CountDownLatch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds

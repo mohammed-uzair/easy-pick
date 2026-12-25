@@ -13,10 +13,9 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.todayIn
-import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Clock
@@ -31,7 +30,7 @@ internal data class WorkDay(
 internal fun AppSettings.workDay(
     clock: Clock,
     zone: TimeZone,
-) = WorkDay(depotCode, salesDate ?: clock.todayIn(zone).toJavaLocalDate())
+) = WorkDay(depotCode, salesDate ?: clock.todayIn(zone))
 
 /** The settings, held in memory for the life of the process. Null until they are read. */
 @Singleton

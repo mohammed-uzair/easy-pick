@@ -12,8 +12,8 @@ import com.mohammeduzair.easypick.core.domain.SubmissionState
 import com.mohammeduzair.easypick.core.model.ProductGroup
 import com.mohammeduzair.easypick.core.model.RouteLock
 import com.mohammeduzair.easypick.core.model.RouteStatus
+import kotlinx.datetime.LocalDate
 import org.junit.After
-import java.time.LocalDate
 import kotlin.time.Instant
 
 /** A real database in memory, and one row of each kind to fill it with. */
@@ -33,7 +33,7 @@ open class DatabaseTest {
     protected val papers = database.savedPaperDao()
     protected val work = database.workDao()
 
-    protected val today: LocalDate = LocalDate.of(2026, 3, 14)
+    protected val today: LocalDate = LocalDate(2026, 3, 14)
     protected val now: Instant = Instant.parse("2026-03-14T08:30:00Z")
 
     @After

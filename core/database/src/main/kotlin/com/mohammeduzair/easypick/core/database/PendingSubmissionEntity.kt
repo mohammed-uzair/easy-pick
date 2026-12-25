@@ -3,7 +3,7 @@ package com.mohammeduzair.easypick.core.database
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 import com.mohammeduzair.easypick.core.domain.SubmissionState
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
 /** The outbox: at most one submission per route waits to be sent. */

@@ -5,7 +5,7 @@ import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Upsert
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 @Dao
 interface SubmittedPickDao {

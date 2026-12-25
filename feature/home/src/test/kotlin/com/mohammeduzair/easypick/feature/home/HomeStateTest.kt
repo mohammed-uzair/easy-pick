@@ -7,11 +7,11 @@ import com.mohammeduzair.easypick.core.model.RouteStatus
 import com.mohammeduzair.easypick.core.testing.testAppSettings
 import com.mohammeduzair.easypick.core.testing.testPendingSubmission
 import com.mohammeduzair.easypick.core.testing.testRoute
+import kotlinx.datetime.LocalDate
 import org.junit.Test
-import java.time.LocalDate
 
 class HomeStateTest {
-    private val today = LocalDate.of(2026, 3, 14)
+    private val today = LocalDate(2026, 3, 14)
 
     private fun held(
         number: Int,
@@ -65,7 +65,7 @@ class HomeStateTest {
 
     @Test
     fun `the stored sales date wins over today`() {
-        val stored = LocalDate.of(2026, 3, 10)
+        val stored = LocalDate(2026, 3, 10)
 
         val chosen =
             homeState(emptyList(), emptyList(), testAppSettings(salesDate = stored), today, HomeInput())

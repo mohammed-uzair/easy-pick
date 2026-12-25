@@ -3,14 +3,16 @@ package com.mohammeduzair.easypick.feature.statistics
 import androidx.compose.ui.geometry.Offset
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.model.DailyPapersSaved
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.junit.Test
-import java.time.LocalDate
 
 class ChartMathTest {
-    private val monday = LocalDate.of(2026, 11, 23)
+    private val monday = LocalDate(2026, 11, 23)
 
     private fun days(vararg sheets: Long) =
-        sheets.mapIndexed { index, value -> DailyPapersSaved(monday.plusDays(index.toLong()), value) }
+        sheets.mapIndexed { index, value -> DailyPapersSaved(monday.plus(index.toLong(), DateTimeUnit.DAY), value) }
 
     @Test
     fun `the top is a round even number that holds the highest day`() {
@@ -33,7 +35,7 @@ class ChartMathTest {
 
     @Test
     fun `a missing day leaves a gap`() {
-        val gap = listOf(0L, 1L, 4L).map { DailyPapersSaved(monday.plusDays(it), 2) }
+        val gap = listOf(0L, 1L, 4L).map { DailyPapersSaved(monday.plus(it, DateTimeUnit.DAY), 2) }
 
         val points = chartPoints(gap, width = 400f, height = 100f)
 
@@ -83,16 +85,21 @@ class ChartMathTest {
 
     @Test
     fun `four dates include the first and the last day`() {
-        assertThat(dateLabels(monday, monday.plusDays(29)))
-            .containsExactly(monday, monday.plusDays(9), monday.plusDays(19), monday.plusDays(29))
+        assertThat(dateLabels(monday, monday.plus(29, DateTimeUnit.DAY)))
+            .containsExactly(
+                monday,
+                monday.plus(9, DateTimeUnit.DAY),
+                monday.plus(19, DateTimeUnit.DAY),
+                monday.plus(29, DateTimeUnit.DAY),
+            )
             .inOrder()
     }
 
     @Test
     fun `a short span has one label for each day`() {
         assertThat(dateLabels(monday, monday)).containsExactly(monday)
-        assertThat(dateLabels(monday, monday.plusDays(2)))
-            .containsExactly(monday, monday.plusDays(1), monday.plusDays(2))
+        assertThat(dateLabels(monday, monday.plus(2, DateTimeUnit.DAY)))
+            .containsExactly(monday, monday.plus(1, DateTimeUnit.DAY), monday.plus(2, DateTimeUnit.DAY))
             .inOrder()
     }
 }

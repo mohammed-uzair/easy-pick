@@ -8,7 +8,7 @@ import com.mohammeduzair.easypick.core.model.ThemeSetting
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 internal class FakeSettingsDataSource(
     initial: AppSettings? = AppSettings(),

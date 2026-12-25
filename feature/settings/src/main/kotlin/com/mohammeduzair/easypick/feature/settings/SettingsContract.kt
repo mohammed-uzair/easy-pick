@@ -3,7 +3,7 @@ package com.mohammeduzair.easypick.feature.settings
 import androidx.compose.runtime.Immutable
 import com.mohammeduzair.easypick.core.model.ProductGroup
 import com.mohammeduzair.easypick.core.model.ThemeSetting
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 /** The defaults are the first frame. */
 @Immutable
@@ -16,8 +16,8 @@ internal data class SettingsState(
     val isDepotInvalid: Boolean = false,
     /** Grows when the field has to drop what was typed. */
     val depotResets: Int = 0,
-    val salesDate: LocalDate = LocalDate.ofEpochDay(0),
-    val today: LocalDate = LocalDate.ofEpochDay(0),
+    val salesDate: LocalDate = LocalDate.fromEpochDays(0),
+    val today: LocalDate = LocalDate.fromEpochDays(0),
     val isSavingWorkDay: Boolean = false,
     val routeGroup: ProductGroup? = null,
     val theme: ThemeSetting = ThemeSetting.SYSTEM,

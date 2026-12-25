@@ -3,11 +3,14 @@ package com.mohammeduzair.easypick.feature.settings
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.model.AppSettings
 import com.mohammeduzair.easypick.core.ui.toPickerMillis
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.junit.Test
-import java.time.LocalDate
 
 class SettingsStateTest {
-    private val today = LocalDate.of(2026, 3, 10)
+    private val today = LocalDate(2026, 3, 10)
 
     @Test
     fun `a depot code has one to six digits`() {
@@ -17,22 +20,22 @@ class SettingsStateTest {
 
     @Test
     fun `the sales date lies at most two days from today`() {
-        (-2L..2L).forEach { assertThat(isSalesDateAllowed(today.plusDays(it), today)).isTrue() }
-        listOf(-3L, 3L).forEach { assertThat(isSalesDateAllowed(today.plusDays(it), today)).isFalse() }
+        (-2L..2L).forEach { assertThat(isSalesDateAllowed(today.plus(it, DateTimeUnit.DAY), today)).isTrue() }
+        listOf(-3L, 3L).forEach { assertThat(isSalesDateAllowed(today.plus(it, DateTimeUnit.DAY), today)).isFalse() }
     }
 
     @Test
     fun `the date picker disables the days out of range`() {
         val dates = SalesDates(today)
 
-        assertThat(dates.isSelectableDate(today.plusDays(2).toPickerMillis())).isTrue()
-        assertThat(dates.isSelectableDate(today.plusDays(3).toPickerMillis())).isFalse()
-        assertThat(dates.isSelectableDate(today.minusDays(3).toPickerMillis())).isFalse()
+        assertThat(dates.isSelectableDate(today.plus(2, DateTimeUnit.DAY).toPickerMillis())).isTrue()
+        assertThat(dates.isSelectableDate(today.plus(3, DateTimeUnit.DAY).toPickerMillis())).isFalse()
+        assertThat(dates.isSelectableDate(today.minus(3, DateTimeUnit.DAY).toPickerMillis())).isFalse()
     }
 
     @Test
     fun `the years of the range include both sides of new year`() {
-        assertThat(salesDateYears(LocalDate.of(2026, 12, 31))).isEqualTo(2026..2027)
+        assertThat(salesDateYears(LocalDate(2026, 12, 31))).isEqualTo(2026..2027)
     }
 
     @Test

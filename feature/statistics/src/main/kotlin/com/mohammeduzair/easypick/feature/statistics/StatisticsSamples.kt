@@ -4,11 +4,13 @@ import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.model.DailyPapersSaved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 
 /** One state per thing the screen can look like. Previews and screenshot tests both use them. */
 internal object StatisticsSamples {
-    private val today = LocalDate.of(2026, 12, 23)
+    private val today = LocalDate(2026, 12, 23)
 
     val days =
         listOf<Long>(
@@ -42,7 +44,7 @@ internal object StatisticsSamples {
             980,
             2480,
             3200,
-        ).mapIndexed { index, sheets -> DailyPapersSaved(today.minusDays(29L - index), sheets) }
+        ).mapIndexed { index, sheets -> DailyPapersSaved(today.minus(29L - index, DateTimeUnit.DAY), sheets) }
             .toImmutableList()
 
     val loading = StatisticsState(today = today)

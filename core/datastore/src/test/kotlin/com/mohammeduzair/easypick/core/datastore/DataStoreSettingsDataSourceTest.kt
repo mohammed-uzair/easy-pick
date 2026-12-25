@@ -16,13 +16,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import timber.log.Timber
 import java.io.File
-import java.time.LocalDate
 
 class DataStoreSettingsDataSourceTest {
     @get:Rule
@@ -81,16 +81,16 @@ class DataStoreSettingsDataSourceTest {
     @Test
     fun `the depot and sales date are kept`() =
         runTest {
-            open().setWorkDay("7", LocalDate.of(2026, 3, 5))
+            open().setWorkDay("7", LocalDate(2026, 3, 5))
 
-            assertThat(reopened()).isEqualTo(AppSettings(depotCode = "7", salesDate = LocalDate.of(2026, 3, 5)))
+            assertThat(reopened()).isEqualTo(AppSettings(depotCode = "7", salesDate = LocalDate(2026, 3, 5)))
         }
 
     @Test
     fun `a cleared sales date means today again`() =
         runTest {
             val source = open()
-            source.setWorkDay("101", LocalDate.of(2026, 3, 5))
+            source.setWorkDay("101", LocalDate(2026, 3, 5))
 
             source.setWorkDay("101", null)
 
@@ -101,7 +101,7 @@ class DataStoreSettingsDataSourceTest {
     fun `a sales date of every month round trips as ISO text`() =
         runTest {
             (1..12).forEach { month ->
-                val date = LocalDate.of(2026, month, 28)
+                val date = LocalDate(2026, month, 28)
 
                 open().setWorkDay("101", date)
 

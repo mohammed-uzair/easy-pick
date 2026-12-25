@@ -23,6 +23,9 @@ import com.mohammeduzair.easypick.core.network.di.createRetrofit
 import com.mohammeduzair.easypick.core.network.dto.HealthDto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import mockwebserver3.MockResponse
 import mockwebserver3.SocketEffect
 import mockwebserver3.junit4.MockWebServerRule
@@ -41,11 +44,10 @@ import retrofit2.HttpException
 import retrofit2.Response
 import retrofit2.create
 import java.io.IOException
-import java.time.LocalDate
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.toJavaDuration
 
-private val DATE: LocalDate = LocalDate.of(2026, 12, 23)
+private val DATE: LocalDate = LocalDate(2026, 12, 23)
 
 private const val ROUTE =
     """{"number":129,"name":"Sunrise","nameArabic":"شروق","groups":["BAKERY","NON_IPNC"],""" +
@@ -316,7 +318,7 @@ class RemoteDataSourceTest {
             rule.server.enqueue(MockResponse(body = """{"total":0,"days":[]}"""))
 
             sources.routes.routes("205", DATE, ProductGroup.DAIRY)
-            sources.statistics.papersSaved("205", DATE.minusDays(7), DATE)
+            sources.statistics.papersSaved("205", DATE.minus(7, DateTimeUnit.DAY), DATE)
 
             assertThat(rule.server.takeRequest().target)
                 .isEqualTo("/depots/205/routes.json?date=2026-12-23&group=DAIRY")

@@ -4,10 +4,10 @@ import com.mohammeduzair.easypick.core.network.dto.HealthDto
 import com.mohammeduzair.easypick.core.network.dto.RouteDto
 import com.mohammeduzair.easypick.core.network.dto.RouteListDto
 import com.mohammeduzair.easypick.core.network.dto.RouteStatusListDto
+import kotlinx.datetime.LocalDate
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
-import java.time.LocalDate
 
 internal interface RoutesApi {
     @GET("health.json")

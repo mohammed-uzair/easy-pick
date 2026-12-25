@@ -10,10 +10,10 @@ import com.mohammeduzair.easypick.core.model.DailyPapersSaved
 import com.mohammeduzair.easypick.core.model.PapersSaved
 import com.mohammeduzair.easypick.core.model.StatisticsRange
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class DefaultStatisticsRepositoryTest {

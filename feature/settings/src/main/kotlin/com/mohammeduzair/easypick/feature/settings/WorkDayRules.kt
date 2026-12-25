@@ -1,6 +1,9 @@
 package com.mohammeduzair.easypick.feature.settings
 
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlin.math.abs
 
 private const val SALES_DATE_RANGE_DAYS = 2L
@@ -16,7 +19,7 @@ internal fun isValidDepotCode(code: String): Boolean = DEPOT_CODE.matches(code)
 internal fun isSalesDateAllowed(
     date: LocalDate,
     today: LocalDate,
-): Boolean = abs(date.toEpochDay() - today.toEpochDay()) <= SALES_DATE_RANGE_DAYS
+): Boolean = abs(date.toEpochDays() - today.toEpochDays()) <= SALES_DATE_RANGE_DAYS
 
 internal fun salesDateYears(today: LocalDate): IntRange =
-    today.minusDays(SALES_DATE_RANGE_DAYS).year..today.plusDays(SALES_DATE_RANGE_DAYS).year
+    today.minus(SALES_DATE_RANGE_DAYS, DateTimeUnit.DAY).year..today.plus(SALES_DATE_RANGE_DAYS, DateTimeUnit.DAY).year

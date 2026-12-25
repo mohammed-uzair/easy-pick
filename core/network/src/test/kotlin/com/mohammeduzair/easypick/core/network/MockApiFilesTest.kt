@@ -6,6 +6,7 @@ import com.mohammeduzair.easypick.core.domain.Outcome
 import com.mohammeduzair.easypick.core.network.di.createJson
 import com.mohammeduzair.easypick.core.network.di.createRetrofit
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -16,13 +17,12 @@ import org.junit.Test
 import retrofit2.create
 import java.io.File
 import java.net.HttpURLConnection
-import java.time.LocalDate
 
 /** Gradle runs the tests in the module folder. */
 private val mockApi = File("../../mock-api/v1")
 
 class MockApiFilesTest {
-    private val date = LocalDate.of(2026, 12, 23)
+    private val date = LocalDate(2026, 12, 23)
 
     @Test
     fun `every read path is a file of the static API and that file parses`() =

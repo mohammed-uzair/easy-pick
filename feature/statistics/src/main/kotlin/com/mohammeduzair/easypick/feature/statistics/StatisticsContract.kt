@@ -5,7 +5,7 @@ import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.model.DailyPapersSaved
 import com.mohammeduzair.easypick.core.model.StatisticsRange
 import kotlinx.collections.immutable.ImmutableList
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 /** The ranges offered as chips, besides the custom one. */
 internal val QUICK_RANGE_DAYS = listOf(7, 30, 90)

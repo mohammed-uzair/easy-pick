@@ -1,10 +1,16 @@
 package com.mohammeduzair.easypick.core.ui
 
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 // The date picker counts in UTC, whatever the zone of the device.
-fun LocalDate.toPickerMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+fun LocalDate.toPickerMillis(): Long = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
 
-fun pickerDate(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+fun pickerDate(millis: Long): LocalDate =
+    Instant
+        .fromEpochMilliseconds(millis)
+        .toLocalDateTime(TimeZone.UTC)
+        .date

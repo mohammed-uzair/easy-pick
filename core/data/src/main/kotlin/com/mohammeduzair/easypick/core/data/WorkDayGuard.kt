@@ -3,8 +3,8 @@ package com.mohammeduzair.easypick.core.data
 import com.mohammeduzair.easypick.core.model.AppSettings
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Clock
