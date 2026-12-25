@@ -15,11 +15,14 @@ import org.junit.After
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.IOException
+import java.net.SocketTimeoutException
+import java.util.Collections
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.time.Instant
 
 private const val PARALLEL_CALLS = 5
-private const val SLOW_REGISTRATION_MILLIS = 200L
+private const val SLOW_REGISTRATION_MILLIS = 500L
 
 private class MemoryTokenStore(
     @Volatile var token: String? = null,
@@ -159,6 +162,61 @@ class InstallationTokenInterceptorTest {
 
         assertThat(sentTokens()).isEmpty()
         assertThat(store.token).isNull()
+    }
+
+    @Test
+    fun `requests waiting for a refused registration share its answer`() {
+        api.refuseNext(Endpoint.INSTALLATIONS, 429, "RATE_LIMITED")
+        api.onCall(Endpoint.INSTALLATIONS) { Thread.sleep(SLOW_REGISTRATION_MILLIS) }
+        val answers = Collections.synchronizedList(mutableListOf<String>())
+        val request = Request.Builder().url(api.baseUrl + "depots/101/routes").build()
+
+        List(PARALLEL_CALLS) {
+            thread {
+                client.newCall(request).execute().use { answers += "${it.code} ${it.body.string()}" }
+            }
+        }.forEach { it.join() }
+
+        assertThat(registrations()).isEqualTo(1)
+        assertThat(answers).hasSize(PARALLEL_CALLS)
+        assertThat(answers.toSet()).hasSize(1)
+        assertThat(answers.first()).startsWith("429 ")
+        assertThat(answers.first()).contains("RATE_LIMITED")
+        assertThat(sentTokens()).isEmpty()
+    }
+
+    @Test
+    fun `a later request registers again after a failure`() {
+        api.refuseNext(Endpoint.INSTALLATIONS, 429, "RATE_LIMITED")
+
+        assertThat(routes()).isEqualTo(429)
+        assertThat(routes()).isEqualTo(200)
+
+        assertThat(registrations()).isEqualTo(2)
+    }
+
+    @Test
+    fun `requests waiting for a registration that times out all time out`() {
+        val attempts = AtomicInteger()
+        val slowNetwork =
+            Interceptor { chain ->
+                if (chain.request().url.pathSegments.last() == "installations") {
+                    attempts.incrementAndGet()
+                    Thread.sleep(SLOW_REGISTRATION_MILLIS)
+                    throw SocketTimeoutException("timeout")
+                }
+                chain.proceed(chain.request())
+            }
+        val slowClient = buildClient(localWrites = slowNetwork)
+        val failures = Collections.synchronizedList(mutableListOf<Throwable?>())
+
+        List(PARALLEL_CALLS) {
+            thread { failures += runCatching { routes(slowClient) }.exceptionOrNull() }
+        }.forEach { it.join() }
+
+        assertThat(attempts.get()).isEqualTo(1)
+        assertThat(failures).hasSize(PARALLEL_CALLS)
+        failures.forEach { assertThat(it).isInstanceOf(SocketTimeoutException::class.java) }
     }
 
     @Test
