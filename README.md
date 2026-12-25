@@ -107,7 +107,7 @@ The diagram shows the main dependencies. `:app` also uses the other core modules
 | Whole journeys | Device tests that pick a route online and offline, run on an emulator on every pull request, on `main` and weekly |
 | Performance | Macrobenchmarks and a baseline profile in `:baselineprofile` |
 
-`./gradlew qualityFull` runs everything down to the module boundaries, plus formatting, detekt, Android Lint with warnings as errors, a line coverage threshold of 80 % on domain, data and view models, and debug and release builds. CI runs it on every push to `main` and every pull request.
+`./gradlew qualityFull` runs everything down to the module boundaries, plus formatting, detekt, Android Lint with warnings as errors, a line coverage threshold of 80 % on domain, data, network, storage and view models, and debug and release builds. CI runs it on every push to `main` and every pull request.
 
 ## Performance
 
@@ -138,7 +138,7 @@ You need a current Android Studio and JDK 25. Use the Gradle wrapper. See [contr
 
 **Firebase.** Put your own `google-services.json` into `app/` to send analytics. The file must register both `com.mohammeduzair.easypick` and `com.mohammeduzair.easypick.debug`, or the debug build fails. Without the file nothing goes to Firebase; debug builds write events to the log.
 
-**Code analysis.** CI sends each push to `main` to [SonarQube Cloud](https://sonarcloud.io), with the coverage of the rules, data and view models. The job signs in with its GitHub identity, so no token is stored; it needs secretless analysis enabled for the SonarQube Cloud organisation. Forks skip it. To run it in your own copy, change the organisation, project key and repository name in [`build.gradle.kts`](build.gradle.kts) and [`ci.yml`](.github/workflows/ci.yml).
+**Code analysis.** CI sends each push to `main` to [SonarQube Cloud](https://sonarcloud.io), with the coverage of the rules, data, network, storage and view models. The job signs in with its GitHub identity, so no token is stored; it needs secretless analysis enabled for the SonarQube Cloud organisation. Forks skip it. To run it in your own copy, change the organisation, project key and repository name in [`build.gradle.kts`](build.gradle.kts) and [`ci.yml`](.github/workflows/ci.yml).
 
 **Mixpanel.** Set `MIXPANEL_TOKEN` as a Gradle property or an environment variable to send events there. Without it nothing goes to Mixpanel.
 
