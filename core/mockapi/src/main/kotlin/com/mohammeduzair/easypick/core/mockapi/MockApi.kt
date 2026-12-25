@@ -106,7 +106,7 @@ class MockApi : Closeable {
                     val call = request.toCall(match)
                     recorded += call
                     action = actions[match.endpoint]
-                    decide(request.method, match, call.body)
+                    decide(match, call.body)
                 }
             }
         // Outside the lock: an action may send a request, which needs the lock on another thread.
@@ -115,7 +115,6 @@ class MockApi : Closeable {
     }
 
     private fun decide(
-        method: String,
         match: EndpointMatch,
         body: String,
     ): Answer =
@@ -123,7 +122,7 @@ class MockApi : Closeable {
             ?: if (match.depotCode != null && match.depotCode !in depots) {
                 problem(HttpURLConnection.HTTP_NOT_FOUND, ApiErrorCode.DEPOT_NOT_FOUND)
             } else {
-                state.answer(method, match, body)
+                state.answer(match, body)
             }
 }
 

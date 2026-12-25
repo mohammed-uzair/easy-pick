@@ -68,7 +68,7 @@ internal class OfflineFirstRouteRepository
 
         override suspend fun claim(number: Int): Outcome<Unit> {
             val day = guard.current()
-            // The answer to a write is made on the device and would accept a route someone else holds.
+            // Without a network too, the answer is that someone else holds the route, not that there is no connection.
             if (database.routeDao().find(number)?.lock == RouteLock.HELD_BY_OTHER) {
                 return Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_LOCKED))
             }

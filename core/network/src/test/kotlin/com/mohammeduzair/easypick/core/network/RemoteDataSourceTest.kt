@@ -30,6 +30,7 @@ import mockwebserver3.SocketEffect
 import mockwebserver3.junit4.MockWebServerRule
 import okhttp3.MediaType
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.ResponseBody
 import okio.Buffer
 import okio.BufferedSource
@@ -347,6 +348,29 @@ class RemoteDataSourceTest {
                     "POST /tickets",
                 ).inOrder()
         }
+
+    @Test
+    fun `an installation is registered with a post below the base address`() {
+        val noToken =
+            object : TokenStore {
+                override suspend fun read(): String? = null
+
+                override suspend fun write(token: String?) = Unit
+            }
+        val baseUrl = rule.server.url("/v1/")
+        val client =
+            OkHttpClient
+                .Builder()
+                .addInterceptor(InstallationTokenInterceptor(noToken, createJson(), baseUrl.toString()))
+                .build()
+        // A server error ends the call after the registration.
+        rule.server.enqueue(MockResponse(code = 500))
+
+        client.newCall(Request.Builder().url(baseUrl).build()).execute().close()
+
+        val request = rule.server.takeRequest()
+        assertThat("${request.method} ${request.url.encodedPath}").isEqualTo("POST /v1/installations")
+    }
 
     @Test
     fun `picks are sent by product number`() =

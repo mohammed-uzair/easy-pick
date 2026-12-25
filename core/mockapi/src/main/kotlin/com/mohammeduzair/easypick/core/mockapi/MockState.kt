@@ -53,7 +53,6 @@ internal class MockState {
     }
 
     fun answer(
-        method: String,
         match: EndpointMatch,
         body: String,
     ): Answer =
@@ -79,7 +78,7 @@ internal class MockState {
             }
 
             Endpoint.TICKET -> {
-                ticket(method)
+                ticket()
             }
 
             Endpoint.ROUTE, Endpoint.PRODUCTS, Endpoint.LOCK, Endpoint.UNLOCK, Endpoint.SUBMIT -> {
@@ -225,10 +224,9 @@ internal class MockState {
         return ok(body, HttpURLConnection.HTTP_CREATED)
     }
 
-    private fun ticket(method: String): Answer {
+    private fun ticket(): Answer {
         ticketCount++
         val number = "TCK-20261223-" + ticketCount.toString().padStart(4, '0')
-        val status = if (method == "GET") HttpURLConnection.HTTP_OK else HttpURLConnection.HTTP_CREATED
-        return ok(buildJsonObject { put("ticketNumber", number) }, status)
+        return ok(buildJsonObject { put("ticketNumber", number) }, HttpURLConnection.HTTP_CREATED)
     }
 }

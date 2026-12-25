@@ -26,22 +26,18 @@ internal class EndpointMatch(
     val routeNumber: Int?,
 )
 
-/** The app answers its own writes from static files, and reads this one to answer a ticket. */
-private const val TICKET_FILE = "tickets.post.json"
-
-/** Static files can't share a name between methods, so the app's write paths carry the method. */
-private val methodEnding = Regex("\\.(put|delete|post)$")
-
-/** Null when no endpoint has this method and path, with or without the file endings. */
+/** Null when no endpoint has this method and path. */
 internal fun matchEndpoint(
     method: String,
     url: HttpUrl,
 ): EndpointMatch? {
-    val path = url.encodedPath.removePrefix("/").removePrefix("v1/")
-    val segments = path.removeSuffix(".json").replace(methodEnding, "").split('/')
-    val readsTicketFile = method == "GET" && path == TICKET_FILE
+    val segments =
+        url.encodedPath
+            .removePrefix("/")
+            .removePrefix("v1/")
+            .split('/')
     return Endpoint.entries
-        .filter { it.method == method || (readsTicketFile && it == Endpoint.TICKET) }
+        .filter { it.method == method }
         .firstNotNullOfOrNull { it.match(segments) }
 }
 

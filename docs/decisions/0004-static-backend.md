@@ -1,5 +1,7 @@
 # 4. Static files as the backend
 
+Superseded by [8. A hosted server](0008-hosted-server.md).
+
 ## Context
 Anyone should be able to clone and run the app without a server or an account.
 
