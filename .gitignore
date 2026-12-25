@@ -9,13 +9,14 @@ local.properties
 *.aab
 *.class
 *.hprof
-.revamp/secrets/
-.revamp/local/
 google-services.json
 keystore.properties
 *.jks
 *.keystore
 !gradle-wrapper.jar
+
+# Local tool data in top-level dot folders
+/.[!cg]*/
 
 # IDE and native build files
 .idea/

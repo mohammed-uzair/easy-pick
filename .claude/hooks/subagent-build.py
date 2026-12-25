@@ -6,6 +6,7 @@ import re
 import shlex
 import sys
 
+# integrate.sh is gone from main, but older branches still carry it.
 BUILDERS = {"verify.sh", "integrate.sh", "gradlew", "gradle"}
 SHELLS = {"bash", "sh", "zsh", "dash"}
 # Words that may stand in front of the program that really runs.
