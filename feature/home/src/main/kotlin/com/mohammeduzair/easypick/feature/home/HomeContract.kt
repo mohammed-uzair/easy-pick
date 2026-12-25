@@ -2,7 +2,7 @@ package com.mohammeduzair.easypick.feature.home
 
 import androidx.compose.runtime.Immutable
 import com.mohammeduzair.easypick.core.domain.AppError
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 /** The defaults are the first frame. */
 @Immutable
@@ -11,7 +11,7 @@ internal data class HomeState(
     val isLoading: Boolean = true,
     /** Empty until the settings are read. */
     val depotCode: String = "",
-    val date: LocalDate = LocalDate.ofEpochDay(0),
+    val date: LocalDate = LocalDate.fromEpochDays(0),
     val servedCount: Int = 0,
     val totalCount: Int = 0,
     /** The route to go on with: held by this device and not finished. */

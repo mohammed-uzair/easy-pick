@@ -19,8 +19,8 @@ import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 import com.mohammeduzair.easypick.core.model.StatisticsRange
 import com.mohammeduzair.easypick.core.ui.pickerDate
 import com.mohammeduzair.easypick.core.ui.toPickerMillis
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 
 /** The server answers at most this many days at once. */
 private const val MAX_DAYS = 366
@@ -29,7 +29,7 @@ private const val MAX_DAYS = 366
 internal fun isSelectableDay(
     millis: Long,
     today: LocalDate,
-): Boolean = !pickerDate(millis).isAfter(today)
+): Boolean = pickerDate(millis) <= today
 
 /** Null while a day is missing or the two days span more than the server answers. */
 internal fun pickedRange(
@@ -39,7 +39,7 @@ internal fun pickedRange(
     if (startMillis == null || endMillis == null) return null
     val from = pickerDate(startMillis)
     val to = pickerDate(endMillis)
-    return if (ChronoUnit.DAYS.between(from, to) < MAX_DAYS) StatisticsRange.Between(from, to) else null
+    return if (from.daysUntil(to) < MAX_DAYS) StatisticsRange.Between(from, to) else null
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

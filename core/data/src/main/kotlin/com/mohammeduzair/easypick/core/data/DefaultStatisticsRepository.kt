@@ -9,8 +9,9 @@ import com.mohammeduzair.easypick.core.model.DailyPapersSaved
 import com.mohammeduzair.easypick.core.model.PapersSaved
 import com.mohammeduzair.easypick.core.model.StatisticsRange
 import com.mohammeduzair.easypick.core.network.StatisticsRemoteDataSource
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.minus
 import kotlinx.datetime.todayIn
 import javax.inject.Inject
 import kotlin.time.Clock
@@ -29,10 +30,10 @@ internal class DefaultStatisticsRepository
     ) : StatisticsRepository {
         override suspend fun papersSaved(range: StatisticsRange): Outcome<PapersSaved> {
             val depotCode = settings.current().depotCode
-            val today = clock.todayIn(zone).toJavaLocalDate()
+            val today = clock.todayIn(zone)
             val (from, to) =
                 when (range) {
-                    is StatisticsRange.LastDays -> today.minusDays(REQUESTED_DAYS - 1) to today
+                    is StatisticsRange.LastDays -> today.minus(REQUESTED_DAYS - 1, DateTimeUnit.DAY) to today
                     is StatisticsRange.Between -> range.from to range.to
                 }
             return remote.papersSaved(depotCode, from, to).map { server ->
@@ -56,7 +57,7 @@ private fun List<DailyPapersSaved>.within(range: StatisticsRange): PapersSaved {
         when (range) {
             is StatisticsRange.LastDays -> {
                 val newest = lastOrNull()?.date
-                if (newest == null) emptyList() else filter { it.date > newest.minusDays(range.days.toLong()) }
+                if (newest == null) emptyList() else filter { it.date > newest.minus(range.days, DateTimeUnit.DAY) }
             }
 
             is StatisticsRange.Between -> {

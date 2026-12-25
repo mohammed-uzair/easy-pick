@@ -7,7 +7,7 @@ import com.mohammeduzair.easypick.core.model.ProductGroup
 import com.mohammeduzair.easypick.core.model.ThemeSetting
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import javax.inject.Inject
 
 internal class DataStoreSettingsDataSource

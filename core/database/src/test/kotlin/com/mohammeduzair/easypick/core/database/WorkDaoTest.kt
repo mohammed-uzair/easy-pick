@@ -7,13 +7,15 @@ import com.mohammeduzair.easypick.core.model.RouteLock
 import com.mohammeduzair.easypick.core.model.RouteStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.minus
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.time.Duration.Companion.seconds
 
 @RunWith(AndroidJUnit4::class)
 class WorkDaoTest : DatabaseTest() {
-    private val yesterday = today.minusDays(1)
+    private val yesterday = today.minus(1, DateTimeUnit.DAY)
 
     @Test
     fun `discard restores the status from before the first claim`() =

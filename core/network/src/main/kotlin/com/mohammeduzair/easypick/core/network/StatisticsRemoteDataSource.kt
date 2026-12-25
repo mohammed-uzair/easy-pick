@@ -3,8 +3,8 @@ package com.mohammeduzair.easypick.core.network
 import com.mohammeduzair.easypick.core.domain.Outcome
 import com.mohammeduzair.easypick.core.model.DailyPapersSaved
 import com.mohammeduzair.easypick.core.model.PapersSaved
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
-import java.time.LocalDate
 import javax.inject.Inject
 
 fun interface StatisticsRemoteDataSource {

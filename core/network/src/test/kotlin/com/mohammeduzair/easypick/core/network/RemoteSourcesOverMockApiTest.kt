@@ -17,11 +17,11 @@ import com.mohammeduzair.easypick.core.network.di.createJson
 import com.mohammeduzair.easypick.core.network.di.createRetrofit
 import com.mohammeduzair.easypick.core.network.dto.HealthDto
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Test
 import retrofit2.create
-import java.time.LocalDate
 
 private const val OPEN_ROUTE = 129
 private const val PARTLY_SERVED_ROUTE = 152
@@ -30,7 +30,7 @@ private const val UNKNOWN_ROUTE = 999
 /** The sources against a server that remembers what they send. */
 class RemoteSourcesOverMockApiTest {
     private val api = MockApi()
-    private val date = LocalDate.of(2026, 12, 23)
+    private val date = LocalDate(2026, 12, 23)
     private val json = createJson()
     private val retrofit = createRetrofit(api.baseUrl, OkHttpClient(), json)
     private val routesApi: RoutesApi = retrofit.create()

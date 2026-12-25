@@ -2,9 +2,10 @@ package com.mohammeduzair.easypick.core.designsystem
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaLocalDate
 import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
 import java.time.format.FormatStyle
@@ -61,7 +62,7 @@ fun formattedDate(
         .ofLocalizedDate(style)
         .withLocale(locale)
         .withDecimalStyle(DecimalStyle.of(locale))
-        .format(date)
+        .format(date.toJavaLocalDate())
 
 private const val DECIMAL = 10
 

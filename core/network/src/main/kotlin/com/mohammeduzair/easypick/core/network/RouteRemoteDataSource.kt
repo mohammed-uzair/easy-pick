@@ -5,8 +5,8 @@ import com.mohammeduzair.easypick.core.model.ProductGroup
 import com.mohammeduzair.easypick.core.model.Route
 import com.mohammeduzair.easypick.core.model.RouteLock
 import com.mohammeduzair.easypick.core.model.RouteStatus
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
-import java.time.LocalDate
 import javax.inject.Inject
 
 /** What changes about a route during the day. */

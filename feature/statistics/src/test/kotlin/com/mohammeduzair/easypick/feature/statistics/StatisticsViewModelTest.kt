@@ -13,16 +13,18 @@ import com.mohammeduzair.easypick.core.testing.MainDispatcherRule
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import org.junit.Rule
 import org.junit.Test
-import java.time.LocalDate
 import kotlin.time.Instant
 
 class StatisticsViewModelTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
 
-    private val today = LocalDate.of(2026, 12, 23)
+    private val today = LocalDate(2026, 12, 23)
     private val clock = TestClock(Instant.parse("2026-12-23T10:00:00Z"))
     private val data = PapersSaved(total = 12, days = listOf(DailyPapersSaved(today, 12)))
     private val repository = FakeStatisticsRepository(data)
@@ -69,7 +71,7 @@ class StatisticsViewModelTest {
             assertThat(viewModel.state.value.isPickingDates).isTrue()
             assertThat(viewModel.state.value.today).isEqualTo(today)
 
-            val range = StatisticsRange.Between(today.minusDays(3), today)
+            val range = StatisticsRange.Between(today.minus(3, DateTimeUnit.DAY), today)
             viewModel.onIntent(StatisticsIntent.DatesPicked(range))
             runCurrent()
 

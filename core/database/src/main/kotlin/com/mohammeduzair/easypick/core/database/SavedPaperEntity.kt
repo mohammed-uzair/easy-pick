@@ -1,7 +1,7 @@
 package com.mohammeduzair.easypick.core.database
 
 import androidx.room3.Entity
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 /** Printed sheets that a submitted route made unnecessary. */
 @Entity(tableName = "saved_papers", primaryKeys = ["date", "routeNumber"])

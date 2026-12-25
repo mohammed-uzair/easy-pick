@@ -18,6 +18,7 @@ import com.mohammeduzair.easypick.core.network.dto.RouteStatusDto
 import com.mohammeduzair.easypick.core.network.dto.SubmitResultDto
 import com.mohammeduzair.easypick.core.testclock.TestClock
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.RecordedRequest
@@ -31,7 +32,6 @@ import org.junit.Rule
 import org.junit.Test
 import retrofit2.create
 import java.io.File
-import java.time.LocalDate
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlin.time.toJavaDuration
@@ -66,7 +66,7 @@ class LocalWriteInterceptorTest {
     @get:Rule
     val rule = MockWebServerRule()
 
-    private val date = LocalDate.of(2026, 12, 23)
+    private val date = LocalDate(2026, 12, 23)
     private val json = createJson()
     private val clock = TestClock(Instant.parse("2026-12-23T10:42:00Z"))
     private var server = MockApiServer()

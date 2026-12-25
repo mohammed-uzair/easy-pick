@@ -2,8 +2,10 @@ package com.mohammeduzair.easypick.feature.statistics
 
 import androidx.compose.ui.geometry.Offset
 import com.mohammeduzair.easypick.core.model.DailyPapersSaved
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.plus
 import kotlin.math.abs
 
 private const val DATE_LABELS = 4
@@ -33,10 +35,10 @@ internal fun chartPoints(
 ): List<Offset> {
     if (days.isEmpty()) return emptyList()
     val first = days.first().date
-    val span = ChronoUnit.DAYS.between(first, days.last().date)
+    val span = first.daysUntil(days.last().date)
     val top = chartTop(days.maxOf { it.sheets })
     return days.map { day ->
-        val x = if (span == 0L) width / 2 else width * ChronoUnit.DAYS.between(first, day.date) / span
+        val x = if (span == 0) width / 2 else width * first.daysUntil(day.date) / span
         Offset(x = if (rightToLeft) width - x else x, y = height - height * day.sheets / top)
     }
 }
@@ -52,8 +54,8 @@ internal fun dateLabels(
     first: LocalDate,
     last: LocalDate,
 ): List<LocalDate> {
-    val span = ChronoUnit.DAYS.between(first, last)
-    val count = minOf(span + 1, DATE_LABELS.toLong()).toInt()
+    val span = first.daysUntil(last)
+    val count = minOf(span + 1, DATE_LABELS)
     if (count == 1) return listOf(first)
-    return List(count) { first.plusDays(span * it / (count - 1)) }
+    return List(count) { first.plus(span * it / (count - 1), DateTimeUnit.DAY) }
 }

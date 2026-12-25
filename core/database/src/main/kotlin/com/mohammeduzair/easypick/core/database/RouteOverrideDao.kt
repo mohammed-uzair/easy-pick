@@ -3,7 +3,7 @@ package com.mohammeduzair.easypick.core.database
 import androidx.room3.Dao
 import androidx.room3.Query
 import androidx.room3.Upsert
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 @Dao
 interface RouteOverrideDao {

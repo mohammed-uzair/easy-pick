@@ -7,6 +7,7 @@ import com.mohammeduzair.easypick.core.model.ProductGroup
 import com.mohammeduzair.easypick.core.model.ProductType
 import com.mohammeduzair.easypick.core.model.SortField
 import com.mohammeduzair.easypick.core.model.ThemeSetting
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -15,8 +16,6 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
-import java.time.LocalDate
-import java.time.format.DateTimeParseException
 
 /** The shape of the settings file. A field needs a default, so that an older file stays readable. */
 @Serializable
@@ -54,7 +53,7 @@ internal object IsoDateSerializer : KSerializer<LocalDate> {
         val text = decoder.decodeString()
         return try {
             LocalDate.parse(text)
-        } catch (e: DateTimeParseException) {
+        } catch (e: IllegalArgumentException) {
             throw SerializationException("Not an ISO date: $text", e)
         }
     }

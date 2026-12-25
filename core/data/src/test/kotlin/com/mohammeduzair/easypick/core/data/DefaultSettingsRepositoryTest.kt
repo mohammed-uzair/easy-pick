@@ -12,6 +12,8 @@ import com.mohammeduzair.easypick.core.model.ThemeSetting
 import com.mohammeduzair.easypick.core.testing.testRoute
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.plus
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -86,7 +88,7 @@ class DefaultSettingsRepositoryTest {
                 assertThat(fixture.api.calls.map { it.endpoint }).doesNotContain(Endpoint.UNLOCK)
             }
 
-            assertThat(repository.setWorkDay("202", TODAY.plusDays(1), discardPicks = true))
+            assertThat(repository.setWorkDay("202", TODAY.plus(1, DateTimeUnit.DAY), discardPicks = true))
                 .isEqualTo(WorkDayResult.CHANGED)
 
             assertThat(fixture.scheduler.cancelled).containsExactly(ROUTE)
@@ -107,14 +109,14 @@ class DefaultSettingsRepositoryTest {
             fixture.api.depots = setOf("101", "202")
             fixture.givenStored(testRoute(ROUTE))
 
-            repository.setWorkDay("202", TODAY.plusDays(1))
+            repository.setWorkDay("202", TODAY.plus(1, DateTimeUnit.DAY))
             fixture.routes.refreshRoutes()
 
             assertThat(
                 fixture.api.calls
                     .last()
                     .asked(),
-            ).isEqualTo(Triple(Endpoint.ROUTES, "202", TODAY.plusDays(1).toString()))
+            ).isEqualTo(Triple(Endpoint.ROUTES, "202", TODAY.plus(1, DateTimeUnit.DAY).toString()))
         }
 
     @Test

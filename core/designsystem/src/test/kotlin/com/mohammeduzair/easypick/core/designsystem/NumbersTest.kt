@@ -1,8 +1,8 @@
 package com.mohammeduzair.easypick.core.designsystem
 
 import com.google.common.truth.Truth.assertThat
+import kotlinx.datetime.LocalDate
 import org.junit.Test
-import java.time.LocalDate
 import java.time.format.FormatStyle
 import java.util.Locale
 
@@ -33,7 +33,7 @@ class NumbersTest {
 
     @Test
     fun `dates use the same digits as numbers`() {
-        val date = LocalDate.of(2026, 12, 24)
+        val date = LocalDate(2026, 12, 24)
 
         assertThat(formattedDate(date, FormatStyle.SHORT, english)).contains("24")
         val spoken = formattedDate(date, FormatStyle.SHORT, arabic)

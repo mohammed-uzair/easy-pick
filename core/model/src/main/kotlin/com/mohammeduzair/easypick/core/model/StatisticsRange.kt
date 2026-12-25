@@ -1,6 +1,6 @@
 package com.mohammeduzair.easypick.core.model
 
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 sealed interface StatisticsRange {
     /** Counted back from the newest date that has data, not from today. */

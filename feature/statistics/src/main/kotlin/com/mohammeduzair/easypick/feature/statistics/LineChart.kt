@@ -42,6 +42,7 @@ import com.mohammeduzair.easypick.core.designsystem.formattedNumber
 import com.mohammeduzair.easypick.core.designsystem.tabular
 import com.mohammeduzair.easypick.core.model.DailyPapersSaved
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.datetime.toJavaLocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
 import java.time.format.FormatStyle
@@ -147,7 +148,7 @@ private fun DateAxis(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (labels.size == 1) Arrangement.Center else Arrangement.SpaceBetween,
     ) {
-        labels.forEach { Text(format.format(it), style = MaterialTheme.typography.labelSmall) }
+        labels.forEach { Text(format.format(it.toJavaLocalDate()), style = MaterialTheme.typography.labelSmall) }
     }
 }
 

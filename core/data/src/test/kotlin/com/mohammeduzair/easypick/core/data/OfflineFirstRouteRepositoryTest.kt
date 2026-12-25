@@ -17,10 +17,12 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
 import kotlin.time.Duration.Companion.milliseconds
 
 @RunWith(AndroidJUnit4::class)
@@ -127,7 +129,7 @@ class OfflineFirstRouteRepositoryTest {
         runTest {
             fixture.givenStored()
             routes.claim(ROUTE)
-            fixture.source.emit(AppSettings(salesDate = TODAY.plusDays(1)))
+            fixture.source.emit(AppSettings(salesDate = TODAY.plus(1, DateTimeUnit.DAY)))
             // The mock holds one set of routes for all dates; on the new date the route is free.
             fixture.api.setRoutes(listOf(testRoute(ROUTE)))
 

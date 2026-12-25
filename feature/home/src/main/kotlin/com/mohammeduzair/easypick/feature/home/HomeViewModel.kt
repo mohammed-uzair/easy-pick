@@ -23,10 +23,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.todayIn
-import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.time.Clock
 
@@ -92,7 +91,7 @@ internal class HomeViewModel
             ) { (loads, routes), pending, settings, input ->
                 // Until the rows of the last refresh are here, it still counts as running.
                 val refreshing = input.isRefreshing || loads < input.loads
-                val today = clock.todayIn(zone).toJavaLocalDate()
+                val today = clock.todayIn(zone)
                 homeState(routes, pending, settings, today, input.copy(isRefreshing = refreshing))
             }.asState(HomeState())
 

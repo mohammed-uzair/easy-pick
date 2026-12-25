@@ -23,6 +23,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.plus
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,7 +35,7 @@ class WorkDayChangeTest {
     private val fixture = DataFixture()
     private val routes = fixture.routes
     private val picking = fixture.picking
-    private val tomorrow = TODAY.plusDays(1)
+    private val tomorrow = TODAY.plus(1, DateTimeUnit.DAY)
     private val notFound = Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_NOT_FOUND))
 
     @After

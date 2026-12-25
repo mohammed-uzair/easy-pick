@@ -13,6 +13,8 @@ roborazzi {
 }
 
 dependencies {
+    api(libs.kotlinx.datetime)
+
     testImplementation(project(":core:testing"))
     testImplementation(libs.bundles.unit.test)
     testImplementation(libs.bundles.robolectric.test)

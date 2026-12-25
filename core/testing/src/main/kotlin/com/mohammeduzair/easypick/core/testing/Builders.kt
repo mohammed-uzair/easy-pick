@@ -13,7 +13,7 @@ import com.mohammeduzair.easypick.core.model.Route
 import com.mohammeduzair.easypick.core.model.RouteLock
 import com.mohammeduzair.easypick.core.model.RouteStatus
 import com.mohammeduzair.easypick.core.model.ThemeSetting
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 // Each builder takes what tests vary most. Set any other field with `copy()`.
 

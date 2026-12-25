@@ -1,6 +1,6 @@
 package com.mohammeduzair.easypick.core.model
 
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 data class PapersSaved(
     val total: Long,
