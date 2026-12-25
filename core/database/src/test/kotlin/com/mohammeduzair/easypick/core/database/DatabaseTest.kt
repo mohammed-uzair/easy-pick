@@ -13,8 +13,8 @@ import com.mohammeduzair.easypick.core.model.ProductGroup
 import com.mohammeduzair.easypick.core.model.RouteLock
 import com.mohammeduzair.easypick.core.model.RouteStatus
 import org.junit.After
-import java.time.Instant
 import java.time.LocalDate
+import kotlin.time.Instant
 
 /** A real database in memory, and one row of each kind to fill it with. */
 open class DatabaseTest {

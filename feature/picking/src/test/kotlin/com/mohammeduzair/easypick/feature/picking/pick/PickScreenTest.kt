@@ -29,6 +29,7 @@ import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.domain.SubmissionState
 import com.mohammeduzair.easypick.core.model.Quantity
+import com.mohammeduzair.easypick.core.testclock.TestClock
 import com.mohammeduzair.easypick.core.testing.FakePickingRepository
 import com.mohammeduzair.easypick.core.testing.SavedPick
 import com.mohammeduzair.easypick.core.testing.assertAccessible
@@ -40,7 +41,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.Clock
 
 private const val HOLD_MILLIS = 2_000L
 
@@ -62,7 +62,7 @@ class PickScreenTest {
                 1,
                 picking,
                 SavedStateHandle(),
-                PickSheetServices(VisibleProductOrder(), FakeFeedbackPlayer(), tracker = {}, clock = Clock.systemUTC()),
+                PickSheetServices(VisibleProductOrder(), FakeFeedbackPlayer(), tracker = {}, clock = TestClock()),
                 experiments = { treatment },
             )
         composeRule.setContent {

@@ -4,7 +4,8 @@ import com.mohammeduzair.easypick.core.network.di.createJson
 import com.mohammeduzair.easypick.core.network.di.createRetrofit
 import okhttp3.OkHttpClient
 import retrofit2.create
-import java.time.Duration
+import kotlin.time.Duration
+import kotlin.time.toJavaDuration
 
 /** The remote sources over HTTP, writes included, for tests of other modules, which have no Hilt graph. */
 class RemoteDataSources(
@@ -19,7 +20,7 @@ class RemoteDataSources(
             OkHttpClient
                 .Builder()
                 .addInterceptor(HeadersInterceptor(appVersion))
-                .readTimeout(readTimeout)
+                .readTimeout(readTimeout.toJavaDuration())
                 .build(),
             json,
         )

@@ -6,6 +6,8 @@ import com.mohammeduzair.easypick.core.domain.WorkDayResult
 import com.mohammeduzair.easypick.core.model.AppSettings
 import com.mohammeduzair.easypick.core.model.ProductGroup
 import com.mohammeduzair.easypick.core.model.ThemeSetting
+import com.mohammeduzair.easypick.core.testclock.TEST_ZONE
+import com.mohammeduzair.easypick.core.testclock.TestClock
 import com.mohammeduzair.easypick.core.testing.FakeSettingsRepository
 import com.mohammeduzair.easypick.core.testing.MainDispatcherRule
 import com.mohammeduzair.easypick.core.testing.WorkDayChange
@@ -16,9 +18,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
-import java.time.Clock
 import java.time.LocalDate
-import java.time.ZoneOffset
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
@@ -26,10 +27,10 @@ class SettingsViewModelTest {
     val mainDispatcher = MainDispatcherRule()
 
     private val today = LocalDate.of(2026, 3, 10)
-    private val clock = Clock.fixed(today.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC)
+    private val clock = TestClock(Instant.parse("${today}T00:00:00Z"))
     private val repository = FakeSettingsRepository()
 
-    private fun viewModel() = SettingsViewModel(repository, clock)
+    private fun viewModel() = SettingsViewModel(repository, clock, TEST_ZONE)
 
     private fun TestScope.send(
         viewModel: SettingsViewModel,

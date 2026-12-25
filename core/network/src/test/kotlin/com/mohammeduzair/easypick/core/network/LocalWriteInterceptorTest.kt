@@ -16,6 +16,7 @@ import com.mohammeduzair.easypick.core.network.di.createJson
 import com.mohammeduzair.easypick.core.network.di.createRetrofit
 import com.mohammeduzair.easypick.core.network.dto.RouteStatusDto
 import com.mohammeduzair.easypick.core.network.dto.SubmitResultDto
+import com.mohammeduzair.easypick.core.testclock.TestClock
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -30,10 +31,10 @@ import org.junit.Rule
 import org.junit.Test
 import retrofit2.create
 import java.io.File
-import java.time.Clock
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
+import kotlin.time.toJavaDuration
 
 private const val ROUTE_129 = "depots/101/routes/129"
 
@@ -67,14 +68,14 @@ class LocalWriteInterceptorTest {
 
     private val date = LocalDate.of(2026, 12, 23)
     private val json = createJson()
-    private val clock = Clock.fixed(Instant.parse("2026-12-23T10:42:00Z"), ZoneOffset.UTC)
+    private val clock = TestClock(Instant.parse("2026-12-23T10:42:00Z"))
     private var server = MockApiServer()
 
     private val client by lazy {
         val passOn = Interceptor { it.proceed(it.request()) }
         createClient(HeadersInterceptor("2.0.0"), passOn, LocalWriteInterceptor(json, clock))
             .newBuilder()
-            .readTimeout(java.time.Duration.ofMillis(200))
+            .readTimeout(200.milliseconds.toJavaDuration())
             .build()
     }
     private val retrofit by lazy { createRetrofit(rule.server.url("/").toString(), client, json) }

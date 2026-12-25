@@ -21,19 +21,18 @@ import com.mohammeduzair.easypick.core.model.Product
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.model.Route
 import com.mohammeduzair.easypick.core.network.RemoteDataSources
+import com.mohammeduzair.easypick.core.testclock.TEST_ZONE
+import com.mohammeduzair.easypick.core.testclock.TestClock
 import com.mohammeduzair.easypick.core.testing.testProduct
 import com.mohammeduzair.easypick.core.testing.testRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.json.JSONObject
-import java.time.Clock
-import java.time.Duration
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
 import java.util.concurrent.CountDownLatch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 internal val TODAY: LocalDate = LocalDate.parse("2026-12-23")
 internal const val ROUTE = 140
@@ -49,26 +48,10 @@ internal fun ApiCall.sentPicks(): Map<Int, Quantity> {
     }
 }
 
-/** Stands still, and tells a test when the time is read. */
-internal class HookedClock(
-    private val now: Instant = Instant.parse("2026-12-23T10:00:00Z"),
-) : Clock() {
-    var onRead: () -> Unit = {}
-
-    override fun instant(): Instant {
-        onRead()
-        return now
-    }
-
-    override fun getZone(): ZoneId = ZoneOffset.UTC
-
-    override fun withZone(zone: ZoneId): Clock = this
-}
-
 /** The repositories over a real in-memory database, with a mock API and a fake scheduler. */
 internal class DataFixture(
     settings: AppSettings? = AppSettings(),
-    readTimeout: Duration = Duration.ofSeconds(5),
+    readTimeout: Duration = 5.seconds,
 ) {
     val database: EasyPickDatabase =
         Room
@@ -76,7 +59,7 @@ internal class DataFixture(
             .setDriver(AndroidSQLiteDriver()) // the bundled driver has no native library for every host
             .build()
 
-    val clock = HookedClock()
+    val clock = TestClock()
     val scheduler = RecordingScheduler()
     val source = FakeSettingsDataSource(settings)
     val events = mutableListOf<AnalyticsEvent>()
@@ -87,12 +70,12 @@ internal class DataFixture(
     private val scope = CoroutineScope(UnconfinedTestDispatcher())
     val cached = CachedSettings(source, scope)
 
-    val guard = WorkDayGuard(cached, clock)
+    val guard = WorkDayGuard(cached, clock, TEST_ZONE)
 
     val routes =
         OfflineFirstRouteRepository(database, remote.routes, remote.picks, cached, scheduler, guard)
     val picking = OfflineFirstPickingRepository(database, remote.picks, routes, guard, scheduler, clock)
-    val statistics = DefaultStatisticsRepository(remote.statistics, database.savedPaperDao(), cached, clock)
+    val statistics = DefaultStatisticsRepository(remote.statistics, database.savedPaperDao(), cached, clock, TEST_ZONE)
     val settingsRepository =
         DefaultSettingsRepository(source, cached, database.workDao(), remote.picks, scheduler, guard)
 

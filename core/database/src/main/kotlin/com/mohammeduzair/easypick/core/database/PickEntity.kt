@@ -1,7 +1,7 @@
 package com.mohammeduzair.easypick.core.database
 
 import androidx.room3.Entity
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * What the user picked and has not sent yet. It has no foreign key on purpose:

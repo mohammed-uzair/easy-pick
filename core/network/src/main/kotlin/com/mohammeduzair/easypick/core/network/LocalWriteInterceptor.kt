@@ -23,8 +23,8 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 import java.net.HttpURLConnection
-import java.time.Clock
 import javax.inject.Inject
+import kotlin.time.Clock
 
 private const val UNPROCESSABLE = 422
 
@@ -124,7 +124,7 @@ internal class LocalWriteInterceptor
                     status = status.toDto(),
                     pickedCount = statuses.count { it == PickStatus.PICKED },
                     productCount = statuses.size,
-                    submittedAt = clock.instant().toString(),
+                    submittedAt = clock.now().toString(),
                 )
             return respond(request, HttpURLConnection.HTTP_OK, json.encodeToString(result))
         }

@@ -13,9 +13,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.todayIn
 import java.time.LocalDate
 import javax.inject.Inject
+import kotlin.time.Clock
 
 @HiltViewModel
 internal class StatisticsViewModel
@@ -23,8 +26,9 @@ internal class StatisticsViewModel
     constructor(
         private val repository: StatisticsRepository,
         private val clock: Clock,
+        private val zone: TimeZone,
     ) : MviViewModel<StatisticsState, StatisticsIntent, Nothing>() {
-        private val mutableState = MutableStateFlow(StatisticsState(today = LocalDate.now(clock)))
+        private val mutableState = MutableStateFlow(StatisticsState(today = today()))
         override val state: StateFlow<StatisticsState> = mutableState.asStateFlow()
 
         private var request: Job? = null
@@ -40,7 +44,7 @@ internal class StatisticsViewModel
                 }
 
                 StatisticsIntent.CustomClicked -> {
-                    mutableState.update { it.copy(today = LocalDate.now(clock), isPickingDates = true) }
+                    mutableState.update { it.copy(today = today(), isPickingDates = true) }
                 }
 
                 is StatisticsIntent.DatesPicked -> {
@@ -57,6 +61,8 @@ internal class StatisticsViewModel
                 }
             }
         }
+
+        private fun today(): LocalDate = clock.todayIn(zone).toJavaLocalDate()
 
         private fun show(range: StatisticsRange) {
             val current = mutableState.value

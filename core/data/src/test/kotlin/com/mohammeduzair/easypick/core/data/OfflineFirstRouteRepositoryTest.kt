@@ -20,8 +20,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.Duration
 import java.time.LocalDate
+import kotlin.time.Duration.Companion.milliseconds
 
 @RunWith(AndroidJUnit4::class)
 class OfflineFirstRouteRepositoryTest {
@@ -179,7 +179,7 @@ class OfflineFirstRouteRepositoryTest {
     fun `a claimed route with stored products opens without a connection`() =
         runTest {
             fixture.close()
-            fixture = DataFixture(readTimeout = Duration.ofMillis(200))
+            fixture = DataFixture(readTimeout = 200.milliseconds)
             fixture.givenStored()
             routes.claim(ROUTE)
 

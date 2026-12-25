@@ -3,10 +3,11 @@ package com.mohammeduzair.easypick.core.data
 import com.mohammeduzair.easypick.core.model.AppSettings
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.time.Clock
+import kotlinx.datetime.TimeZone
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Clock
 
 /**
  * Keeps what was asked for one work day from being stored while, or after, the day changes. A new day
@@ -18,15 +19,16 @@ internal class WorkDayGuard
     constructor(
         private val settings: CachedSettings,
         private val clock: Clock,
+        private val zone: TimeZone,
     ) {
         private val writes = Mutex()
 
-        suspend fun current(): WorkDay = settings.current().workDay(clock)
+        suspend fun current(): WorkDay = settings.current().workDay(clock, zone)
 
         fun dayOf(
             depotCode: String,
             salesDate: LocalDate?,
-        ): WorkDay = AppSettings(depotCode, salesDate).workDay(clock)
+        ): WorkDay = AppSettings(depotCode, salesDate).workDay(clock, zone)
 
         /** For the change of the work day itself: nothing else is written meanwhile. */
         suspend fun <T> change(block: suspend () -> T): T = writes.withLock { block() }

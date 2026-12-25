@@ -41,8 +41,9 @@ import retrofit2.HttpException
 import retrofit2.Response
 import retrofit2.create
 import java.io.IOException
-import java.time.Duration
 import java.time.LocalDate
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.toJavaDuration
 
 private val DATE: LocalDate = LocalDate.of(2026, 12, 23)
 
@@ -60,7 +61,7 @@ private class Sources(
 ) {
     val json = createJson()
     private val retrofit =
-        createRetrofit(baseUrl, OkHttpClient.Builder().readTimeout(Duration.ofMillis(200)).build(), json)
+        createRetrofit(baseUrl, OkHttpClient.Builder().readTimeout(200.milliseconds.toJavaDuration()).build(), json)
     val routesApi: RoutesApi = retrofit.create()
     val routes = RetrofitRouteDataSource(routesApi, json)
     val picks = RetrofitPickDataSource(retrofit.create(), json)

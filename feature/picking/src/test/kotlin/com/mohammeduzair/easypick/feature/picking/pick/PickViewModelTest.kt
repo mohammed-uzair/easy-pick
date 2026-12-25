@@ -8,6 +8,7 @@ import com.mohammeduzair.easypick.core.analytics.AnalyticsEvent
 import com.mohammeduzair.easypick.core.analytics.Experiment
 import com.mohammeduzair.easypick.core.domain.SubmissionState
 import com.mohammeduzair.easypick.core.model.Quantity
+import com.mohammeduzair.easypick.core.testclock.TestClock
 import com.mohammeduzair.easypick.core.testing.FakePickingRepository
 import com.mohammeduzair.easypick.core.testing.MainDispatcherRule
 import com.mohammeduzair.easypick.core.testing.SavedPick
@@ -21,26 +22,14 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 private data class Vector(
     val typed: Quantity,
     val unitsPerCrate: Int,
     val saved: Quantity,
 )
-
-private class MovableClock : Clock() {
-    var now: Instant = Instant.EPOCH
-
-    override fun instant(): Instant = now
-
-    override fun getZone(): ZoneId = ZoneOffset.UTC
-
-    override fun withZone(zone: ZoneId): Clock = this
-}
 
 class PickViewModelTest {
     @get:Rule
@@ -53,7 +42,7 @@ class PickViewModelTest {
     private val savedState = SavedStateHandle()
 
     private val events = mutableListOf<AnalyticsEvent>()
-    private val clock = MovableClock()
+    private val clock = TestClock(Instant.fromEpochMilliseconds(0))
     private var treatment = false
     private val experimentReads = mutableListOf<Experiment>()
 
@@ -358,11 +347,11 @@ class PickViewModelTest {
         picking.emit(140, products.map { it.copy(freshLoad = Quantity(2, 0)) })
         withSheet { viewModel, _, _ ->
             assertThat(events).containsExactly(opened(1))
-            clock.now = clock.now.plusSeconds(7)
+            clock.now += 7.seconds
 
             // One crate and a crate's worth of pieces are the two crates of the target.
             send(viewModel, PickIntent.ConfirmClicked(1, "1", "40"))
-            clock.now = clock.now.plusSeconds(3)
+            clock.now += 3.seconds
             send(viewModel, PickIntent.ConfirmClicked(2, "1", "0"))
 
             assertThat(events)

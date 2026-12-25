@@ -5,7 +5,7 @@ import androidx.room3.Query
 import androidx.room3.Upsert
 import com.mohammeduzair.easypick.core.domain.SubmissionState
 import kotlinx.coroutines.flow.Flow
-import java.time.Instant
+import kotlin.time.Instant
 
 @Dao
 interface PendingSubmissionDao {

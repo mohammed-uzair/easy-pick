@@ -20,6 +20,7 @@ dependencies {
     ksp(libs.androidx.hilt.compiler) // generates the factory of @HiltWorker; hilt-compiler alone does not
     implementation(libs.timber)
 
+    testImplementation(project(":core:testclock"))
     testImplementation(project(":core:testing"))
     testImplementation(project(":core:mockapi"))
     testImplementation(libs.bundles.unit.test)

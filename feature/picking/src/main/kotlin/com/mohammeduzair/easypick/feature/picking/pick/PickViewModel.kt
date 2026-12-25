@@ -25,8 +25,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Instant
 
 private const val KEY_ROUTE = "route"
 private const val KEY_PRODUCT = "product"
@@ -153,7 +152,7 @@ internal class PickViewModel
             )
 
         /** When the product now on the sheet came up. */
-        private var shownAt: Instant = services.clock.instant()
+        private var shownAt: Instant = services.clock.now()
 
         init {
             services.tracker.track(AnalyticsEvent.ProductOpened(routeNumber, input.value.productNumber))
@@ -253,7 +252,7 @@ internal class PickViewModel
                         is NormalisedQuantity.InvalidUnitsPerCrate -> normalised.quantity
                     }
                 pickingRepository.savePick(routeNumber, number, quantity)
-                val seconds = Duration.between(openedAt, services.clock.instant()).seconds
+                val seconds = (services.clock.now() - openedAt).inWholeSeconds
                 services.tracker.track(pickConfirmed(routeNumber, product, typed, seconds, usedFillTarget))
                 services.feedback.positive()
                 // Another product may have been requested while this one was saved.
@@ -289,7 +288,7 @@ internal class PickViewModel
             savedState.set<String>(KEY_PIECES, null)
             savedState.set<Boolean>(KEY_USED_FILL, null)
             input.value = PickInput(productNumber = productNumber, fillTarget = offersFillTarget())
-            shownAt = services.clock.instant()
+            shownAt = services.clock.now()
             services.tracker.track(AnalyticsEvent.ProductOpened(routeNumber, productNumber))
         }
 

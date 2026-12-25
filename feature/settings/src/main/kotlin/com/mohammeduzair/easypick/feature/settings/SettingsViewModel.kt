@@ -13,9 +13,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.todayIn
 import java.time.LocalDate
 import javax.inject.Inject
+import kotlin.time.Clock
 
 /** Everything the user or a running call changed. The settings themselves stay in the repository. */
 internal data class SettingsInput(
@@ -58,6 +61,7 @@ internal class SettingsViewModel
     constructor(
         private val repository: SettingsRepository,
         private val clock: Clock,
+        private val zone: TimeZone,
     ) : MviViewModel<SettingsState, SettingsIntent, SettingsEffect>() {
         private val input = MutableStateFlow(SettingsInput())
 
@@ -168,5 +172,5 @@ internal class SettingsViewModel
             }
         }
 
-        private fun today(): LocalDate = LocalDate.now(clock)
+        private fun today(): LocalDate = clock.todayIn(zone).toJavaLocalDate()
     }
