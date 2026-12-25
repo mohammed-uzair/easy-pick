@@ -228,6 +228,21 @@ class RemoteDataSourceTest {
         }
 
     @Test
+    fun `a request timeout or a rate limit becomes server failure, so it is tried again`() =
+        runTest {
+            // Without a wait in Retry-After, OkHttp sends a request again by itself after a 408.
+            val timedOut =
+                MockResponse
+                    .Builder()
+                    .code(408)
+                    .addHeader("Retry-After", "1")
+                    .build()
+
+            allFail(timedOut, AppError.ServerFailure)
+            allFail(MockResponse(code = 429, body = """{"code":"ROUTE_LOCKED"}"""), AppError.ServerFailure)
+        }
+
+    @Test
     fun `a success body that does not parse becomes unexpected`() =
         runTest {
             answers(MockResponse(body = "<html>")) { endpoint, outcome ->

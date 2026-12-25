@@ -13,6 +13,8 @@ import java.net.SocketTimeoutException
 
 private val CLIENT_ERRORS = 400..499
 private const val FIRST_SERVER_ERROR = 500
+private const val REQUEST_TIMEOUT = 408
+private const val TOO_MANY_REQUESTS = 429
 
 /** The only place where a network exception becomes an [AppError]. */
 @Suppress("TooGenericExceptionCaught") // Last line of defence: an unknown failure must not crash the app.
@@ -38,6 +40,7 @@ internal suspend fun <T> safeApiCall(
 private fun HttpException.toAppError(json: Json): AppError =
     when {
         code() >= FIRST_SERVER_ERROR -> AppError.ServerFailure
+        code() == REQUEST_TIMEOUT || code() == TOO_MANY_REQUESTS -> AppError.ServerFailure
         code() in CLIENT_ERRORS -> AppError.Api(errorCode(json))
         else -> AppError.Unexpected(this)
     }
