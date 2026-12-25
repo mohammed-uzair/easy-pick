@@ -25,17 +25,17 @@ A trigger makes one statement fail.
 ```
 
 ## Repository fixture
-Real in-memory database, fake remote sources and scheduler.
+Real in-memory database. Routes and statistics go through the real remote sources to `MockApi` of `:core:mockapi`; picking and the scheduler are fakes. Set what the server answers with `api.setRoutes`, `api.offline` or `api.refuseNext`, and read what arrived from `api.calls`.
 
 `core/data/src/test/kotlin/com/mohammeduzair/easypick/core/data/DataFixture.kt`
 ```kotlin
 val clock = HookedClock()
 val calls = mutableListOf<Call>()
-val remoteRoutes = FakeRouteRemote(calls)
 val remotePicks = FakePickRemote(calls)
-val remoteStatistics = FakeStatisticsRemote()
 val scheduler = RecordingScheduler(calls)
 val source = FakeSettingsDataSource(settings)
+val api = MockApi()
+private val remote = RemoteDataSources(api.baseUrl, "2.0.0", Duration.ofSeconds(5))
 ```
 
 ## Repository tests
@@ -44,9 +44,10 @@ val source = FakeSettingsDataSource(settings)
 fun `a failed refresh keeps the stored routes and reports the error`() =
     runTest {
         fixture.givenStored()
-        fixture.remoteRoutes.routesResult = Outcome.Failure(AppError.Offline)
+        fixture.api.offline = true
 
         assertThat(routes.refreshRoutes()).isEqualTo(Outcome.Failure(AppError.Offline))
+        fixture.api.offline = false
 
         assertThat(routes.routes.first()).containsExactly(testRoute(ROUTE))
     }
