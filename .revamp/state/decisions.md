@@ -24,6 +24,9 @@
 | 2026-12-23 | Planning folder | All of `.revamp` is deleted from the repository and disk once the work is complete (`plan/07-release.md`, card P6-07). Local-only files are deleted only after the owner confirms. |
 | 2026-12-23 | Second history rewrite | After `.revamp` is removed, the history of `main` is replaced again by one clean commit, so no old account name, assistant name or revamp wording remains in it. The owner runs the force push from their own terminal; agents are blocked from it (`plan/07-release.md`, card P6-07). Adds to "Repository history". |
 | 2026-12-23 | Lock files | Gradle dependency lock files are committed for all modules, `build-logic` and the plugin classpaths. A stale file fails CI; CI gets no write access (`plan/02-foundation.md`, card P1-11). |
+| 2026-12-25 | Hosted server (replaces "Backend", "Build variants" on the server and "Static API data") | The app calls its own server on Northflank: staging for `debug`, production for `release`. Nothing is read from GitHub and no write is answered on the device. `mock-api/v1/` is only test start data (`docs/decisions/0008-hosted-server.md`). |
+| 2026-12-25 | Installation token (replaces "Headers", no device id) | Each installation gets an anonymous token from the server and sends it to that server only. No device id is read or sent. Approved by the owner. |
+| 2026-12-25 | Papers saved (replaces "Papers saved", one sheet added on the device) | The server counts the sheets; the device keeps no count. |
 
 ## Defaults taken by the plan (the owner can overrule any of them)
 

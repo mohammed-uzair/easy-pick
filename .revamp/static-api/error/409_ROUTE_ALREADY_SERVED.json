@@ -1,8 +1,0 @@
-{
-  "type": "about:blank",
-  "title": "Route is already served",
-  "status": 409,
-  "code": "ROUTE_ALREADY_SERVED",
-  "detail": "Route 129 has status SERVED.",
-  "traceId": "b1f0c7d2"
-}

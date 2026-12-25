@@ -1,8 +1,0 @@
-{
-  "type": "about:blank",
-  "title": "Lock required",
-  "status": 409,
-  "code": "LOCK_REQUIRED",
-  "detail": "This device does not hold the lock on route 129.",
-  "traceId": "b1f0c7d2"
-}
