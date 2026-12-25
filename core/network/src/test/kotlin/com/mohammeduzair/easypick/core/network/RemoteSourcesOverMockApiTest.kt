@@ -15,7 +15,6 @@ import com.mohammeduzair.easypick.core.model.TicketNumber
 import com.mohammeduzair.easypick.core.model.TicketType
 import com.mohammeduzair.easypick.core.network.di.createJson
 import com.mohammeduzair.easypick.core.network.di.createRetrofit
-import com.mohammeduzair.easypick.core.network.dto.HealthDto
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import okhttp3.OkHttpClient
@@ -33,8 +32,7 @@ class RemoteSourcesOverMockApiTest {
     private val date = LocalDate(2026, 12, 23)
     private val json = createJson()
     private val retrofit = createRetrofit(api.baseUrl, OkHttpClient(), json)
-    private val routesApi: RoutesApi = retrofit.create()
-    private val routes = RetrofitRouteDataSource(routesApi, json)
+    private val routes = RetrofitRouteDataSource(retrofit.create(), json)
     private val picks = RetrofitPickDataSource(retrofit.create(), json)
     private val statistics = RetrofitStatisticsDataSource(retrofit.create(), json)
     private val tickets = RetrofitTicketDataSource(retrofit.create(), json, "2.0.0")
@@ -60,13 +58,11 @@ class RemoteSourcesOverMockApiTest {
     @Test
     fun `every read returns the data of depot 101`() =
         runTest {
-            val health = safeApiCall(json) { routesApi.health() }
             val all = routes.routes("101", date, null).value()
             val statuses = routes.statuses("101", date).value()
             val route = routes.route("101", date, OPEN_ROUTE).value()
             val papers = statistics.papersSaved("101", date, date).value()
 
-            assertThat(health).isEqualTo(Outcome.Success(HealthDto("UP")))
             assertThat(all.map { it.number })
                 .containsExactly(105, 110, 114, 129, 134, 140, 143, 152, 167, 196, 211, 236)
                 .inOrder()

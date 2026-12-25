@@ -4,7 +4,6 @@ import android.content.Context
 import com.mohammeduzair.easypick.core.network.BuildConfig
 import com.mohammeduzair.easypick.core.network.HeadersInterceptor
 import com.mohammeduzair.easypick.core.network.InstallationTokenInterceptor
-import com.mohammeduzair.easypick.core.network.LocalWriteInterceptor
 import com.mohammeduzair.easypick.core.network.PickRemoteDataSource
 import com.mohammeduzair.easypick.core.network.PicksApi
 import com.mohammeduzair.easypick.core.network.RetrofitPickDataSource
@@ -60,10 +59,9 @@ internal object NetworkModule {
     fun client(
         @AppVersion appVersion: String,
         token: InstallationTokenInterceptor,
-        localWrites: LocalWriteInterceptor,
     ): OkHttpClient {
         val level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.HEADERS else HttpLoggingInterceptor.Level.NONE
-        return createClient(HeadersInterceptor(appVersion), token, createLogging(level), localWrites)
+        return createClient(HeadersInterceptor(appVersion), token, createLogging(level))
     }
 
     @Provides
@@ -113,19 +111,17 @@ internal fun createJson(): Json =
         explicitNulls = false
     }
 
-/** The interceptors run in this order; the one that answers writes comes last, so the others see every request. */
+/** The interceptors run in this order, so the log comes last and sees the request as it is sent. */
 internal fun createClient(
     headers: Interceptor,
     token: Interceptor,
     logging: Interceptor,
-    localWrites: Interceptor,
 ): OkHttpClient =
     OkHttpClient
         .Builder()
         .addInterceptor(headers)
         .addInterceptor(token)
         .addInterceptor(logging)
-        .addInterceptor(localWrites)
         .build()
 
 internal fun createLogging(

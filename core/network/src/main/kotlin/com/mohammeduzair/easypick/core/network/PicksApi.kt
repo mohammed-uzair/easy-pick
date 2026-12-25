@@ -13,28 +13,28 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 internal interface PicksApi {
-    @PUT("depots/{depot}/routes/{route}/lock.put.json")
+    @PUT("depots/{depot}/routes/{route}/lock")
     suspend fun lock(
         @Path("depot") depotCode: String,
         @Path("route") routeNumber: Int,
         @Query("date") date: LocalDate,
     ): RouteDto
 
-    @DELETE("depots/{depot}/routes/{route}/lock.delete.json")
+    @DELETE("depots/{depot}/routes/{route}/lock")
     suspend fun unlock(
         @Path("depot") depotCode: String,
         @Path("route") routeNumber: Int,
         @Query("date") date: LocalDate,
     )
 
-    @GET("depots/{depot}/routes/{route}/products.json")
+    @GET("depots/{depot}/routes/{route}/products")
     suspend fun products(
         @Path("depot") depotCode: String,
         @Path("route") routeNumber: Int,
         @Query("date") date: LocalDate,
     ): ProductListDto
 
-    @PUT("depots/{depot}/routes/{route}/picks.put.json")
+    @PUT("depots/{depot}/routes/{route}/picks")
     suspend fun submit(
         @Path("depot") depotCode: String,
         @Path("route") routeNumber: Int,

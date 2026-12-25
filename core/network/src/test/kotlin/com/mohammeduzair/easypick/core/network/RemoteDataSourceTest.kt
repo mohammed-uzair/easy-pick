@@ -20,7 +20,6 @@ import com.mohammeduzair.easypick.core.model.TicketNumber
 import com.mohammeduzair.easypick.core.model.TicketType
 import com.mohammeduzair.easypick.core.network.di.createJson
 import com.mohammeduzair.easypick.core.network.di.createRetrofit
-import com.mohammeduzair.easypick.core.network.dto.HealthDto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
@@ -64,8 +63,7 @@ private class Sources(
     val json = createJson()
     private val retrofit =
         createRetrofit(baseUrl, OkHttpClient.Builder().readTimeout(200.milliseconds.toJavaDuration()).build(), json)
-    val routesApi: RoutesApi = retrofit.create()
-    val routes = RetrofitRouteDataSource(routesApi, json)
+    val routes = RetrofitRouteDataSource(retrofit.create(), json)
     val picks = RetrofitPickDataSource(retrofit.create(), json)
     val statistics = RetrofitStatisticsDataSource(retrofit.create(), json)
     val tickets = RetrofitTicketDataSource(retrofit.create(), json, "2.0.0")
@@ -107,7 +105,6 @@ private val product =
 
 private val endpoints =
     listOf(
-        Endpoint("health", """{"status":"UP"}""", HealthDto("UP"), { safeApiCall(json) { routesApi.health() } }),
         Endpoint("routes", """{"routes":[$ROUTE]}""", listOf(route), { routes.routes("101", DATE, null) }),
         Endpoint(
             "statuses",
@@ -321,9 +318,34 @@ class RemoteDataSourceTest {
             sources.statistics.papersSaved("205", DATE.minus(7, DateTimeUnit.DAY), DATE)
 
             assertThat(rule.server.takeRequest().target)
-                .isEqualTo("/depots/205/routes.json?date=2026-12-23&group=DAIRY")
+                .isEqualTo("/depots/205/routes?date=2026-12-23&group=DAIRY")
             assertThat(rule.server.takeRequest().target)
-                .isEqualTo("/depots/205/statistics/papers-saved.json?from=2026-12-16&to=2026-12-23")
+                .isEqualTo("/depots/205/statistics/papers-saved?from=2026-12-16&to=2026-12-23")
+        }
+
+    @Test
+    fun `every call uses its method and path of the API`() =
+        runTest {
+            val sent =
+                endpoints.map { endpoint ->
+                    rule.server.enqueue(MockResponse(code = 500))
+                    endpoint.call(sources)
+                    val request = rule.server.takeRequest()
+                    "${request.method} ${request.url.encodedPath}"
+                }
+
+            assertThat(sent)
+                .containsExactly(
+                    "GET /depots/101/routes",
+                    "GET /depots/101/route-statuses",
+                    "GET /depots/101/routes/129",
+                    "PUT /depots/101/routes/129/lock",
+                    "DELETE /depots/101/routes/129/lock",
+                    "GET /depots/101/routes/129/products",
+                    "PUT /depots/101/routes/129/picks",
+                    "GET /depots/101/statistics/papers-saved",
+                    "POST /tickets",
+                ).inOrder()
         }
 
     @Test

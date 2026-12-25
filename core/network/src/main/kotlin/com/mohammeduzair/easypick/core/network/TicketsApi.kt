@@ -9,7 +9,7 @@ import retrofit2.http.Part
 
 internal interface TicketsApi {
     @Multipart
-    @POST("tickets.post.json")
+    @POST("tickets")
     suspend fun create(
         @Part("ticket") ticket: TicketDto,
         @Part files: List<MultipartBody.Part>,

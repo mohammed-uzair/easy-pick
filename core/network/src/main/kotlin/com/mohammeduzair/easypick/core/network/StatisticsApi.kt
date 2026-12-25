@@ -7,7 +7,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 internal interface StatisticsApi {
-    @GET("depots/{depot}/statistics/papers-saved.json")
+    @GET("depots/{depot}/statistics/papers-saved")
     suspend fun papersSaved(
         @Path("depot") depotCode: String,
         @Query("from") from: LocalDate,

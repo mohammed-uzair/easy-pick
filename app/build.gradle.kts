@@ -1,3 +1,4 @@
+import com.android.build.api.variant.BuildConfigField
 import java.util.Properties
 
 plugins {
@@ -31,6 +32,10 @@ val appVersion: String = Properties().apply { load(versionText.reader()) }.getPr
 val versionParts = appVersion.split(".").map(String::toInt)
 require(versionParts.size == 3 && versionParts.drop(1).all { it < 100 }) { "Not a version: $appVersion" }
 
+// The server's address is built into the app, so moving to another host needs an app update.
+val stagingUrl = "https://http--api-staging--7sq2hp7nfwmn.code.run/v1/"
+val productionUrl = "https://http--api--7sq2hp7nfwmn.code.run/v1/"
+
 android {
     namespace = "com.mohammeduzair.easypick"
     buildFeatures.buildConfig = true
@@ -52,6 +57,13 @@ android {
     }
     // Libraries bring many more languages; the app has these two.
     androidResources.localeFilters += listOf("en", "ar")
+}
+// Set per variant, so the build types the baseline profile plugin adds get an address too.
+androidComponents {
+    onVariants { variant ->
+        val url = if (variant.buildType == "release") productionUrl else stagingUrl
+        variant.buildConfigFields?.put("API_URL", BuildConfigField("String", "\"$url\"", null))
+    }
 }
 // Device tests run in a workflow of their own; compiling them here catches one that no longer builds.
 tasks.named("qualityFull") { dependsOn("assembleDebugAndroidTest") }
