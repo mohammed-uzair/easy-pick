@@ -18,8 +18,7 @@ internal data class StoredToken(
 internal object StoredTokenSerializer : Serializer<StoredToken> {
     override val defaultValue = StoredToken(null)
 
-    override suspend fun readFrom(input: InputStream) =
-        StoredToken(input.readBytes().decodeToString().ifEmpty { null })
+    override suspend fun readFrom(input: InputStream) = StoredToken(input.readBytes().decodeToString().ifEmpty { null })
 
     override suspend fun writeTo(
         t: StoredToken,
