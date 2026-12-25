@@ -19,6 +19,7 @@ import com.mohammeduzair.easypick.core.testing.testPick
 import com.mohammeduzair.easypick.core.testing.testProduct
 import com.mohammeduzair.easypick.core.testing.testRoute
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
@@ -129,6 +130,42 @@ class OfflineFirstPickingRepositoryTest {
             assertThat(products().map { it.pick?.quantity })
                 .containsExactly(Quantity(1, 0), Quantity(1, 0))
                 .inOrder()
+        }
+
+    @Test
+    fun `a stored sent pick stays while another product has an unsent one`() =
+        runTest {
+            fixture.givenStored(products = listOf(bread.withSentPick(1), milk))
+            picking.savePick(ROUTE, 1002, Quantity(2, 0))
+
+            listOf(listOf(bread.withSentPick(3), milk), listOf(bread, milk)).forEach {
+                fixture.api.setProducts(ROUTE, it)
+                picking.refreshProducts(ROUTE)
+
+                assertThat(products().map { product -> product.pick?.quantity })
+                    .containsExactly(Quantity(1, 0), Quantity(2, 0))
+                    .inOrder()
+            }
+        }
+
+    @Test
+    fun `an answer older than a submission that finished meanwhile does not undo it`() =
+        runTest {
+            fixture.givenStored(products = listOf(bread.withSentPick(1), milk))
+            fixture.routes.claim(ROUTE)
+            // The answer is decided before the action runs, so it still has the old amount.
+            fixture.api.onCall(Endpoint.PRODUCTS) {
+                runBlocking {
+                    picking.savePick(ROUTE, 1001, Quantity(2, 0))
+                    picking.submit(ROUTE)
+                    fixture.worker().doWork()
+                }
+            }
+
+            picking.refreshProducts(ROUTE)
+
+            assertThat(pending()).isEmpty()
+            assertThat(products().first().pick?.quantity).isEqualTo(Quantity(2, 0))
         }
 
     private fun Product.withSentPick(crates: Int) = copy(pick = testPick(Quantity(crates, 0), sent = true))

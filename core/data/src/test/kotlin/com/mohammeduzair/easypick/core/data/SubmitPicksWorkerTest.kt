@@ -106,15 +106,16 @@ class SubmitPicksWorkerTest {
         }
 
     @Test
-    fun `a refresh that answers the old status after a submit keeps the new status`() =
+    fun `a refresh that answers the old status overlapping a submit changes nothing on screen`() =
         runTest {
             givenSubmitted()
             // Old status, but the claim stays, or the server would refuse the submit.
             fixture.api.setRoutes(listOf(testRoute(ROUTE, lock = RouteLock.HELD_BY_ME)))
             fixture.routes.refreshStatuses()
             assertThat(route().status).isEqualTo(RouteStatus.SERVING)
-            fixture.worker().doWork()
-            // The server answers as if the submit had not reached it yet.
+            // The server answers as if the submit had not reached it yet, and the answer arrives after it.
+            fixture.api.onCall(Endpoint.PRODUCTS) { runBlocking { fixture.worker().doWork() } }
+            picking.refreshProducts(ROUTE)
             fixture.api.setRoutes(listOf(testRoute(ROUTE)))
 
             fixture.routes.refreshStatuses()
