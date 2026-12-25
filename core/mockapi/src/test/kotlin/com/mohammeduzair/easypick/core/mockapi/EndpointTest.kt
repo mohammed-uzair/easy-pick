@@ -39,9 +39,21 @@ class EndpointTest {
         val routes = both("GET", "depots/101/routes")
         val statuses = both("GET", "depots/101/route-statuses")
 
-        routes.forEach { assertThat(it.entry("routes", 129).getValue("name").jsonPrimitive.content).isNotEmpty() }
+        routes.forEach {
+            assertThat(
+                it
+                    .entry("routes", 129)
+                    .getValue("name")
+                    .jsonPrimitive.content,
+            ).isNotEmpty()
+        }
         statuses.forEach {
-            assertThat(it.entry("statuses", 114).getValue("lock").jsonPrimitive.content).isEqualTo("HELD_BY_OTHER")
+            assertThat(
+                it
+                    .entry("statuses", 114)
+                    .getValue("lock")
+                    .jsonPrimitive.content,
+            ).isEqualTo("HELD_BY_OTHER")
         }
     }
 

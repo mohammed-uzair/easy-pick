@@ -57,16 +57,31 @@ internal class MockState {
         body: String,
     ): Answer =
         when (match.endpoint) {
-            Endpoint.HEALTH -> ok(buildJsonObject { put("status", "UP") })
-            Endpoint.ROUTES -> ok(buildJsonObject { put("routes", JsonArray(routes.values.map { it.toJson() })) })
-            Endpoint.ROUTE_STATUSES ->
+            Endpoint.HEALTH -> {
+                ok(buildJsonObject { put("status", "UP") })
+            }
+
+            Endpoint.ROUTES -> {
+                ok(buildJsonObject { put("routes", JsonArray(routes.values.map { it.toJson() })) })
+            }
+
+            Endpoint.ROUTE_STATUSES -> {
                 ok(buildJsonObject { put("statuses", JsonArray(routes.values.map { it.toStatusJson() })) })
-            Endpoint.PAPERS_SAVED -> ok(papersSavedJson(papersSaved))
-            Endpoint.TICKET -> ticket(method)
-            Endpoint.ROUTE, Endpoint.PRODUCTS, Endpoint.LOCK, Endpoint.UNLOCK, Endpoint.SUBMIT ->
+            }
+
+            Endpoint.PAPERS_SAVED -> {
+                ok(papersSavedJson(papersSaved))
+            }
+
+            Endpoint.TICKET -> {
+                ticket(method)
+            }
+
+            Endpoint.ROUTE, Endpoint.PRODUCTS, Endpoint.LOCK, Endpoint.UNLOCK, Endpoint.SUBMIT -> {
                 routes[match.routeNumber]
                     ?.let { onRoute(match.endpoint, it, body) }
                     ?: problem(HttpURLConnection.HTTP_NOT_FOUND, ApiErrorCode.ROUTE_NOT_FOUND)
+            }
         }
 
     private fun onRoute(
@@ -75,26 +90,41 @@ internal class MockState {
         body: String,
     ): Answer =
         when (endpoint) {
-            Endpoint.LOCK -> lock(route)
-            Endpoint.UNLOCK -> unlock(route)
-            Endpoint.SUBMIT -> submit(route, body)
-            Endpoint.PRODUCTS ->
+            Endpoint.LOCK -> {
+                lock(route)
+            }
+
+            Endpoint.UNLOCK -> {
+                unlock(route)
+            }
+
+            Endpoint.SUBMIT -> {
+                submit(route, body)
+            }
+
+            Endpoint.PRODUCTS -> {
                 ok(
                     buildJsonObject {
                         put("routeNumber", route.number)
                         put("products", JsonArray(products(route.number).map { it.toJson() }))
                     },
                 )
-            else -> ok(route.toJson())
+            }
+
+            else -> {
+                ok(route.toJson())
+            }
         }
 
     private fun lock(route: Route): Answer =
         when {
-            route.status == RouteStatus.SERVED ->
+            route.status == RouteStatus.SERVED -> {
                 problem(HttpURLConnection.HTTP_CONFLICT, ApiErrorCode.ROUTE_ALREADY_SERVED)
+            }
 
-            route.lock == RouteLock.HELD_BY_OTHER ->
+            route.lock == RouteLock.HELD_BY_OTHER -> {
                 problem(HttpURLConnection.HTTP_CONFLICT, ApiErrorCode.ROUTE_LOCKED)
+            }
 
             else -> {
                 if (route.lock != RouteLock.HELD_BY_ME) statusBeforeLock[route.number] = route.status
@@ -133,16 +163,25 @@ internal class MockState {
         val status = routeStatusAfterSubmit(updated.map { it.pick?.status ?: PickStatus.NOT_PICKED })
         val replay = accepted[route.number]?.takeIf { it.picks == picks }
         return when {
-            !known.map { it.number }.containsAll(picks.keys) ->
+            !known.map { it.number }.containsAll(picks.keys) -> {
                 problem(UNPROCESSABLE, ApiErrorCode.UNKNOWN_PRODUCT)
+            }
 
-            status == null -> problem(UNPROCESSABLE, ApiErrorCode.NOTHING_PICKED)
-            replay != null -> replay.answer
-            route.lock == RouteLock.HELD_BY_OTHER ->
+            status == null -> {
+                problem(UNPROCESSABLE, ApiErrorCode.NOTHING_PICKED)
+            }
+
+            replay != null -> {
+                replay.answer
+            }
+
+            route.lock == RouteLock.HELD_BY_OTHER -> {
                 problem(HttpURLConnection.HTTP_CONFLICT, ApiErrorCode.ROUTE_LOCKED)
+            }
 
-            route.lock != RouteLock.HELD_BY_ME ->
+            route.lock != RouteLock.HELD_BY_ME -> {
                 problem(HttpURLConnection.HTTP_CONFLICT, ApiErrorCode.LOCK_REQUIRED)
+            }
 
             else -> {
                 products[route.number] = updated
