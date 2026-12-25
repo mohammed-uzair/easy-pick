@@ -58,7 +58,7 @@ flowchart LR
 - Routes, products and picks are read from Room only; the network writes into it. Statistics come from the server only, and settings from DataStore.
 - Repository calls that use the network return `Outcome<T>`, a success or a typed `AppError`, instead of throwing. Local writes, such as saving a pick or a setting, do not.
 - A submitted route is stored first and sent by a worker when there is a connection.
-- The app calls a hosted server over REST and JSON. `:app` sets the address per build type: `release` uses production, all other build types use staging. Claims, picks and tickets are sent there.
+- The app calls a hosted server over REST and JSON. `:app` sets the address per build type: `release` uses production, all other build types use staging. Claims, picks and tickets are sent there, and the server counts the paper saved. Requests carry an anonymous installation token, not a device identifier ([decision 8](decisions/0008-hosted-server.md)).
 - Tests use `:core:mockapi` instead, a server that starts with the data in [`mock-api`](../mock-api).
 
 ## Screens and navigation
@@ -75,7 +75,7 @@ flowchart LR
 
 ## Quality gates
 
-`qualityFull` runs in CI on every push to `main` and every pull request: formatting (Spotless, ktlint), detekt with Compose rules, Android Lint with warnings as errors, module rules, unit tests, screenshot checks (Roborazzi), line coverage of at least 80 % on domain, data, network, storage and view models, and debug and release builds. CI also fails on stale dependency lock files. Device tests of the online and offline picking journeys run on an API 37 emulator for every pull request, every push to `main` and on demand, and on Sundays on three virtual and one physical device in Firebase Test Lab. The leak check runs on the emulator only. GitHub turns a schedule off after 60 days without activity in the repository, and it is turned on again under Actions. The detailed Test Lab results stay for 90 days in the Firebase project.
+`qualityFull` runs in CI on every push to `main` and every pull request: formatting (Spotless, ktlint), detekt with Compose rules, Android Lint with warnings as errors, module rules, unit tests, screenshot checks (Roborazzi), line coverage of at least 80 % on domain, data, network, storage and view models, and debug and release builds. CI also fails on stale dependency lock files, on code that reads the system time outside its module, and on a static or fake server in shipped code (`config/check-no-mocks.sh`). Device tests of the online and offline picking journeys run on an API 37 emulator for every pull request, every push to `main` and on demand, and on Sundays on three virtual and one physical device in Firebase Test Lab. The Test Lab job is skipped unless the GitHub variable `TEST_LAB_PROJECT_ID` is set; it signs in with `TEST_LAB_WIF_PROVIDER` and `TEST_LAB_SERVICE_ACCOUNT`. The leak check runs on the emulator only. GitHub turns a schedule off after 60 days without activity in the repository, and it is turned on again under Actions. The detailed Test Lab results stay for 90 days in the Firebase project.
 
 ## Decisions
 

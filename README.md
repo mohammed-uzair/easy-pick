@@ -33,7 +33,7 @@ You need JDK 25, the Android SDK with `ANDROID_HOME` pointing to it (licences ac
 git clone https://github.com/mohammed-uzair/easy-pick.git && cd easy-pick && ./gradlew :app:installDebug
 ```
 
-Open **Easy Pick** on the device. It shows invented data for depot 101 from the Easy Pick server, so the first start needs a network. Release builds use the production server, all other builds, including this one, use staging. Claims, submitted picks and problem reports are sent there, so don't enter anything private. No account or key is needed.
+Open **Easy Pick** on the device. It shows invented data for depot 101 from the Easy Pick server, so the first start needs a network. Release builds use the production server, all other builds, including this one, use staging. Claims, submitted picks and problem reports are sent there, so don't enter anything private. No account or key is needed: the server gives each installation an anonymous token.
 
 ## Links
 
@@ -139,6 +139,8 @@ You need a current Android Studio and JDK 25. Use the Gradle wrapper. See [contr
 **Firebase.** Put your own `google-services.json` into `app/` to send analytics. The file must register both `com.mohammeduzair.easypick` and `com.mohammeduzair.easypick.debug`, or the debug build fails. Without the file nothing goes to Firebase; debug builds write events to the log.
 
 **Code analysis.** CI sends each push to `main` to [SonarQube Cloud](https://sonarcloud.io), with the coverage of the rules, data, network, storage and view models. The job signs in with its GitHub identity, so no token is stored; it needs secretless analysis enabled for the SonarQube Cloud organisation. Forks skip it. To run it in your own copy, change the organisation, project key and repository name in [`build.gradle.kts`](build.gradle.kts) and [`ci.yml`](.github/workflows/ci.yml).
+
+**Test Lab.** The weekly device tests run only where the GitHub variable `TEST_LAB_PROJECT_ID` is set, and sign in with `TEST_LAB_WIF_PROVIDER` and `TEST_LAB_SERVICE_ACCOUNT`.
 
 **Mixpanel.** Set `MIXPANEL_TOKEN` as a Gradle property or an environment variable to send events there. Without it nothing goes to Mixpanel.
 

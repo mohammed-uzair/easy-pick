@@ -6,6 +6,7 @@ Network coverage in a warehouse can be patchy. Picked quantities must not get lo
 ## Decision
 - Room is the only source for routes, products and picks; refreshes write into it. Statistics come from the network and settings from DataStore.
 - What the user did lives in separate tables. A refresh never overwrites unsent work.
+- Writes go to the [hosted server](0008-hosted-server.md). It decides who holds a route and counts the paper saved.
 - Sent picks follow the server once nothing on the route waits to be sent.
 - Submissions go into an outbox and are sent by WorkManager, which retries connection and server failures.
 - A refused submission is marked as failed and keeps its picks.
