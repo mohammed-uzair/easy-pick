@@ -75,7 +75,7 @@ flowchart LR
 
 ## Quality gates
 
-`qualityFull` runs in CI on every push to `main` and every pull request: formatting (Spotless, ktlint), detekt with Compose rules, Android Lint with warnings as errors, module rules, unit tests, screenshot checks (Roborazzi), line coverage of at least 80 % on domain, data, network, storage and view models, and debug and release builds. CI also fails on stale dependency lock files. Device tests of the online and offline picking journeys run on every pull request, on every push to `main`, weekly and on demand.
+`qualityFull` runs in CI on every push to `main` and every pull request: formatting (Spotless, ktlint), detekt with Compose rules, Android Lint with warnings as errors, module rules, unit tests, screenshot checks (Roborazzi), line coverage of at least 80 % on domain, data, network, storage and view models, and debug and release builds. CI also fails on stale dependency lock files. Device tests of the online and offline picking journeys run on an API 37 emulator for every pull request, every push to `main` and on demand, and on Sundays on three virtual and one physical device in Firebase Test Lab. The leak check runs on the emulator only. GitHub turns a schedule off after 60 days without activity in the repository, and it is turned on again under Actions. The detailed Test Lab results stay for 90 days in the Firebase project.
 
 ## Decisions
 
