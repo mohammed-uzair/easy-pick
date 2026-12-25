@@ -37,7 +37,7 @@ Left out to keep the picture readable:
 - `:app` also depends directly on the other `:core` modules, except `:core:testing` and `:core:mockapi`.
 - `:core:scanner` holds the camera barcode scanner. The routes and picking features open it through a key in `:core:navigation` and get the text back, without depending on the module.
 - Most modules use `:core:model` and `:core:common` (dispatchers, scopes, small helpers) directly.
-- `:core:testing` (fakes and test helpers) and `:core:mockapi` (mock API server) are used by tests only. `:baselineprofile` profiles `:app`.
+- `:core:testing` (fakes and test helpers) and `:core:mockapi` (the mock API server of all tests, on the JVM and on a device) are used by tests only. `:baselineprofile` profiles `:app`.
 
 The `checkModuleDependencies` task, part of the quality gates, fails when a module uses one it must not know. A feature can't see another feature, or the network, database or data modules.
 
