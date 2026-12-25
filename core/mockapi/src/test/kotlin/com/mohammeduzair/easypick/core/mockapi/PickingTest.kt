@@ -122,6 +122,18 @@ class PickingTest {
     }
 
     @Test
+    fun `the same picks after a new claim are submitted again`() {
+        api.claim(FREE_ROUTE)
+        api.submit(FREE_ROUTE, 1 to 1)
+        api.claim(FREE_ROUTE)
+
+        val reply = api.submit(FREE_ROUTE, 1 to 1)
+
+        assertThat(reply.status).isEqualTo(200)
+        assertThat(state(FREE_ROUTE)).isEqualTo("PARTIALLY_SERVED" to "FREE")
+    }
+
+    @Test
     fun `a submit without the lock is refused`() {
         api.submit(FREE_ROUTE, 1 to 2).assertProblem(409, "LOCK_REQUIRED")
 

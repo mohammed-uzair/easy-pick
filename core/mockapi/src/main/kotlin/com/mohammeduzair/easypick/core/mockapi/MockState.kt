@@ -130,6 +130,8 @@ internal class MockState {
                 if (route.lock != RouteLock.HELD_BY_ME) statusBeforeLock[route.number] = route.status
                 val locked = route.copy(status = RouteStatus.SERVING, lock = RouteLock.HELD_BY_ME)
                 routes[route.number] = locked
+                // A new claim starts over: the same picks sent again are a new submit, not a retry.
+                accepted.remove(route.number)
                 ok(locked.toJson())
             }
         }
