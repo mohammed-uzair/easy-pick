@@ -128,6 +128,8 @@ class OfflineFirstRouteRepositoryTest {
             fixture.givenStored()
             routes.claim(ROUTE)
             fixture.source.emit(AppSettings(salesDate = TODAY.plusDays(1)))
+            // The mock holds one set of routes for all dates; on the new date the route is free.
+            fixture.api.setRoutes(listOf(testRoute(ROUTE)))
 
             routes.refreshRoutes()
 
