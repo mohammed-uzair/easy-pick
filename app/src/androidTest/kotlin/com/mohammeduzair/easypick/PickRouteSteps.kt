@@ -46,13 +46,13 @@ internal fun Robot.skipOnboarding() {
     click(text(OnboardingR.string.onboarding_skip))
 }
 
-/** From the route list, where the route has [status], to its product list. */
+/** From the route list, where the route has [status] and maybe a note about its picks, to its product list. */
 internal fun Robot.claimRoute(
     @StringRes status: Int,
+    @StringRes sync: Int? = null,
 ) {
-    val row = text(RoutesR.string.routes_row_spoken, ROUTE, ROUTE_NAME, text(status))
-    scrollToDescribed(row)
-    clickDescribed(row)
+    seeRoute(status, sync)
+    clickDescribed(routeRow(status, sync))
     click(text(RoutesR.string.routes_claim_confirm))
 }
 
@@ -75,12 +75,32 @@ internal fun Robot.finishRoute() {
 
 /** The route list shows the route claimed and its picks not sent yet. */
 internal fun Robot.seeRouteWaitingToSync() {
-    val row = text(RoutesR.string.routes_row_spoken, ROUTE, ROUTE_NAME, text(UiR.string.status_in_progress))
-    scrollToDescribed(text(RoutesR.string.routes_row_spoken_sync, row, text(RoutesR.string.routes_waiting_to_sync)))
+    seeRoute(UiR.string.status_in_progress, RoutesR.string.routes_waiting_to_sync)
 }
 
 internal fun Robot.seeRoutePartiallyServed() {
-    scrollToDescribed(text(RoutesR.string.routes_row_spoken, ROUTE, ROUTE_NAME, text(UiR.string.status_partial)))
+    seeRoute(UiR.string.status_partial)
+}
+
+/** Scrolls the route list to the route with exactly this [status] and note about its picks. */
+internal fun Robot.seeRoute(
+    @StringRes status: Int,
+    @StringRes sync: Int? = null,
+) {
+    scrollToDescribed(routeRow(status, sync))
+}
+
+/** From the product list back to the route list, when no picks are waiting to be confirmed. */
+internal fun Robot.leaveProducts() {
+    clickDescribed(text(PickingR.string.products_back))
+}
+
+private fun Robot.routeRow(
+    @StringRes status: Int,
+    @StringRes sync: Int?,
+): String {
+    val row = text(RoutesR.string.routes_row_spoken, ROUTE, ROUTE_NAME, text(status))
+    return if (sync == null) row else text(RoutesR.string.routes_row_spoken_sync, row, text(sync))
 }
 
 private fun Robot.openProduct(pick: Pick) {
