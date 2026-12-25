@@ -99,7 +99,7 @@ The diagram shows the main dependencies. `:app` also uses the other core modules
 | What | How |
 |---|---|
 | Domain rules, repositories, sync | JUnit unit tests, with fakes from `:core:testing` |
-| HTTP and error handling | MockWebServer |
+| HTTP and error handling | MockWebServer, with `:core:mockapi` as the mock API server of all tests |
 | View models and state | JUnit and Turbine |
 | Screens | Compose UI tests on the JVM with Robolectric |
 | Appearance | Roborazzi screenshot checks, including dark theme, Arabic and large text |

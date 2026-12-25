@@ -1,26 +1,18 @@
 # Network tests
 
 ## The server
-MockWebServer serves the static files of `mock-api/v1/`; single paths can be replaced.
+`:core:mockapi` is the mock API server of all tests. `MockApi` starts with the data of `mock-api/v1/`, remembers claims and submits, and its `close()` fails the test when a request matched no endpoint. A module's tests add `testImplementation(project(":core:mockapi"))`; device tests also replace `BaseUrlModule` with a module that provides `MockApi.baseUrl`.
 
-`core/network/src/test/kotlin/com/mohammeduzair/easypick/core/network/MockApiServer.kt`
+`core/network/src/test/kotlin/com/mohammeduzair/easypick/core/network/RemoteSourcesOverMockApiTest.kt`
 ```kotlin
-internal class MockApiServer(
-    private val replaced: Map<String, MockResponse> = emptyMap(),
-) : Dispatcher() {
-    val requests = mutableListOf<RecordedRequest>()
-
-    override fun dispatch(request: RecordedRequest): MockResponse {
-        requests += request
-        val path = request.url.encodedPath.removePrefix("/")
-        val file = File(mockApi, path)
-        return replaced[path]
-            ?: if (file.isFile) {
-                MockResponse(
-                    body = file.readText(),
-                )
-            } else {
+class RemoteSourcesOverMockApiTest {
+    private val api = MockApi()
+    private val date = LocalDate.of(2026, 12, 23)
+    private val json = createJson()
+    private val retrofit = createRetrofit(api.baseUrl, OkHttpClient(), json)
 ```
+
+A test that needs one exact answer per call queues it on a `MockWebServerRule` instead, as `RemoteDataSourceTest` does.
 
 ## The sources under test
 A short read timeout keeps the timeout test fast.
