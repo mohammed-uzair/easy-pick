@@ -23,7 +23,7 @@ internal class HeadersInterceptor(
 ```kotlin
 internal interface TicketsApi {
     @Multipart
-    @POST("tickets.post.json")
+    @POST("tickets")
     suspend fun create(
         @Part("ticket") ticket: TicketDto,
         @Part files: List<MultipartBody.Part>,

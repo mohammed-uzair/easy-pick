@@ -23,13 +23,17 @@ Each feature adds its entries to a Hilt set, so `:app` doesn't list screens.
 internal object RoutesNavigation {
     @Provides
     @IntoSet
-    fun entries(): EntryBuilder =
+    fun entries(pending: PendingRouteLink): EntryBuilder =
         { navigator ->
             entry<RoutesKey> {
-                RoutesRoute(onOpenProducts = { number -> navigator.navigate(ProductsKey(number)) })
-            }
-        }
-}
+                val viewModel = hiltViewModel<RoutesViewModel>()
+                ScanResultEffect(ScanPurpose.ROUTE) { code -> viewModel.onIntent(RoutesIntent.CodeScanned(code)) }
+                // ...
+                RoutesRoute(
+                    onOpenProducts = { number -> navigator.navigate(ProductsKey(number)) },
+                    onOpenScanner = { navigator.navigate(ScannerKey(ScanPurpose.ROUTE)) },
+                    viewModel = viewModel,
+                )
 ```
 
 ## ViewModel with a key
@@ -42,16 +46,17 @@ internal class ProductsViewModel
     @AssistedInject
     constructor(
         @Assisted private val routeNumber: Int,
-        private val routes: RouteRepository,
-        private val pickingRepository: PickingRepository,
-        private val settingsRepository: SettingsRepository,
+        repositories: ProductsRepositories,
         private val visibleOrder: VisibleProductOrder,
+        private val feedback: FeedbackPlayer,
+        private val tracker: AnalyticsTracker,
+        private val savedState: SavedStateHandle,
     ) : MviViewModel<ProductsState, ProductsIntent, ProductsEffect>() {
 ```
 
 `feature/picking/src/main/kotlin/com/mohammeduzair/easypick/feature/picking/ProductsNavigation.kt`
 ```kotlin
-entry<ProductsKey> { key ->
+) { key ->
     val viewModel =
         hiltViewModel<ProductsViewModel, ProductsViewModel.Factory>(
             creationCallback = { factory -> factory.create(key.routeNumber) },
@@ -60,16 +65,18 @@ entry<ProductsKey> { key ->
 ```
 
 ## Bottom sheet
-Mark the entry; `:app` already installs the strategy, and the content creates no sheet of its own. No merged screen is a sheet yet, so the entry sample is from the reference build.
+Mark the entry; `:app` already installs the strategy, and the content creates no sheet of its own. `detailPane()` shows the same entry beside the list on a wide screen.
 
 `core/navigation/src/main/kotlin/com/mohammeduzair/easypick/core/navigation/BottomSheetSceneStrategy.kt`
 ```kotlin
 fun bottomSheet(): Map<String, Any> = metadata { put(BottomSheetKey, ModalBottomSheetProperties()) }
 ```
 
-`.revamp/reference-build/feature/depots/src/main/kotlin/com/mohammeduzair/easypick/feature/depots/DepotsNavigation.kt`
+`feature/picking/src/main/kotlin/com/mohammeduzair/easypick/feature/picking/pick/PickNavigation.kt`
 ```kotlin
-entry<DepotActionsKey>(metadata = BottomSheetSceneStrategy.bottomSheet()) { key ->
-    DepotActionsSheet(key.code, onClose = navigator::goBack)
-}
+entry<PickKey>(
+    // One view model per route, so that another product doesn't start the sheet anew.
+    clazzContentKey = { key -> "pick_${key.routeNumber}" },
+    metadata = detailPane() + BottomSheetSceneStrategy.bottomSheet(),
+) { key ->
 ```

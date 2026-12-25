@@ -1,6 +1,6 @@
 ---
 name: run-app
-description: Runs Easy Pick on an emulator - start it, install the debug build, open the app, tap by text, take screenshots and read the app's log. Use when a change has to be seen on a device, a demo check is due, or the user asks to run or screenshot the app.
+description: Runs Easy Pick on an emulator - start it, install the debug build, open the app, tap by text, take screenshots and read the app's log. Use when a change has to be seen on a device, a merged change has to be checked, or the user asks to run or screenshot the app.
 model: claude-sonnet-5-6
 effort: medium
 ---
@@ -20,7 +20,7 @@ Save screenshots in your scratchpad if you have one: set `OUT` to it. Never save
 Run `adb devices`. If an emulator is listed as `device`, use it and leave it running at the end. Otherwise start one, and remember that you did:
 
 ```bash
-nohup emulator -avd Pixel_10_Pro -no-window -no-audio -no-boot-anim -no-snapshot-save > "$OUT/emulator.log" 2>&1 &
+nohup emulator -avd Pixel_10_Pro -gpu host -no-window -no-audio -no-boot-anim -no-snapshot-save > "$OUT/emulator.log" 2>&1 &
 adb wait-for-device
 until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 5; done
 sleep 15; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
@@ -32,7 +32,7 @@ With more than one device attached, also `export ANDROID_SERIAL=<serial from adb
 Run inside the checkout you want to see. A subagent doesn't build: it runs only the `adb install` part on the APK the main session built, and reports if there is none.
 
 ```bash
-"$H/.revamp/bin/verify.sh" gradle :app:assembleDebug && adb install -r "$(git rev-parse --show-toplevel)/app/build/outputs/apk/debug/app-debug.apk"
+"$H/.claude/bin/verify.sh" gradle :app:assembleDebug && adb install -r "$(git rev-parse --show-toplevel)/app/build/outputs/apk/debug/app-debug.apk"
 ```
 
 Builds are queued one at a time: a waiting command is normal, so don't start a second one; run long ones in the background.

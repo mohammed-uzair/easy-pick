@@ -116,10 +116,10 @@ A ViewModel built on fakes tests the Route without Hilt.
 val viewModel = RoutesViewModel(routes, FakePickingRepository(), FakeSettingsRepository(), SavedStateHandle())
 val opened = mutableListOf<Int>()
 composeRule.setContent {
-    EasyPickTheme { RoutesRoute(onOpenProducts = opened::add, viewModel = viewModel) }
+    EasyPickTheme { RoutesRoute(onOpenProducts = opened::add, onOpenScanner = {}, viewModel = viewModel) }
 }
 
-tap("129 - Harbour")
+row("Route 129, Harbour").performClick()
 tap("Serve")
 composeRule.waitForIdle()
 ```

@@ -1,6 +1,6 @@
 ---
 name: write-tests
-description: Writes tests for Easy Pick that fail when behaviour breaks - state function, ViewModel, UI interaction and screenshot tests - with the helpers in core testing, and records and checks golden images. Use when a task card asks for tests, a screen or ViewModel changed, or a screenshot check fails.
+description: Writes tests for Easy Pick that fail when behaviour breaks - state function, ViewModel, UI interaction and screenshot tests - with the helpers in core testing, and records and checks golden images. Use when a ticket asks for tests, a screen or ViewModel changed, or a screenshot check fails.
 model: claude-sonnet-5-6
 effort: medium
 ---
@@ -12,7 +12,7 @@ Compiled examples: `$H/feature/routes/src/test/`. The code to copy is in [refere
 
 File paths above the code blocks in the reference files are relative to `$H`.
 
-In a batch, or as a subagent, write the tests but run nothing: no `verify.sh`, no recording, no break-and-see-fail run. The one batch build runs them and records the images; then open every PNG of your module and commit it with your paths. Make sure by reading that each test asserts what its line protects; the reviewer checks that.
+A subagent writes the tests but runs nothing: no `verify.sh`, no recording, no break-and-see-fail run. The main session runs them and records the images; then open every PNG of your module and commit it. Make sure by reading that each test asserts what its line protects; the reviewer checks that.
 
 ## Which test
 | Question | Test | Runs on |
@@ -22,22 +22,24 @@ In a batch, or as a subagent, write the tests but run nothing: no `verify.sh`, n
 | Does a tap or typing send the right intent? Does the Route handle effects? | Compose UI test | Robolectric |
 | Does each state look right, in light, dark, large text, Arabic? | Screenshot test | Robolectric |
 
-Changed a dependency or a version? End with `$H/.revamp/bin/verify.sh gradle lockDependencies --write-locks` and commit the changed lock files.
+Changed a dependency or a version? End with `$H/.claude/bin/verify.sh gradle lockDependencies --write-locks` and commit the changed lock files.
 
 ## Helpers in `:core:testing`
 | Helper | Use |
 |---|---|
 | `MainDispatcherRule` | Every ViewModel test. New coroutines are queued: call `runCurrent()` to run them |
 | One fake per repository (`FakeRouteRepository`, `FakePickingRepository` and so on) | `emit(...)` changes the data; an `on<Call>` lambda (`onRefreshRoutes`, `onClaim`) fails a call or holds it open with a `CompletableDeferred`; recorded calls (`claimedNumbers`, `refreshRoutesCount`) |
+| `assertAccessible()` | Once for each state a UI test builds: every control has a label and is at least 48 dp. Fix what it finds |
+| `TestClock`, `TEST_NOW`, `TEST_ZONE` (`:core:testclock`) | Wherever code takes a `Clock` or `TimeZone`. No test reads the system time |
 | `ScreenshotTest` | Base class; `capture(name, fontScale, layoutDirection) { }` writes the light and dark image |
 
-A new repository gets a fake of the same kind there, in a task that owns `core/testing/**`.
+A new repository gets a fake of the same kind there, in a ticket whose "Files" include `core/testing/**`.
 
 ## Names
 A sentence in backticks that states the behaviour: `a failed refresh keeps the content and reports the error`. For a bug, name the correct behaviour, not the bug number.
 
 ## Cover at least
-First load, failure with and without content, retry, each action's success and failure, double tap on anything that calls a repository, and every bug the card lists.
+First load, failure with and without content, retry, each action's success and failure, double tap on anything that calls a repository, and every bug the ticket lists.
 
 ## Traps
 | Symptom | Cause and fix |
@@ -50,9 +52,9 @@ First load, failure with and without content, retry, each action's success and f
 ## Screenshots
 Goldens live in `src/test/screenshots/` of the module and are committed.
 
-1. Record: `$H/.revamp/bin/verify.sh gradle :feature:x:recordRoborazziDebug`
+1. Record: `$H/.claude/bin/verify.sh gradle :feature:x:recordRoborazziDebug`
 2. Open every new or changed PNG. A recorded golden is accepted as correct, so a wrong one hides the bug.
-3. Check: `$H/.revamp/bin/verify.sh gradle :feature:x:verifyRoborazziDebug`
+3. Check: `$H/.claude/bin/verify.sh gradle :feature:x:verifyRoborazziDebug`
 
 Builds are queued one at a time: a waiting command is normal, so don't start a second one; run long ones in the background.
 

@@ -8,6 +8,7 @@
 - Search and filter
 - Dialogs
 - Tokens
+- Text and numbers
 - Accessibility
 - Samples and previews
 
@@ -58,7 +59,7 @@ Stable keys, and clicks that ignore a tap during a transition.
 
 `feature/routes/src/main/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesContent.kt`
 ```kotlin
-LazyColumn(Modifier.fillMaxSize()) {
+LazyColumn(Modifier.fillMaxHeight().readableWidth()) {
     items(state.routes, key = { it.number }) { route ->
         RouteRow(route, isClaiming = route.number == state.claimingRoute, onIntent = onIntent)
     }
@@ -119,8 +120,13 @@ FlowRow(
 ) {
 ```
 
+## Text and numbers
+Every string is added to `values/` and `values-ar/` in the same change, with the words of `docs/arabic-glossary.md`, the same placeholders and all six Arabic plural forms.
+
+Numbers reach a string as `%s` from the helpers in `core/designsystem/src/main/kotlin/com/mohammeduzair/easypick/core/designsystem/Numbers.kt`: `formattedNumber` for amounts, `formattedId` for route, product, depot and ticket numbers, `formattedDate` for dates. No `%d` and no `toString()` in visible text, or one screen shows two sets of digits. A plural takes the raw number only to choose the form. Typed digits go through `asciiDigits()` before they are read.
+
 ## Accessibility
-Titles are headings, a progress indicator without text is described, colour is never the only signal. Use `start` and `end`, and let text wrap at large sizes.
+Titles are headings, a progress indicator without text is described, colour is never the only signal. Use `start` and `end`, and let text wrap at large sizes: no fixed height around text. A row is one node whose description holds all its parts. Touch targets are at least `EasyPickTheme.spacing.touchTarget`. Live regions are polite and only for text that changes while the user stays, never on rows. Everything works with a keyboard: Tab, Enter, Escape.
 
 `feature/routes/src/main/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesContent.kt`
 ```kotlin
