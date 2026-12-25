@@ -12,6 +12,7 @@ import com.mohammeduzair.easypick.core.domain.SubmissionState
 import com.mohammeduzair.easypick.core.mockapi.Endpoint
 import com.mohammeduzair.easypick.core.model.Pick
 import com.mohammeduzair.easypick.core.model.PickStatus
+import com.mohammeduzair.easypick.core.model.Product
 import com.mohammeduzair.easypick.core.model.ProductGroup
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.testing.testPick
@@ -99,6 +100,38 @@ class OfflineFirstPickingRepositoryTest {
                 .inOrder()
             assertThat(products().map { it.pick?.sent }).containsExactly(false, true).inOrder()
         }
+
+    @Test
+    fun `the server's picks replace the stored ones when nothing is unsent`() =
+        runTest {
+            fixture.givenStored(products = listOf(bread.withSentPick(1), milk.withSentPick(1)))
+            fixture.api.setProducts(ROUTE, listOf(bread.withSentPick(3), milk))
+
+            picking.refreshProducts(ROUTE)
+
+            assertThat(products().map { it.pick?.quantity })
+                .containsExactly(Quantity(3, 0), null)
+                .inOrder()
+        }
+
+    @Test
+    fun `the server's picks replace nothing while a submission is waiting`() =
+        runTest {
+            fixture.givenStored(products = listOf(bread.withSentPick(1), milk.withSentPick(1)))
+            picking.savePick(ROUTE, 1001, Quantity(2, 0))
+            picking.submit(ROUTE)
+            // Without the unsent rows, only the waiting submission protects what is stored.
+            fixture.database.pickDao().clearRoute(ROUTE)
+            fixture.api.setProducts(ROUTE, listOf(bread.withSentPick(3), milk))
+
+            picking.refreshProducts(ROUTE)
+
+            assertThat(products().map { it.pick?.quantity })
+                .containsExactly(Quantity(1, 0), Quantity(1, 0))
+                .inOrder()
+        }
+
+    private fun Product.withSentPick(crates: Int) = copy(pick = testPick(Quantity(crates, 0), sent = true))
 
     @Test
     fun `a failed product refresh keeps the products`() =

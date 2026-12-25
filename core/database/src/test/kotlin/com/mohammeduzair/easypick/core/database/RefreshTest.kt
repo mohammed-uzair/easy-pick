@@ -131,7 +131,7 @@ class RefreshTest : DatabaseTest() {
         }
 
     @Test
-    fun `a refresh after a submit keeps status, lock, sent picks and saved papers`() =
+    fun `a refresh after a submit keeps status, lock and sent picks`() =
         runTest {
             routes.replaceAll(listOf(route(129)))
             products.replaceForRoute(129, listOf(product(129, 1)))
@@ -145,7 +145,6 @@ class RefreshTest : DatabaseTest() {
             assertThat(routes.find(129)).isEqualTo(route(129, RouteStatus.SERVED))
             assertThat(shown(129).single().pickedCrates).isEqualTo(3)
             assertThat(shown(129).single().sent).isTrue()
-            assertThat(papers.all()).containsExactly(SavedPaperEntity(today, 129, 1))
         }
 
     @Test

@@ -30,7 +30,6 @@ open class DatabaseTest {
     protected val submitted = database.submittedPickDao()
     protected val overrides = database.routeOverrideDao()
     protected val pending = database.pendingSubmissionDao()
-    protected val papers = database.savedPaperDao()
     protected val work = database.workDao()
 
     protected val today: LocalDate = LocalDate(2026, 3, 14)

@@ -1,7 +1,5 @@
 package com.mohammeduzair.easypick.core.data
 
-import com.mohammeduzair.easypick.core.database.SavedPaperDao
-import com.mohammeduzair.easypick.core.database.SavedPaperEntity
 import com.mohammeduzair.easypick.core.domain.Outcome
 import com.mohammeduzair.easypick.core.domain.StatisticsRepository
 import com.mohammeduzair.easypick.core.domain.map
@@ -23,7 +21,6 @@ internal class DefaultStatisticsRepository
     @Inject
     constructor(
         private val remote: StatisticsRemoteDataSource,
-        private val savedPapers: SavedPaperDao,
         private val settings: CachedSettings,
         private val clock: Clock,
         private val zone: TimeZone,
@@ -37,19 +34,10 @@ internal class DefaultStatisticsRepository
                     is StatisticsRange.Between -> range.from to range.to
                 }
             return remote.papersSaved(depotCode, from, to).map { server ->
-                merge(server.days, savedPapers.all()).within(range)
+                server.days.sortedBy { it.date }.within(range)
             }
         }
     }
-
-private fun merge(
-    server: List<DailyPapersSaved>,
-    local: List<SavedPaperEntity>,
-): List<DailyPapersSaved> =
-    (server + local.map { DailyPapersSaved(it.date, it.sheets.toLong()) })
-        .groupBy { it.date }
-        .map { (date, days) -> DailyPapersSaved(date, days.sumOf { it.sheets }) }
-        .sortedBy { it.date }
 
 /** The last days end on the newest date that has data, not on today. */
 private fun List<DailyPapersSaved>.within(range: StatisticsRange): PapersSaved {

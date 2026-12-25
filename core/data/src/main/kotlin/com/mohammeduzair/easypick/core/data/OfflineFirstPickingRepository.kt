@@ -4,6 +4,7 @@ import androidx.room3.withWriteTransaction
 import com.mohammeduzair.easypick.core.database.EasyPickDatabase
 import com.mohammeduzair.easypick.core.database.PendingSubmissionEntity
 import com.mohammeduzair.easypick.core.database.PickEntity
+import com.mohammeduzair.easypick.core.database.SubmittedPickEntity
 import com.mohammeduzair.easypick.core.domain.ApiErrorCode
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.domain.Outcome
@@ -110,10 +111,28 @@ internal class OfflineFirstPickingRepository
                     Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_NOT_FOUND))
                 } else {
                     database.productDao().replaceForRoute(routeNumber, products.map { it.toEntity(routeNumber) })
-                    database.submittedPickDao().insertIfAbsent(
+                    storeSent(
+                        routeNumber,
                         products.mapNotNull { it.pick?.quantity?.toSubmittedPick(routeNumber, it.number, day) },
                     )
                     Outcome.Success(Unit)
                 }
             }
+
+        /** Others pick the route too, so the server's amounts count unless this device has some still to send. */
+        private suspend fun storeSent(
+            routeNumber: Int,
+            reported: List<SubmittedPickEntity>,
+        ) {
+            val sent = database.submittedPickDao()
+            val hasUnsent =
+                database.pendingSubmissionDao().find(routeNumber) != null ||
+                    database.pickDao().forRoute(routeNumber).isNotEmpty()
+            if (hasUnsent) {
+                sent.insertIfAbsent(reported)
+            } else {
+                sent.clearRoute(routeNumber)
+                sent.upsertAll(reported)
+            }
+        }
     }

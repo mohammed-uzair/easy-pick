@@ -72,7 +72,7 @@ class DefaultSettingsRepositoryTest {
         }
 
     @Test
-    fun `discarding cancels the work, frees the old locks, then clears all but saved papers`() =
+    fun `discarding cancels the work, frees the old locks, then clears everything`() =
         runTest {
             fixture.givenStored()
             fixture.routes.claim(ROUTE)
@@ -99,7 +99,6 @@ class DefaultSettingsRepositoryTest {
             assertThat(fixture.database.pickDao().forRoute(ROUTE)).isEmpty()
             assertThat(fixture.database.submittedPickDao().forRoute(ROUTE)).isEmpty()
             assertThat(fixture.database.routeOverrideDao().find(ROUTE)).isNull()
-            assertThat(fixture.database.savedPaperDao().all()).hasSize(1)
             assertThat(settings().depotCode).isEqualTo("202")
         }
 
