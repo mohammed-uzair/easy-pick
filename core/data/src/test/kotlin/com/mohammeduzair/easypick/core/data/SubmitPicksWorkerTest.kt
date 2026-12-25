@@ -94,8 +94,7 @@ class SubmitPicksWorkerTest {
                 fixture.api.calls
                     .last { it.endpoint == Endpoint.SUBMIT }
                     .sentPicks(),
-            )
-                .containsExactly(1001, Quantity(2, 0), 1002, Quantity(1, 0))
+            ).containsExactly(1001, Quantity(2, 0), 1002, Quantity(1, 0))
         }
 
     @Test
