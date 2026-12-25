@@ -2,12 +2,12 @@ package com.mohammeduzair.easypick.core.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
-import com.mohammeduzair.easypick.core.database.SavedPaperEntity
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.domain.Outcome
 import com.mohammeduzair.easypick.core.mockapi.Endpoint
 import com.mohammeduzair.easypick.core.model.DailyPapersSaved
 import com.mohammeduzair.easypick.core.model.PapersSaved
+import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.model.StatisticsRange
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -38,22 +38,29 @@ class DefaultStatisticsRepositoryTest {
             Triple(call.depotCode, call.query["from"], call.query["to"])
         }
 
-    private suspend fun givenLocal(
-        date: String,
-        route: Int = ROUTE,
-    ) = fixture.database.savedPaperDao().upsert(SavedPaperEntity(LocalDate.parse(date), route, sheets = 1))
-
     private suspend fun saved(range: StatisticsRange) = (fixture.statistics.papersSaved(range) as Outcome.Success).value
 
     @Test
-    fun `local sheets add to the days of the server`() =
+    fun `the statistics are the days the server answers`() =
         runTest {
-            givenServer(day("2026-12-20", 10))
-            givenLocal("2026-12-20", route = 140)
-            givenLocal("2026-12-20", route = 141)
+            givenServer(day("2026-12-19", 3), day("2026-12-20", 10))
 
             assertThat(saved(StatisticsRange.LastDays(7)))
-                .isEqualTo(PapersSaved(12, listOf(day("2026-12-20", 12))))
+                .isEqualTo(PapersSaved(13, listOf(day("2026-12-19", 3), day("2026-12-20", 10))))
+        }
+
+    @Test
+    fun `a submit from this device adds nothing to the server's numbers`() =
+        runTest {
+            fixture.givenStored()
+            fixture.routes.claim(ROUTE)
+            fixture.picking.savePick(ROUTE, 1001, Quantity(1, 0))
+            fixture.picking.submit(ROUTE)
+            fixture.worker().doWork()
+            givenServer(day("2026-12-23", 1))
+
+            assertThat(saved(StatisticsRange.LastDays(7)))
+                .isEqualTo(PapersSaved(1, listOf(day("2026-12-23", 1))))
         }
 
     @Test
@@ -72,16 +79,6 @@ class DefaultStatisticsRepositoryTest {
             assertThat(saved(StatisticsRange.LastDays(7)).total).isEqualTo(96)
             assertThat(saved(StatisticsRange.LastDays(30)).total).isEqualTo(120)
             assertThat(saved(StatisticsRange.LastDays(90)).total).isEqualTo(126)
-        }
-
-    @Test
-    fun `a local date can be the newest of the data`() =
-        runTest {
-            givenServer(day("2026-06-04", 32), day("2026-06-10", 64))
-            givenLocal("2026-06-12")
-
-            assertThat(saved(StatisticsRange.LastDays(7)))
-                .isEqualTo(PapersSaved(65, listOf(day("2026-06-10", 64), day("2026-06-12", 1))))
         }
 
     @Test

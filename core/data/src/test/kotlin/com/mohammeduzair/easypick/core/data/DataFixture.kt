@@ -75,7 +75,7 @@ internal class DataFixture(
     val routes =
         OfflineFirstRouteRepository(database, remote.routes, remote.picks, cached, scheduler, guard)
     val picking = OfflineFirstPickingRepository(database, remote.picks, routes, guard, scheduler, clock)
-    val statistics = DefaultStatisticsRepository(remote.statistics, database.savedPaperDao(), cached, clock, TEST_ZONE)
+    val statistics = DefaultStatisticsRepository(remote.statistics, cached, clock, TEST_ZONE)
     val settingsRepository =
         DefaultSettingsRepository(source, cached, database.workDao(), remote.picks, scheduler, guard)
 

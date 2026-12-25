@@ -57,7 +57,6 @@ abstract class WorkDao internal constructor(
             database.pickDao().deleteIfUnchanged(routeNumber, it.productNumber, it.crates, it.pieces)
         }
         database.pendingSubmissionDao().deleteIfCreatedAt(routeNumber, submission.createdAt)
-        database.savedPaperDao().upsert(SavedPaperEntity(submission.salesDate, routeNumber, sheets = 1))
     }
 
     /** Drops what was not sent and gives the claim back. A route that is not claimed keeps its status. */
@@ -85,7 +84,7 @@ abstract class WorkDao internal constructor(
         database.submittedPickDao().deleteOtherWorkDays(depotCode, salesDate)
     }
 
-    /** Everything of the current depot and sales date. The saved papers stay, they are history. */
+    /** Everything of the current depot and sales date. */
     @Transaction
     open suspend fun clearWorkDay() {
         database.routeDao().deleteAll()

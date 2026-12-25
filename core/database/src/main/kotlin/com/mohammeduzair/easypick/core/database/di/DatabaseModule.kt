@@ -4,12 +4,12 @@ import android.content.Context
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.mohammeduzair.easypick.core.database.EasyPickDatabase
+import com.mohammeduzair.easypick.core.database.MIGRATION_1_2
 import com.mohammeduzair.easypick.core.database.PendingSubmissionDao
 import com.mohammeduzair.easypick.core.database.PickDao
 import com.mohammeduzair.easypick.core.database.ProductDao
 import com.mohammeduzair.easypick.core.database.RouteDao
 import com.mohammeduzair.easypick.core.database.RouteOverrideDao
-import com.mohammeduzair.easypick.core.database.SavedPaperDao
 import com.mohammeduzair.easypick.core.database.SubmittedPickDao
 import com.mohammeduzair.easypick.core.database.WorkDao
 import dagger.Module
@@ -30,6 +30,7 @@ internal object DatabaseModule {
         Room
             .databaseBuilder<EasyPickDatabase>(context, "easypick.db")
             .setDriver(BundledSQLiteDriver())
+            .addMigrations(MIGRATION_1_2)
             .build()
 
     @Provides
@@ -49,9 +50,6 @@ internal object DatabaseModule {
 
     @Provides
     fun pendingSubmissionDao(database: EasyPickDatabase): PendingSubmissionDao = database.pendingSubmissionDao()
-
-    @Provides
-    fun savedPaperDao(database: EasyPickDatabase): SavedPaperDao = database.savedPaperDao()
 
     @Provides
     fun workDao(database: EasyPickDatabase): WorkDao = database.workDao()

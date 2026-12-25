@@ -12,9 +12,8 @@ import androidx.room3.RoomDatabase
         SubmittedPickEntity::class,
         RouteOverrideEntity::class,
         PendingSubmissionEntity::class,
-        SavedPaperEntity::class,
     ],
-    version = 1,
+    version = 2,
 )
 @ColumnTypeConverters(Converters::class)
 abstract class EasyPickDatabase : RoomDatabase() {
@@ -29,8 +28,6 @@ abstract class EasyPickDatabase : RoomDatabase() {
     abstract fun routeOverrideDao(): RouteOverrideDao
 
     abstract fun pendingSubmissionDao(): PendingSubmissionDao
-
-    abstract fun savedPaperDao(): SavedPaperDao
 
     abstract fun workDao(): WorkDao
 }

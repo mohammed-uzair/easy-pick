@@ -55,7 +55,7 @@ class WorkDaoTest : DatabaseTest() {
         }
 
     @Test
-    fun `a completed submission moves the picks, frees the route and counts the paper`() =
+    fun `a completed submission moves the picks and frees the route`() =
         runTest {
             routes.replaceAll(listOf(route(129)))
             work.claim(129, "101", today)
@@ -71,7 +71,6 @@ class WorkDaoTest : DatabaseTest() {
             assertThat(picks.forRoute(129)).isEmpty()
             assertThat(picks.forRoute(140)).containsExactly(pick(140, 1, crates = 2))
             assertThat(pending.find(129)).isNull()
-            assertThat(papers.all()).containsExactly(SavedPaperEntity(today, 129, 1))
         }
 
     @Test
@@ -119,7 +118,7 @@ class WorkDaoTest : DatabaseTest() {
         }
 
     @Test
-    fun `clearing the work day leaves only the saved papers`() =
+    fun `clearing the work day empties every table`() =
         runTest {
             fillEveryTable()
 
@@ -131,7 +130,6 @@ class WorkDaoTest : DatabaseTest() {
             assertThat(picks.forRoute(129)).isEmpty()
             assertThat(submitted.forRoute(129)).isEmpty()
             assertThat(pending.observeAll().first()).isEmpty()
-            assertThat(papers.all()).hasSize(1)
         }
 
     @Test
@@ -183,7 +181,7 @@ class WorkDaoTest : DatabaseTest() {
         runTest {
             picks.upsert(pick(129, 1, crates = 4))
             pending.upsert(submission(129))
-            failOn("INSERT", "saved_papers")
+            failOn("DELETE", "pending_submissions")
 
             assertFails { work.completeSubmission(submission(129), RouteStatus.SERVED, listOf(sentPick(129, 1, 4))) }
 
@@ -242,6 +240,5 @@ class WorkDaoTest : DatabaseTest() {
         picks.upsert(pick(129, 1, crates = 1))
         submitted.upsertAll(listOf(sentPick(129, 1, 1)))
         pending.upsert(submission(129))
-        papers.upsert(SavedPaperEntity(yesterday, 129, 1))
     }
 }

@@ -12,7 +12,6 @@ import com.mohammeduzair.easypick.core.model.AppSettings
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.model.RouteLock
 import com.mohammeduzair.easypick.core.model.RouteStatus
-import com.mohammeduzair.easypick.core.testing.testProduct
 import com.mohammeduzair.easypick.core.testing.testRoute
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -49,14 +48,8 @@ class SubmitPicksWorkerTest {
 
     private suspend fun pending() = picking.pendingSubmissions.first()
 
-    private suspend fun sheets() =
-        fixture.database
-            .savedPaperDao()
-            .all()
-            .sumOf { it.sheets }
-
     @Test
-    fun `all picked ends as served, sent and counted as saved paper`() =
+    fun `all picked ends as served and sent`() =
         runTest {
             givenSubmitted(1001 to Quantity(2, 0), 1002 to Quantity(2, 0))
 
@@ -66,7 +59,6 @@ class SubmitPicksWorkerTest {
             assertThat(route().lock).isEqualTo(RouteLock.FREE)
             assertThat(picks().map { it?.sent }).containsExactly(true, true)
             assertThat(pending()).isEmpty()
-            assertThat(sheets()).isEqualTo(1)
             assertThat(fixture.events).containsExactly(AnalyticsEvent.RouteSubmitted(ROUTE, RouteStatus.SERVED))
         }
 
@@ -114,7 +106,7 @@ class SubmitPicksWorkerTest {
         }
 
     @Test
-    fun `a refresh that answers the old status after a submit changes nothing on screen`() =
+    fun `a refresh that answers the old status after a submit keeps the new status`() =
         runTest {
             givenSubmitted()
             // Old status, but the claim stays, or the server would refuse the submit.
@@ -124,11 +116,9 @@ class SubmitPicksWorkerTest {
             fixture.worker().doWork()
             // The server answers as if the submit had not reached it yet.
             fixture.api.setRoutes(listOf(testRoute(ROUTE)))
-            fixture.api.setProducts(ROUTE, listOf(testProduct(1001), testProduct(1002)))
 
             fixture.routes.refreshStatuses()
             fixture.routes.refreshRoutes()
-            picking.refreshProducts(ROUTE)
 
             assertThat(route().status).isEqualTo(RouteStatus.PARTIALLY_SERVED)
             assertThat(picks().first()?.quantity).isEqualTo(Quantity(2, 0))
@@ -181,7 +171,6 @@ class SubmitPicksWorkerTest {
 
             assertThat(route().status).isEqualTo(RouteStatus.NOT_SERVED)
             assertThat(picks()).containsExactly(null, null)
-            assertThat(sheets()).isEqualTo(0)
             assertThat(fixture.events).isEmpty()
         }
 
@@ -197,7 +186,6 @@ class SubmitPicksWorkerTest {
 
             assertThat(fixture.database.routeOverrideDao().find(ROUTE)).isNull()
             assertThat(fixture.database.submittedPickDao().forRoute(ROUTE)).isEmpty()
-            assertThat(sheets()).isEqualTo(0)
             assertThat(fixture.events).isEmpty()
         }
 
