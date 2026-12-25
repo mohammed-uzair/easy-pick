@@ -91,8 +91,7 @@ class ChartMathTest {
                 monday.plus(9, DateTimeUnit.DAY),
                 monday.plus(19, DateTimeUnit.DAY),
                 monday.plus(29, DateTimeUnit.DAY),
-            )
-            .inOrder()
+            ).inOrder()
     }
 
     @Test
