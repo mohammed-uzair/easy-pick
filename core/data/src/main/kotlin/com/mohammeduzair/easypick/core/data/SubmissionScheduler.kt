@@ -8,8 +8,9 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import kotlinx.coroutines.flow.first
-import java.time.Duration
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaDuration
 
 /** Keeps WorkManager out of the repositories, so their tests only check what was asked for. */
 internal interface SubmissionScheduler {
@@ -21,7 +22,7 @@ internal interface SubmissionScheduler {
     suspend fun isScheduled(routeNumber: Int): Boolean
 }
 
-private val FIRST_BACKOFF: Duration = Duration.ofSeconds(30)
+private val FIRST_BACKOFF = 30.seconds
 
 private fun workName(routeNumber: Int) = "submit-picks-$routeNumber"
 
@@ -35,7 +36,7 @@ internal class WorkManagerSubmissionScheduler
                 OneTimeWorkRequestBuilder<SubmitPicksWorker>()
                     .setInputData(workDataOf(SubmitPicksWorker.KEY_ROUTE_NUMBER to routeNumber))
                     .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, FIRST_BACKOFF)
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, FIRST_BACKOFF.toJavaDuration())
                     .build()
             workManager.enqueueUniqueWork(workName(routeNumber), ExistingWorkPolicy.REPLACE, request)
         }

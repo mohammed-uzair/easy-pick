@@ -22,6 +22,8 @@ import androidx.compose.ui.test.performTextReplacement
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
 import com.mohammeduzair.easypick.core.model.ThemeSetting
+import com.mohammeduzair.easypick.core.testclock.TEST_ZONE
+import com.mohammeduzair.easypick.core.testclock.TestClock
 import com.mohammeduzair.easypick.core.testing.FakeSettingsRepository
 import com.mohammeduzair.easypick.core.testing.assertAccessible
 import org.junit.Rule
@@ -29,7 +31,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.Clock
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [37], application = Application::class)
@@ -126,7 +127,7 @@ class SettingsScreenTest {
             object : UriHandler {
                 override fun openUri(uri: String) = throw IllegalArgumentException(uri)
             }
-        val viewModel = SettingsViewModel(FakeSettingsRepository(), Clock.systemUTC())
+        val viewModel = SettingsViewModel(FakeSettingsRepository(), TestClock(), TEST_ZONE)
         composeRule.setContent {
             CompositionLocalProvider(LocalUriHandler provides noBrowser) {
                 EasyPickTheme {

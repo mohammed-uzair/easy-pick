@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import com.mohammeduzair.easypick.core.designsystem.EasyPickTheme
+import com.mohammeduzair.easypick.core.testclock.TestClock
 import com.mohammeduzair.easypick.core.testing.FakePickingRepository
 import com.mohammeduzair.easypick.core.testing.assertAccessible
 import com.mohammeduzair.easypick.core.testing.testProduct
@@ -30,7 +31,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.Clock
 
 private val Wide = DpSize(1280.dp, 800.dp)
 private val Compact = DpSize(400.dp, 800.dp)
@@ -53,7 +53,7 @@ class TwoPaneTest {
                 1,
                 picking,
                 SavedStateHandle(),
-                PickSheetServices(VisibleProductOrder(), FakeFeedbackPlayer(), tracker = {}, clock = Clock.systemUTC()),
+                PickSheetServices(VisibleProductOrder(), FakeFeedbackPlayer(), tracker = {}, clock = TestClock()),
                 experiments = { false },
             )
         var size by mutableStateOf(Wide)

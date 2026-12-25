@@ -22,7 +22,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 @RunWith(AndroidJUnit4::class)
 class OfflineFirstPickingRepositoryTest {
@@ -104,7 +104,7 @@ class OfflineFirstPickingRepositoryTest {
     fun `a failed product refresh keeps the products`() =
         runTest {
             fixture.close()
-            fixture = DataFixture(readTimeout = Duration.ofMillis(200))
+            fixture = DataFixture(readTimeout = 200.milliseconds)
             fixture.givenStored()
             fixture.neverAnswer(Endpoint.PRODUCTS)
 

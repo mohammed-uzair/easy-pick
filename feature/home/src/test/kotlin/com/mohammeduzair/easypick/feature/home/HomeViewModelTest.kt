@@ -7,6 +7,8 @@ import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.domain.Outcome
 import com.mohammeduzair.easypick.core.model.RouteLock
 import com.mohammeduzair.easypick.core.model.RouteStatus
+import com.mohammeduzair.easypick.core.testclock.TEST_ZONE
+import com.mohammeduzair.easypick.core.testclock.TestClock
 import com.mohammeduzair.easypick.core.testing.FakePickingRepository
 import com.mohammeduzair.easypick.core.testing.FakeRouteRepository
 import com.mohammeduzair.easypick.core.testing.FakeSettingsRepository
@@ -18,18 +20,16 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
+import kotlin.time.Instant
 
 class HomeViewModelTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
 
     private val routes = FakeRouteRepository()
-    private val clock = Clock.fixed(Instant.parse("2026-03-14T08:00:00Z"), ZoneOffset.UTC)
+    private val clock = TestClock(Instant.parse("2026-03-14T08:00:00Z"))
 
-    private fun viewModel() = HomeViewModel(routes, FakePickingRepository(), FakeSettingsRepository(), clock)
+    private fun viewModel() = HomeViewModel(routes, FakePickingRepository(), FakeSettingsRepository(), clock, TEST_ZONE)
 
     private fun TestScope.latest(state: ReceiveTurbine<HomeState>): HomeState {
         runCurrent()

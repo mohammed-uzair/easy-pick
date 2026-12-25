@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.time.Duration.Companion.seconds
 
 @RunWith(AndroidJUnit4::class)
 class WorkDaoTest : DatabaseTest() {
@@ -88,7 +89,7 @@ class WorkDaoTest : DatabaseTest() {
     @Test
     fun `a completed submission keeps a newer waiting submission of the route`() =
         runTest {
-            val newer = submission(129).copy(createdAt = now.plusSeconds(1))
+            val newer = submission(129).copy(createdAt = now + 1.seconds)
             pending.upsert(newer)
 
             work.completeSubmission(submission(129), RouteStatus.SERVED, emptyList())

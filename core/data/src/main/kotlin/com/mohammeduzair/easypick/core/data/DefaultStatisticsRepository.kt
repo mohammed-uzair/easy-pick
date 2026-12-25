@@ -9,9 +9,12 @@ import com.mohammeduzair.easypick.core.model.DailyPapersSaved
 import com.mohammeduzair.easypick.core.model.PapersSaved
 import com.mohammeduzair.easypick.core.model.StatisticsRange
 import com.mohammeduzair.easypick.core.network.StatisticsRemoteDataSource
-import java.time.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.todayIn
 import java.time.LocalDate
 import javax.inject.Inject
+import kotlin.time.Clock
 
 /** The server answers at most this many days at once. */
 private const val REQUESTED_DAYS = 366L
@@ -23,10 +26,11 @@ internal class DefaultStatisticsRepository
         private val savedPapers: SavedPaperDao,
         private val settings: CachedSettings,
         private val clock: Clock,
+        private val zone: TimeZone,
     ) : StatisticsRepository {
         override suspend fun papersSaved(range: StatisticsRange): Outcome<PapersSaved> {
             val depotCode = settings.current().depotCode
-            val today = LocalDate.now(clock)
+            val today = clock.todayIn(zone).toJavaLocalDate()
             val (from, to) =
                 when (range) {
                     is StatisticsRange.LastDays -> today.minusDays(REQUESTED_DAYS - 1) to today

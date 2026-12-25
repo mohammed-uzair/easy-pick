@@ -14,6 +14,7 @@ dependencies {
     implementation(project(":core:common"))
     api(libs.androidx.room3.runtime) // the database class is public and extends RoomDatabase
 
+    testImplementation(project(":core:testclock"))
     testImplementation(libs.bundles.unit.test)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.ext.junit)

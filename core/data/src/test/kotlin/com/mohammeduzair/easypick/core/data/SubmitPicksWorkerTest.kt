@@ -20,7 +20,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 @RunWith(AndroidJUnit4::class)
 class SubmitPicksWorkerTest {
@@ -141,7 +142,7 @@ class SubmitPicksWorkerTest {
     @Test
     fun `a timeout is retried`() {
         fixture.close()
-        fixture = DataFixture(readTimeout = Duration.ofMillis(200))
+        fixture = DataFixture(readTimeout = 200.milliseconds)
         assertRetried { fixture.neverAnswer(Endpoint.SUBMIT) }
     }
 
@@ -221,7 +222,7 @@ class SubmitPicksWorkerTest {
                 runBlocking {
                     val pending = fixture.database.pendingSubmissionDao()
                     val row = checkNotNull(pending.find(ROUTE))
-                    pending.upsert(row.copy(createdAt = row.createdAt.plusSeconds(1)))
+                    pending.upsert(row.copy(createdAt = row.createdAt + 1.seconds))
                 }
             }
 

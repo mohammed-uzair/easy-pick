@@ -2,8 +2,8 @@ package com.mohammeduzair.easypick.core.database
 
 import androidx.room3.ColumnTypeConverter
 import com.mohammeduzair.easypick.core.model.ProductGroup
-import java.time.Instant
 import java.time.LocalDate
+import kotlin.time.Instant
 
 internal class Converters {
     @ColumnTypeConverter
@@ -17,10 +17,10 @@ internal class Converters {
             .mapTo(mutableSetOf()) { ProductGroup.valueOf(it) }
 
     @ColumnTypeConverter
-    fun instantToMillis(instant: Instant): Long = instant.toEpochMilli()
+    fun instantToMillis(instant: Instant): Long = instant.toEpochMilliseconds()
 
     @ColumnTypeConverter
-    fun millisToInstant(millis: Long): Instant = Instant.ofEpochMilli(millis)
+    fun millisToInstant(millis: Long): Instant = Instant.fromEpochMilliseconds(millis)
 
     @ColumnTypeConverter
     fun dateToText(date: LocalDate): String = date.toString()

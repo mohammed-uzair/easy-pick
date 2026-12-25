@@ -18,8 +18,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import java.time.Clock
 import javax.inject.Inject
+import kotlin.time.Clock
 
 internal class OfflineFirstPickingRepository
     @Inject
@@ -54,7 +54,7 @@ internal class OfflineFirstPickingRepository
             require(quantity.crates >= 0 && quantity.pieces >= 0) { "Negative quantity: $quantity" }
             guard.writeFor(guard.current()) {
                 database.pickDao().upsert(
-                    PickEntity(routeNumber, productNumber, quantity.crates, quantity.pieces, clock.instant()),
+                    PickEntity(routeNumber, productNumber, quantity.crates, quantity.pieces, clock.now()),
                 )
             }
         }
@@ -78,7 +78,7 @@ internal class OfflineFirstPickingRepository
                                 routeNumber = routeNumber,
                                 depotCode = day.depotCode,
                                 salesDate = day.date,
-                                createdAt = clock.instant(),
+                                createdAt = clock.now(),
                                 state = SubmissionState.PENDING,
                                 errorCode = null,
                             ),

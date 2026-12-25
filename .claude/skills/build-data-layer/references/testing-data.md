@@ -34,6 +34,7 @@ Real in-memory database. Every request goes through the real remote sources to `
 | A server error or a refusal | `api.refuseNext(endpoint, status, code)` |
 | A broken answer | `api.answerNext(endpoint, 200, "not json")` |
 | A timeout | `DataFixture(readTimeout = ...)` with a short time, then `neverAnswer(endpoint)` |
+| Another moment or zone | `TestClock` and `TEST_ZONE` of `:core:testclock`; assign `clock.now` to move time |
 | Something to happen while a request runs | `api.onCall(endpoint) { runBlocking { ... } }` |
 | What was sent | `api.calls`, with `asked()` and `sentPicks()` |
 
@@ -41,7 +42,7 @@ The server keeps claims and submits, so a test that submits a route claims it fi
 
 `core/data/src/test/kotlin/com/mohammeduzair/easypick/core/data/DataFixture.kt`
 ```kotlin
-val clock = HookedClock()
+val clock = TestClock()
 val scheduler = RecordingScheduler()
 val source = FakeSettingsDataSource(settings)
 val api = MockApi()

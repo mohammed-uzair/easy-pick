@@ -23,9 +23,12 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.todayIn
 import java.time.LocalDate
 import javax.inject.Inject
+import kotlin.time.Clock
 
 /** What a running call changed. Everything shown stays in the repositories. */
 internal data class HomeInput(
@@ -69,6 +72,7 @@ internal class HomeViewModel
         pickingRepository: PickingRepository,
         settingsRepository: SettingsRepository,
         clock: Clock,
+        zone: TimeZone,
     ) : MviViewModel<HomeState, HomeIntent, HomeEffect>() {
         private val input = MutableStateFlow(HomeInput())
 
@@ -88,7 +92,7 @@ internal class HomeViewModel
             ) { (loads, routes), pending, settings, input ->
                 // Until the rows of the last refresh are here, it still counts as running.
                 val refreshing = input.isRefreshing || loads < input.loads
-                val today = LocalDate.now(clock)
+                val today = clock.todayIn(zone).toJavaLocalDate()
                 homeState(routes, pending, settings, today, input.copy(isRefreshing = refreshing))
             }.asState(HomeState())
 

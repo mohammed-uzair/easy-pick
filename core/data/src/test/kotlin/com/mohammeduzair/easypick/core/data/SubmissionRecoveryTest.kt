@@ -21,7 +21,7 @@ class SubmissionRecoveryTest {
         route: Int,
         state: SubmissionState = SubmissionState.PENDING,
     ) = fixture.database.pendingSubmissionDao().upsert(
-        PendingSubmissionEntity(route, "101", TODAY, fixture.clock.instant(), state, errorCode = null),
+        PendingSubmissionEntity(route, "101", TODAY, fixture.clock.now(), state, errorCode = null),
     )
 
     @Test

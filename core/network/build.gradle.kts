@@ -18,6 +18,7 @@ dependencies {
     implementation(libs.bundles.network)
 
     testImplementation(project(":core:mockapi"))
+    testImplementation(project(":core:testclock"))
     testImplementation(libs.bundles.unit.test)
     testImplementation(libs.okhttp.mockwebserver.junit4)
 }

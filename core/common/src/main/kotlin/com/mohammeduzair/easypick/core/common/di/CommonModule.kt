@@ -11,7 +11,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import java.time.Clock
 import javax.inject.Singleton
 
 /** The one place that names the platform dispatchers, everything else gets them injected. */
@@ -37,7 +36,4 @@ internal object CommonModule {
     fun applicationScope(
         @DefaultDispatcher dispatcher: CoroutineDispatcher,
     ): CoroutineScope = CoroutineScope(SupervisorJob() + dispatcher)
-
-    @Provides
-    fun clock(): Clock = Clock.systemDefaultZone()
 }
