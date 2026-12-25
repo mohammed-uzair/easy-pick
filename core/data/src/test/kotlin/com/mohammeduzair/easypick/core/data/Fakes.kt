@@ -1,19 +1,10 @@
 package com.mohammeduzair.easypick.core.data
 
 import com.mohammeduzair.easypick.core.datastore.SettingsDataSource
-import com.mohammeduzair.easypick.core.domain.Outcome
-import com.mohammeduzair.easypick.core.domain.pickStatus
-import com.mohammeduzair.easypick.core.domain.routeStatusAfterSubmit
 import com.mohammeduzair.easypick.core.model.AppSettings
 import com.mohammeduzair.easypick.core.model.ListFilter
-import com.mohammeduzair.easypick.core.model.Product
 import com.mohammeduzair.easypick.core.model.ProductGroup
-import com.mohammeduzair.easypick.core.model.Quantity
-import com.mohammeduzair.easypick.core.model.Route
-import com.mohammeduzair.easypick.core.model.RouteStatus
 import com.mohammeduzair.easypick.core.model.ThemeSetting
-import com.mohammeduzair.easypick.core.network.PickRemoteDataSource
-import com.mohammeduzair.easypick.core.testing.testRoute
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
@@ -58,89 +49,7 @@ internal class FakeSettingsDataSource(
     override suspend fun setProductFilter(filter: ListFilter) = change { it.copy(productFilter = filter) }
 }
 
-/** One request as the server got it. */
-internal data class Call(
-    val name: String,
-    val depotCode: String,
-    val date: LocalDate,
-    val routeNumber: Int? = null,
-)
-
-internal class FakePickRemote(
-    private val calls: MutableList<Call>,
-) : PickRemoteDataSource {
-    var lockResult: Outcome<Unit> = Outcome.Success(Unit)
-    var unlockResult: Outcome<Unit> = Outcome.Success(Unit)
-    var productsResult: Outcome<List<Product>> = Outcome.Success(emptyList())
-
-    /** Null answers as the server would for the sent picks. */
-    var submitResult: Outcome<RouteStatus>? = null
-    var onSubmit: suspend () -> Unit = {}
-    var onLock: suspend () -> Unit = {}
-    var onProducts: suspend () -> Unit = {}
-    var onUnlock: suspend () -> Unit = {}
-    val submitted = mutableListOf<Map<Int, Quantity>>()
-
-    override suspend fun lock(
-        depotCode: String,
-        date: LocalDate,
-        routeNumber: Int,
-    ): Outcome<Route> {
-        calls += Call("lock", depotCode, date, routeNumber)
-        onLock()
-        return when (val result = lockResult) {
-            is Outcome.Success -> Outcome.Success(testRoute(routeNumber))
-            is Outcome.Failure -> result
-        }
-    }
-
-    override suspend fun unlock(
-        depotCode: String,
-        date: LocalDate,
-        routeNumber: Int,
-    ): Outcome<Unit> {
-        calls += Call("unlock", depotCode, date, routeNumber)
-        onUnlock()
-        return unlockResult
-    }
-
-    override suspend fun products(
-        depotCode: String,
-        date: LocalDate,
-        routeNumber: Int,
-    ): Outcome<List<Product>> {
-        calls += Call("products", depotCode, date, routeNumber)
-        // What the server answers is fixed when the request arrives, not when the answer does.
-        val answer = productsResult
-        onProducts()
-        return answer
-    }
-
-    override suspend fun submit(
-        depotCode: String,
-        date: LocalDate,
-        routeNumber: Int,
-        picks: Map<Int, Quantity>,
-    ): Outcome<RouteStatus> {
-        calls += Call("submit", depotCode, date, routeNumber)
-        submitted += picks
-        onSubmit()
-        return submitResult ?: Outcome.Success(statusOf(picks))
-    }
-
-    private fun statusOf(picks: Map<Int, Quantity>): RouteStatus {
-        val products = (productsResult as Outcome.Success).value
-        val statuses =
-            products.map {
-                pickStatus(picks[it.number] ?: Quantity(0, 0), it.freshLoad, it.unitsPerCrate)
-            }
-        return checkNotNull(routeStatusAfterSubmit(statuses))
-    }
-}
-
-internal class RecordingScheduler(
-    private val calls: MutableList<Call>,
-) : SubmissionScheduler {
+internal class RecordingScheduler : SubmissionScheduler {
     val scheduled = mutableListOf<Int>()
     val cancelled = mutableListOf<Int>()
     var onCancel: () -> Unit = {}
@@ -156,7 +65,6 @@ internal class RecordingScheduler(
 
     override fun cancel(routeNumber: Int) {
         cancelled += routeNumber
-        calls += Call("cancel", "", LocalDate.MIN, routeNumber)
         onCancel()
     }
 }

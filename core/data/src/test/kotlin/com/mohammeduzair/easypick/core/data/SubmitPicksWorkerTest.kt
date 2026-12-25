@@ -5,25 +5,27 @@ import androidx.work.ListenableWorker.Result
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.analytics.AnalyticsEvent
 import com.mohammeduzair.easypick.core.domain.ApiErrorCode
-import com.mohammeduzair.easypick.core.domain.AppError
-import com.mohammeduzair.easypick.core.domain.Outcome
 import com.mohammeduzair.easypick.core.domain.PendingSubmission
 import com.mohammeduzair.easypick.core.domain.SubmissionState
+import com.mohammeduzair.easypick.core.mockapi.Endpoint
 import com.mohammeduzair.easypick.core.model.AppSettings
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.model.RouteLock
 import com.mohammeduzair.easypick.core.model.RouteStatus
+import com.mohammeduzair.easypick.core.testing.testProduct
 import com.mohammeduzair.easypick.core.testing.testRoute
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Duration
 
 @RunWith(AndroidJUnit4::class)
 class SubmitPicksWorkerTest {
-    private val fixture = DataFixture()
-    private val picking = fixture.picking
+    private var fixture = DataFixture()
+    private val picking get() = fixture.picking
 
     @After
     fun close() = fixture.close()
@@ -33,7 +35,6 @@ class SubmitPicksWorkerTest {
         fixture.routes.claim(ROUTE)
         picks.forEach { (product, quantity) -> picking.savePick(ROUTE, product, quantity) }
         picking.submit(ROUTE)
-        fixture.calls.clear()
         fixture.api.clearCalls()
     }
 
@@ -83,12 +84,17 @@ class SubmitPicksWorkerTest {
         runTest {
             givenSubmitted()
             fixture.worker().doWork()
+            fixture.routes.claim(ROUTE)
             picking.savePick(ROUTE, 1002, Quantity(1, 0))
 
             picking.submit(ROUTE)
             fixture.worker().doWork()
 
-            assertThat(fixture.remotePicks.submitted.last())
+            assertThat(
+                fixture.api.calls
+                    .last { it.endpoint == Endpoint.SUBMIT }
+                    .sentPicks(),
+            )
                 .containsExactly(1001, Quantity(2, 0), 1002, Quantity(1, 0))
         }
 
@@ -100,18 +106,23 @@ class SubmitPicksWorkerTest {
 
             fixture.worker().doWork()
 
-            assertThat(fixture.calls).containsExactly(Call("submit", "101", TODAY, ROUTE))
-            assertThat(fixture.api.calls).isEmpty()
+            val sent = fixture.api.calls.single()
+            assertThat(sent.asked()).isEqualTo(Triple(Endpoint.SUBMIT, "101", TODAY.toString()))
+            assertThat(sent.routeNumber).isEqualTo(ROUTE)
         }
 
     @Test
     fun `a refresh that answers the old status after a submit changes nothing on screen`() =
         runTest {
             givenSubmitted()
-            fixture.api.setRoutes(listOf(testRoute(ROUTE, status = RouteStatus.NOT_SERVED)))
+            // Old status, but the claim stays, or the server would refuse the submit.
+            fixture.api.setRoutes(listOf(testRoute(ROUTE, lock = RouteLock.HELD_BY_ME)))
             fixture.routes.refreshStatuses()
             assertThat(route().status).isEqualTo(RouteStatus.SERVING)
             fixture.worker().doWork()
+            // The server answers as if the submit had not reached it yet.
+            fixture.api.setRoutes(listOf(testRoute(ROUTE)))
+            fixture.api.setProducts(ROUTE, listOf(testProduct(1001), testProduct(1002)))
 
             fixture.routes.refreshStatuses()
             fixture.routes.refreshRoutes()
@@ -122,33 +133,38 @@ class SubmitPicksWorkerTest {
         }
 
     @Test
-    fun `a server failure is retried and the submission stays pending`() = assertRetried(AppError.ServerFailure)
+    fun `a server failure is retried and the submission stays pending`() =
+        assertRetried { fixture.api.refuseNext(Endpoint.SUBMIT, 503) }
 
     @Test
-    fun `no connection is retried`() = assertRetried(AppError.Offline)
+    fun `no connection is retried`() = assertRetried { fixture.api.offline = true }
 
     @Test
-    fun `a timeout is retried`() = assertRetried(AppError.Timeout)
+    fun `a timeout is retried`() {
+        fixture.close()
+        fixture = DataFixture(readTimeout = Duration.ofMillis(200))
+        assertRetried { fixture.neverAnswer(Endpoint.SUBMIT) }
+    }
 
     @Test
     fun `a refused submission is marked failed with its code and keeps the picks`() =
-        assertFailed(AppError.Api(ApiErrorCode.ROUTE_LOCKED), ApiErrorCode.ROUTE_LOCKED)
+        assertFailed(ApiErrorCode.ROUTE_LOCKED) {
+            fixture.api.refuseNext(Endpoint.SUBMIT, 409, ApiErrorCode.ROUTE_LOCKED.name)
+        }
 
     @Test
     fun `an unexpected error is marked failed without a code`() =
-        assertFailed(AppError.Unexpected(IllegalStateException()), code = null)
+        assertFailed(code = null) { fixture.api.answerNext(Endpoint.SUBMIT, 200, "not json") }
 
     @Test
     fun `a discarded submission sends nothing`() =
         runTest {
             givenSubmitted()
             fixture.routes.discard(ROUTE)
-            fixture.calls.clear()
             fixture.api.clearCalls()
 
             assertThat(fixture.worker().doWork()).isEqualTo(Result.success())
 
-            assertThat(fixture.calls).isEmpty()
             assertThat(fixture.api.calls).isEmpty()
             assertThat(fixture.events).isEmpty()
         }
@@ -157,7 +173,7 @@ class SubmitPicksWorkerTest {
     fun `an answer that arrives after a discard writes nothing`() =
         runTest {
             givenSubmitted()
-            fixture.remotePicks.onSubmit = { fixture.routes.discard(ROUTE) }
+            fixture.api.onCall(Endpoint.SUBMIT) { runBlocking { fixture.routes.discard(ROUTE) } }
 
             fixture.worker().doWork()
 
@@ -171,8 +187,8 @@ class SubmitPicksWorkerTest {
     fun `an answer that arrives after a new work day writes nothing`() =
         runTest {
             givenSubmitted()
-            fixture.remotePicks.onSubmit = {
-                fixture.settingsRepository.setWorkDay("202", null, discardPicks = true)
+            fixture.api.onCall(Endpoint.SUBMIT) {
+                runBlocking { fixture.settingsRepository.setWorkDay("202", null, discardPicks = true) }
             }
 
             fixture.worker().doWork()
@@ -187,7 +203,7 @@ class SubmitPicksWorkerTest {
     fun `picks changed while sending are kept`() =
         runTest {
             givenSubmitted()
-            fixture.remotePicks.onSubmit = { picking.savePick(ROUTE, 1001, Quantity(1, 0)) }
+            fixture.api.onCall(Endpoint.SUBMIT) { runBlocking { picking.savePick(ROUTE, 1001, Quantity(1, 0)) } }
 
             fixture.worker().doWork()
 
@@ -201,11 +217,13 @@ class SubmitPicksWorkerTest {
     fun `a refusal does not mark a newer submission as failed`() =
         runTest {
             givenSubmitted()
-            fixture.remotePicks.submitResult = Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_LOCKED))
-            fixture.remotePicks.onSubmit = {
-                val pending = fixture.database.pendingSubmissionDao()
-                val row = checkNotNull(pending.find(ROUTE))
-                pending.upsert(row.copy(createdAt = row.createdAt.plusSeconds(1)))
+            fixture.api.refuseNext(Endpoint.SUBMIT, 409, ApiErrorCode.ROUTE_LOCKED.name)
+            fixture.api.onCall(Endpoint.SUBMIT) {
+                runBlocking {
+                    val pending = fixture.database.pendingSubmissionDao()
+                    val row = checkNotNull(pending.find(ROUTE))
+                    pending.upsert(row.copy(createdAt = row.createdAt.plusSeconds(1)))
+                }
             }
 
             fixture.worker().doWork()
@@ -213,10 +231,10 @@ class SubmitPicksWorkerTest {
             assertThat(pending()).containsExactly(PendingSubmission(ROUTE, SubmissionState.PENDING, null))
         }
 
-    private fun assertRetried(error: AppError) =
+    private fun assertRetried(breakServer: () -> Unit) =
         runTest {
             givenSubmitted()
-            fixture.remotePicks.submitResult = Outcome.Failure(error)
+            breakServer()
 
             assertThat(fixture.worker().doWork()).isEqualTo(Result.retry())
 
@@ -226,11 +244,11 @@ class SubmitPicksWorkerTest {
         }
 
     private fun assertFailed(
-        error: AppError,
         code: ApiErrorCode?,
+        breakServer: () -> Unit,
     ) = runTest {
         givenSubmitted()
-        fixture.remotePicks.submitResult = Outcome.Failure(error)
+        breakServer()
 
         assertThat(fixture.worker().doWork()).isEqualTo(Result.failure())
 

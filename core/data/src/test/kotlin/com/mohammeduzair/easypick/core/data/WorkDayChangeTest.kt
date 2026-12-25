@@ -85,7 +85,11 @@ class WorkDayChangeTest {
     fun `a claim answered after a change is not stored`() =
         runTest {
             fixture.givenStored()
-            fixture.remotePicks.onLock = { changeDayAndRefresh() }
+            fixture.api.onCall(Endpoint.LOCK) {
+                // The claim is already answered; the new day's route is free.
+                fixture.api.setRoutes(listOf(testRoute(ROUTE)))
+                runBlocking { changeDayAndRefresh() }
+            }
 
             assertThat(routes.claim(ROUTE)).isEqualTo(notFound)
 
@@ -96,9 +100,8 @@ class WorkDayChangeTest {
     fun `products of the old day that arrive after a change are not stored`() =
         runTest {
             fixture.givenStored()
-            fixture.remotePicks.productsResult =
-                Outcome.Success(listOf(testProduct(1001, pick = testPick(sent = true))))
-            fixture.remotePicks.onProducts = { changeDayAndRefresh() }
+            fixture.api.setProducts(ROUTE, listOf(testProduct(1001, pick = testPick(sent = true))))
+            fixture.api.onCall(Endpoint.PRODUCTS) { runBlocking { changeDayAndRefresh() } }
 
             assertThat(picking.refreshProducts(ROUTE)).isEqualTo(notFound)
 
@@ -153,7 +156,7 @@ class WorkDayChangeTest {
         runTest {
             fixture.givenStored()
             routes.claim(ROUTE)
-            fixture.remotePicks.onUnlock = { picking.savePick(ROUTE, 1001, Quantity(1, 0)) }
+            fixture.api.onCall(Endpoint.UNLOCK) { runBlocking { picking.savePick(ROUTE, 1001, Quantity(1, 0)) } }
 
             assertThat(fixture.settingsRepository.setWorkDay("101", tomorrow))
                 .isEqualTo(WorkDayResult.PICKS_WAITING)

@@ -9,22 +9,25 @@ import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.domain.Outcome
 import com.mohammeduzair.easypick.core.domain.PendingSubmission
 import com.mohammeduzair.easypick.core.domain.SubmissionState
+import com.mohammeduzair.easypick.core.mockapi.Endpoint
 import com.mohammeduzair.easypick.core.model.Pick
 import com.mohammeduzair.easypick.core.model.PickStatus
 import com.mohammeduzair.easypick.core.model.ProductGroup
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.testing.testPick
 import com.mohammeduzair.easypick.core.testing.testProduct
+import com.mohammeduzair.easypick.core.testing.testRoute
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Duration
 
 @RunWith(AndroidJUnit4::class)
 class OfflineFirstPickingRepositoryTest {
-    private val fixture = DataFixture()
-    private val picking = fixture.picking
+    private var fixture = DataFixture()
+    private val picking get() = fixture.picking
 
     private val bread = testProduct(1001)
     private val milk = testProduct(1002)
@@ -47,7 +50,6 @@ class OfflineFirstPickingRepositoryTest {
                 assertThat(awaitItem().first().pick)
                     .isEqualTo(Pick(Quantity(1, 0), PickStatus.PARTIALLY_PICKED, sent = false))
             }
-            assertThat(fixture.calls).isEmpty()
             assertThat(fixture.api.calls).isEmpty()
         }
 
@@ -88,8 +90,7 @@ class OfflineFirstPickingRepositoryTest {
             fixture.givenStored()
             picking.savePick(ROUTE, 1001, Quantity(1, 0))
             val reported = testPick(sent = true)
-            fixture.remotePicks.productsResult =
-                Outcome.Success(listOf(bread.copy(pick = reported), milk.copy(pick = reported)))
+            fixture.api.setProducts(ROUTE, listOf(bread.copy(pick = reported), milk.copy(pick = reported)))
 
             picking.refreshProducts(ROUTE)
 
@@ -102,8 +103,10 @@ class OfflineFirstPickingRepositoryTest {
     @Test
     fun `a failed product refresh keeps the products`() =
         runTest {
+            fixture.close()
+            fixture = DataFixture(readTimeout = Duration.ofMillis(200))
             fixture.givenStored()
-            fixture.remotePicks.productsResult = Outcome.Failure(AppError.Timeout)
+            fixture.neverAnswer(Endpoint.PRODUCTS)
 
             assertThat(picking.refreshProducts(ROUTE)).isEqualTo(Outcome.Failure(AppError.Timeout))
 
@@ -115,7 +118,7 @@ class OfflineFirstPickingRepositoryTest {
         runTest {
             fixture.givenStored()
             fixture.failDeletesAndInserts("submitted_picks", "INSERT")
-            fixture.remotePicks.productsResult = Outcome.Success(listOf(bread.copy(pick = testPick(sent = true))))
+            fixture.api.setProducts(ROUTE, listOf(bread.copy(pick = testPick(sent = true))))
 
             val failure =
                 try {
@@ -132,7 +135,8 @@ class OfflineFirstPickingRepositoryTest {
     @Test
     fun `products of a route that is not stored are refused`() =
         runTest {
-            fixture.remotePicks.productsResult = Outcome.Success(listOf(bread))
+            fixture.api.setRoutes(listOf(testRoute(ROUTE)))
+            fixture.api.setProducts(ROUTE, listOf(bread))
 
             assertThat(picking.refreshProducts(ROUTE))
                 .isEqualTo(Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_NOT_FOUND)))
@@ -161,7 +165,6 @@ class OfflineFirstPickingRepositoryTest {
 
             assertThat(pending()).containsExactly(PendingSubmission(ROUTE, SubmissionState.PENDING, null))
             assertThat(fixture.scheduler.scheduled).containsExactly(ROUTE)
-            assertThat(fixture.calls).isEmpty()
             assertThat(fixture.api.calls).isEmpty()
         }
 
@@ -172,8 +175,7 @@ class OfflineFirstPickingRepositoryTest {
 
             assertThat(picking.submit(ROUTE)).isEqualTo(Outcome.Success(Unit))
 
-            assertThat(fixture.calls.map { it.name }).containsExactly("lock")
-            assertThat(fixture.api.calls).isEmpty()
+            assertThat(fixture.api.calls.map { it.endpoint }).containsExactly(Endpoint.LOCK)
             assertThat(pending()).containsExactly(PendingSubmission(ROUTE, SubmissionState.PENDING, null))
         }
 
@@ -182,7 +184,7 @@ class OfflineFirstPickingRepositoryTest {
         runTest {
             givenRefused(ApiErrorCode.LOCK_REQUIRED)
             val refused = Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_ALREADY_SERVED))
-            fixture.remotePicks.lockResult = refused
+            fixture.api.refuseNext(Endpoint.LOCK, 409, ApiErrorCode.ROUTE_ALREADY_SERVED.name)
 
             assertThat(picking.submit(ROUTE)).isEqualTo(refused)
 
@@ -194,21 +196,22 @@ class OfflineFirstPickingRepositoryTest {
     @Test
     fun `trying again after another refusal needs no claim`() =
         runTest {
-            givenRefused(ApiErrorCode.UNKNOWN_PRODUCT)
+            givenRefused(ApiErrorCode.UNKNOWN_PRODUCT, status = 422)
 
             assertThat(picking.submit(ROUTE)).isEqualTo(Outcome.Success(Unit))
 
-            assertThat(fixture.calls).isEmpty()
             assertThat(fixture.api.calls).isEmpty()
         }
 
-    private suspend fun givenRefused(code: ApiErrorCode) {
+    private suspend fun givenRefused(
+        code: ApiErrorCode,
+        status: Int = 409,
+    ) {
         fixture.givenStored()
         picking.savePick(ROUTE, 1001, Quantity(2, 0))
         picking.submit(ROUTE)
-        fixture.remotePicks.submitResult = Outcome.Failure(AppError.Api(code))
+        fixture.api.refuseNext(Endpoint.SUBMIT, status, code.name)
         fixture.worker().doWork()
-        fixture.calls.clear()
         fixture.api.clearCalls()
     }
 }
