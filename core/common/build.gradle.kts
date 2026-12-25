@@ -8,6 +8,7 @@ android {
 }
 
 dependencies {
+    api(libs.kotlinx.datetime)
     implementation(libs.kotlinx.coroutines.core)
 
     testImplementation(libs.bundles.unit.test)

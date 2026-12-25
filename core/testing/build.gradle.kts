@@ -10,6 +10,7 @@ android {
 dependencies {
     api(project(":core:model"))
     api(project(":core:domain"))
+    api(project(":core:testclock"))
     implementation(project(":core:designsystem"))
     api(libs.bundles.unit.test)
     api(platform(libs.androidx.compose.bom))
