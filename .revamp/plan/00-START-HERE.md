@@ -18,7 +18,7 @@ No pull requests. The reviewer's approval is tied to the exact diff, and `integr
 | `05-features.md` | 4 | Picking, statistics, settings, home, onboarding, tickets |
 | `06-devices.md` | 5 | Scanner, voice search, tablets, languages, accessibility |
 | `07-release.md` | 6 | Release build, performance, Firebase, Mixpanel, Aikido, end-to-end test, README |
-| `08-server.md` | - | Dropped. No server is part of the plan |
+| `08-server.md` | - | Superseded by `docs/decisions/0008-hosted-server.md`, no cards |
 | `99-manual.md` | any | Changes the owner asks for by hand |
 
 Waves run in order. Inside a wave, tasks run in parallel when their dependencies are done and their owned files differ.
