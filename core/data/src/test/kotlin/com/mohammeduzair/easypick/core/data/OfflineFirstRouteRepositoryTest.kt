@@ -233,6 +233,7 @@ class OfflineFirstRouteRepositoryTest {
             assertThat(routes.discard(ROUTE)).isEqualTo(Outcome.Success(Unit))
 
             assertThat(fixture.calls.map { it.name }).containsExactly("cancel", "unlock").inOrder()
+            assertThat(fixture.api.calls).isEmpty()
             assertThat(stored()?.status).isEqualTo(RouteStatus.NOT_SERVED)
             assertThat(stored()?.lock).isEqualTo(RouteLock.FREE)
             assertThat(
