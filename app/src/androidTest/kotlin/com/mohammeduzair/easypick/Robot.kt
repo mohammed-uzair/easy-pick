@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
@@ -78,6 +79,13 @@ internal class Robot(
         val field = hasText(label) and hasSetTextAction()
         waitFor(field)
         composeRule.onNode(field).performTextReplacement(value)
+    }
+
+    /** Presses the keyboard's action key in the field, which is how a typed value is taken. */
+    fun submitField(label: String) {
+        val field = hasText(label) and hasSetTextAction()
+        waitFor(field)
+        composeRule.onNode(field).performImeAction()
     }
 
     /** Like [click], for a button that may be below the visible part of a scrolling sheet. */
