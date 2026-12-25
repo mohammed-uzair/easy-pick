@@ -200,7 +200,11 @@ class InstallationTokenInterceptorTest {
         val attempts = AtomicInteger()
         val slowNetwork =
             Interceptor { chain ->
-                if (chain.request().url.pathSegments.last() == "installations") {
+                if (chain
+                        .request()
+                        .url.pathSegments
+                        .last() == "installations"
+                ) {
                     attempts.incrementAndGet()
                     Thread.sleep(SLOW_REGISTRATION_MILLIS)
                     throw SocketTimeoutException("timeout")
