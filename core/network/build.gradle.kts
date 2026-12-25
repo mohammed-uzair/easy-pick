@@ -17,6 +17,7 @@ dependencies {
     api(libs.okhttp.core)
     implementation(libs.bundles.network)
 
+    testImplementation(project(":core:mockapi"))
     testImplementation(libs.bundles.unit.test)
     testImplementation(libs.okhttp.mockwebserver.junit4)
 }

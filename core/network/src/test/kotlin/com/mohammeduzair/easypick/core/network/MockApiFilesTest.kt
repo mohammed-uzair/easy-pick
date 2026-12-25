@@ -3,29 +3,40 @@ package com.mohammeduzair.easypick.core.network
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.mohammeduzair.easypick.core.domain.Outcome
+import com.mohammeduzair.easypick.core.mockapi.MockApi
 import com.mohammeduzair.easypick.core.network.di.createJson
 import com.mohammeduzair.easypick.core.network.di.createRetrofit
 import kotlinx.coroutines.test.runTest
-import mockwebserver3.junit4.MockWebServerRule
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
-import org.junit.Rule
+import org.junit.After
 import org.junit.Test
 import retrofit2.create
+import java.io.File
 import java.time.LocalDate
 
-class MockApiFilesTest {
-    @get:Rule
-    val rule = MockWebServerRule()
+/** Gradle runs the tests in the module folder. */
+private val mockApi = File("../../mock-api/v1")
 
+class MockApiFilesTest {
+    private val api = MockApi()
     private val date = LocalDate.of(2026, 12, 23)
 
+    @After
+    fun stop() = api.close()
+
     @Test
-    fun `every read path is a file of the static API and that file parses`() =
+    fun `every read path is a file of the static API`() =
         runTest {
-            val server = MockApiServer()
-            rule.server.dispatcher = server
+            val paths = mutableListOf<String>()
+            val record =
+                Interceptor {
+                    paths += it.request().url.encodedPath.removePrefix("/v1/")
+                    it.proceed(it.request())
+                }
             val json = createJson()
-            val retrofit = createRetrofit(rule.server.url("/").toString(), OkHttpClient(), json)
+            val client = OkHttpClient.Builder().addInterceptor(record).build()
+            val retrofit = createRetrofit(api.baseUrl, client, json)
             val routesApi: RoutesApi = retrofit.create()
             val routes = RetrofitRouteDataSource(routesApi, json)
             val picks = RetrofitPickDataSource(retrofit.create(), json)
@@ -44,9 +55,7 @@ class MockApiFilesTest {
 
             assertThat(numbers).isNotEmpty()
             (outcomes + products).forEach { assertThat(it).isInstanceOf(Outcome.Success::class.java) }
-            server.requests.forEach {
-                val path = it.url.encodedPath.removePrefix("/")
-                assertWithMessage(path).that(mockApi.resolve(path).isFile).isTrue()
-            }
+            assertThat(paths).isNotEmpty()
+            paths.forEach { assertWithMessage(it).that(mockApi.resolve(it).isFile).isTrue() }
         }
 }
