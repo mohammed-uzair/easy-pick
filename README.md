@@ -1,72 +1,164 @@
 # Easy Pick
 
-An Android app for warehouse picking without paper. A picker claims a delivery route, picks its products by crates and pieces, and submits the result. Claiming a route needs a network connection, unless this device already holds it and has its products stored. Picking and submitting also work offline.
+An Android app that replaces the paper pick list in a warehouse. A picker claims a delivery route, picks its products and submits the result, and a dropped connection does not stop the picking.
 
-<img src="docs/images/picking.gif" alt="Claiming route 129, picking three products and finishing the route" width="320">
+[![CI](https://github.com/mohammed-uzair/easy-pick/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mohammed-uzair/easy-pick/actions/workflows/ci.yml)
+[![Device tests](https://github.com/mohammed-uzair/easy-pick/actions/workflows/device-tests.yml/badge.svg?branch=main)](https://github.com/mohammed-uzair/easy-pick/actions/workflows/device-tests.yml)
+
+<img src="docs/images/picking.gif" alt="Claiming route 129, picking three products and finishing the route" width="280">
+
+## What makes this hard
+
+- **Coverage is patchy.** The signal can drop between two shelves, so picking and submitting can't wait for a server. → [Offline-first sync](#offline-first-sync)
+- **Two pickers want the same route.** Only one may get it, even when both tap at the same moment. → [Route lifecycle](#route-lifecycle)
+- **A pick must not be lost or counted twice.** When an answer never arrives, the app can't know whether its picks did. → [A submit whose answer is lost](#a-submit-whose-answer-is-lost)
 
 ## What it does
 
-- **Routes.** Search, filter and sort the day's routes, see their live status and claim one.
-- **Picking.** Work through the products of a route, enter crates and pieces, then finish the route.
-- **Barcode scanning.** Point the camera at a barcode or QR code to open a route or a product.
-- **Voice search.** Tap the microphone and speak a search, or say "start serving" and a route number. It uses the speech recogniser of the device and is hidden where there is none.
-- **Offline.** Picking and submitting work without a connection; picks are sent when it returns. Claiming a route needs a connection, unless this device already holds it and has its products stored.
-- **Statistics.** A chart of the sheets of paper saved, over 7, 30, 90 or chosen days.
-- **Large screens.** A navigation rail, and the product list beside the pick sheet.
-- **And also.** A home screen with the day's progress, onboarding, tickets with pictures, light and dark theme, English and Arabic (right to left).
+- Shows the day's routes and which are open, taken or done.
+- Records picks in crates and pieces, then submits the whole route.
+- Finds a route or a product by search, barcode or voice.
+- Charts the sheets of paper saved, as counted by the server.
+- Sends problem reports with up to six pictures.
 
-## Screenshots
+## System at a glance
 
-| Routes | Picking | Statistics |
-|---|---|---|
-| <img src="docs/images/routes-light.png" alt="Route list, light theme" width="240"> | <img src="docs/images/pick-light.png" alt="Pick sheet with crates and pieces" width="240"> | <img src="docs/images/statistics-light.png" alt="Paper saved chart, light theme" width="240"> |
-| **Dark theme** | **Dark theme** | **Arabic** |
-| <img src="docs/images/routes-dark.png" alt="Route list, dark theme" width="240"> | <img src="docs/images/statistics-dark.png" alt="Paper saved chart, dark theme" width="240"> | <img src="docs/images/routes-arabic.png" alt="Route list in Arabic, right to left" width="240"> |
+The screen only ever reads the local database for routes, products and picks; the network fills it from behind, and a background job delivers the picks.
 
-<img src="docs/images/tablet.png" alt="Tablet layout with the product list beside the pick sheet" width="760">
-
-## Try it
-
-You need JDK 25, the Android SDK with `ANDROID_HOME` pointing to it (licences accepted), and one device or emulator with Android 8.0 or newer connected. Then:
-
-```bash
-git clone https://github.com/mohammed-uzair/easy-pick.git && cd easy-pick && ./gradlew :app:installDebug
+```mermaid
+flowchart TD
+    subgraph app["Android app"]
+        ui["Compose screens and ViewModels"]
+        repo["Repositories"]
+        room[("Room")]
+        job["WorkManager job"]
+    end
+    server["Easy Pick server<br/>REST API, PostgreSQL"]
+    ui -->|"actions"| repo
+    repo -->|"data"| ui
+    repo <-->|"reads and writes"| room
+    repo -->|"schedules"| job
+    room -->|"outbox"| job
+    job -->|"complete pick list"| server
+    repo <-->|"refresh, claim, poll"| server
 ```
 
-Open **Easy Pick** on the device. It shows invented data for depot 101 from the Easy Pick server, so the first start needs a network. Release builds use the production server, all other builds, including this one, use staging. Claims, submitted picks and problem reports are sent there, so don't enter anything private. No account or key is needed: the server gives each installation an anonymous token.
+The server is a separate Kotlin service. It decides who holds a route and what counts as picked; this repository holds the app.
 
-## Links
+## Protocols
 
-With the app installed, these links open a screen. Before onboarding is finished, the screen opens after it.
+| Call | Choice | Why |
+|---|---|---|
+| Claim or release a route | `PUT` or `DELETE` on the route's `lock` | Safe to repeat: a second claim renews the lock, a second release changes nothing. |
+| Submit picks | `PUT` of the complete pick list | It replaces the list on the server, so a retry can't count a pick twice. |
+| Report a problem | Multipart `POST` with an `Idempotency-Key` | Text and pictures arrive together, and a retry gets the first ticket number instead of a second ticket. |
+| Errors | `application/problem+json`, acted on by `code` | The app reads only the code of a refusal, so the wording can change freely. |
+| Route status | Polls every 15 s while the list is on screen | Other pickers' claims show up soon. After failures the wait doubles, up to 2 minutes. |
+| Enum values | An unknown value falls back | An older app survives a newer server. An unknown lock counts as taken, so two people never pick the same route. |
 
-| Link | Opens |
+## Offline-first sync
+
+Server data and unsent work live in separate tables, so a refresh can never overwrite what the picker has just entered.
+
+```mermaid
+flowchart LR
+    answer["Server answer"] -->|"replaces"| products[("products")]
+    answer -->|"nothing unsent: replaces"| sent[("submitted_picks")]
+    answer -->|"unsent work: fills gaps only"| sent
+    entry["Picker's entry"] -->|"saved at once"| picks[("picks")]
+    products -->|"name and stock"| shown["Product and quantity<br/>on screen"]
+    sent -->|"used if there is no unsent pick"| shown
+    picks -->|"always wins"| shown
+```
+
+No refresh touches `picks`. An answer that a submit has overtaken fills gaps only as well, so it can't undo that submit. The same rule covers claims: a claim made on this device sits in its own table and wins over the refreshed route until the submit is accepted or the route is discarded.
+
+The first start and every new claim need a connection. A route this device already holds, with its products stored, opens without one.
+
+### A submit whose answer is lost
+
+The submission is stored before it is sent, and sending the same list again gets the same answer.
+
+```mermaid
+sequenceDiagram
+    actor Picker
+    participant App as App and Room
+    participant Job as WorkManager job
+    participant Server
+    Picker->>App: Finish the route
+    App->>App: Store the submission as pending
+    App->>Job: Schedule for the next connection
+    App-->>Picker: Done, waiting to sync
+    Job->>Server: PUT the complete pick list
+    Server->>Server: Save the picks and end the lock
+    Server--xJob: 200, lost on the way
+    Note over Job: Timeout,<br/>retry after 30 s or more
+    Job->>Server: PUT the same pick list
+    Note over Server: Same sender and same list,<br/>so nothing is written
+    Server-->>Job: 200, the same answer
+    Job->>App: Mark as sent, clear the submission
+```
+
+The second request arrives when the lock is already gone. The server still accepts it, because it remembers who submitted last and a hash of that list.
+
+### What happens when it fails
+
+| What goes wrong | What the app does |
 |---|---|
-| `easypick://routes` | The list of routes |
-| `easypick://routes/{number}` | The list of routes, asking to claim that route |
-| `easypick://statistics` | Statistics |
-| `easypick://settings` | Settings |
-| `easypick://report` | The form to report a problem |
+| No connection at submit | The submission waits in the outbox until WorkManager sees a network. |
+| Timeout, `5xx`, `408` or `429` | Tries again with exponential backoff, starting at 30 s. |
+| The server refuses the submit | Marks it "Not sent" and keeps every pick. The picker retries or discards. |
+| The server no longer has the claim | The submit is refused. The picker's retry claims the route again, then sends. |
+| A pick changes while the submit is on its way | Only the picks that were sent are marked as sent. The change stays unsent. |
+| The app dies between storing and scheduling | The next start finds the submission and schedules it. |
+| The work day changes during a request | The late answer is dropped, so old rows can't pass for new ones. |
 
-## Tech stack
+## Route lifecycle
 
-| Category | Stack |
-|---|---|
-| **Language** | Kotlin, Coroutines, Flow |
-| **SDK** | See [`libs.versions.toml`](gradle/libs.versions.toml) |
-| **UI** | Jetpack Compose, Material 3, light and dark theme |
-| **Architecture** | MVI, unidirectional data flow, multi-module |
-| **Navigation** | Navigation 3 |
-| **DI** | Hilt |
-| **Networking** | Retrofit, OkHttp, kotlinx.serialization |
-| **Storage** | Room, DataStore |
-| **Background work** | WorkManager |
-| **Camera** | CameraX, ML Kit barcode scanning |
-| **Voice** | The device's speech recogniser |
-| **Analytics** | Firebase Analytics, Crashlytics and Mixpanel, all optional |
-| **Testing** | JUnit, Turbine, MockWebServer, screenshot tests, Compose UI tests |
-| **Quality** | Spotless, detekt, Android Lint, coverage threshold, module dependency check |
+The server gives a route to one device at a time, and a route that is left behind becomes free again after 4 hours.
 
-## Architecture
+```mermaid
+stateDiagram-v2
+    state "Not served" as Open
+    state "Serving, locked by one device" as Serving
+    state "Partially served" as Partial
+    state "Served" as Served
+    [*] --> Open
+    Open --> Serving: claim
+    Partial --> Serving: claim
+    Serving --> Open: release or expiry
+    Serving --> Partial: submit, products missing
+    Serving --> Served: submit, everything picked
+    Served --> [*]
+```
+
+Each route starts over with every sales date, and a later claim that is released or expires goes back to "Partially served". A single SQL statement decides a claim, so two simultaneous requests have one winner. The other gets `409 ROUTE_LOCKED`, and the app refreshes the statuses and says that the route is taken. An expired lock still accepts its holder's picks, unless another device has claimed the route since.
+
+## Identity without accounts
+
+A picker never signs in: the app registers itself on the first request, and replaces a refused token without asking anyone.
+
+```mermaid
+sequenceDiagram
+    participant App
+    participant Server
+    Note over App,Server: First request, no token stored yet
+    App->>Server: POST /v1/installations
+    Server-->>App: 201 with a random token
+    App->>Server: The request, with the token
+    Note over App,Server: Later, the server refuses the token
+    App->>Server: A request, with the old token
+    Server-->>App: 401
+    App->>Server: POST /v1/installations
+    Server-->>App: 201 with a new token
+    App->>Server: The same request, once more
+```
+
+Requests that arrive during a registration wait for it and share its result, so parallel requests cause one registration. The token goes to the API host only, is hidden in logs and is left out of backups. On the device it is plain text in the app's private storage; the server keeps only its hash.
+
+## Code architecture
+
+Features know the domain and never the data sources, so storage or transport can change behind them. An arrow means "depends on".
 
 ```mermaid
 flowchart TD
@@ -82,72 +174,39 @@ flowchart TD
     domain --> model[":core:model"]
 ```
 
-The diagram shows the main dependencies. `:app` also uses the other core modules directly. A feature can't see another feature, or the network, database or data modules, and the quality checks fail if it tries. The full picture is in the [architecture notes](docs/architecture.md).
+- **MVI.** Each screen has one immutable state, takes intents, and sends effects only for one-off events such as navigation.
+- **Enforced boundaries.** Every module has an allow-list, and the CI build fails on a dependency that is not on it. The [architecture notes](docs/architecture.md) have the full picture.
 
-## Five decisions
+## Trade-offs
 
-| Decision | Reason |
+| Decision | What it costs |
 |---|---|
-| [Modules with enforced boundaries](docs/decisions/0001-modules.md) | Layering that is only a convention erodes. Here a wrong dependency fails the checks. |
-| [MVI for presentation](docs/decisions/0002-mvi.md) | A picking screen mixes stored data, input and running requests. One state keeps them from drifting apart. |
-| [Offline first with Room](docs/decisions/0003-offline-first.md) | Warehouse coverage can be patchy, and picked quantities must not get lost. |
-| [A hosted server](docs/decisions/0008-hosted-server.md) | Claims, picks and reports have to be stored and shared between devices. |
-| [Analytics behind consent](docs/decisions/0006-analytics-consent.md) | Usage and crash data need the user's permission, so sharing is off until switched on. |
+| [Room as the only source for routes, products and picks](docs/decisions/0003-offline-first.md) | Reads merge server and local tables. Changing the depot or date is refused while picks are unsent, unless the picker discards them. |
+| [A hosted server without accounts](docs/decisions/0008-hosted-server.md) | A replaced token is a new identity, so routes claimed with the old one stay locked until they expire. Moving the server needs an app update. |
+| [Modules with enforced boundaries](docs/decisions/0001-modules.md) | Each layer maps its own models, and a new core module needs a rule before CI accepts it. |
+| [One state per screen](docs/decisions/0002-mvi.md) | Even a simple screen carries a contract of state, intents and effects. |
+| [Analytics only after consent](docs/decisions/0006-analytics-consent.md) | Usage and crash data cover only the people who agreed. |
 
-## Testing
+## How it is verified
 
-| What | How |
+- **865 JVM tests** cover rules, sync, errors, view models and screens. The sync tests run real repositories and Room against a test server.
+- **316 reference screenshots** fail CI when a screen changes by accident.
+- **15 device tests** run on an emulator for every pull request, including a route finished offline and submits the server refuses.
+- **80 % line coverage** is the minimum for domain, data, network, storage and view models. UI code is not part of that number; screenshots and UI tests cover it.
+- **890 ms median cold start** with the baseline profile, 1041 ms without, [measured on an emulator](docs/performance.md).
+
+## To see X, open Y
+
+| To see | Open |
 |---|---|
-| Domain rules, repositories, sync | JUnit unit tests, with fakes from `:core:testing`; repositories and sync over the mock API |
-| HTTP and error handling | MockWebServer; network tests and device journeys share the `:core:mockapi` server |
-| View models and state | JUnit and Turbine |
-| Screens | Compose UI tests on the JVM with Robolectric |
-| Appearance | Roborazzi screenshot checks, including dark theme, Arabic and large text |
-| Module boundaries | A Gradle task checks every module against an allow-list |
-| Whole journeys | Device tests that pick a route online and offline, run on an API 37 emulator for every pull request and every push to `main`, and on Sundays on three virtual and one physical device in Firebase Test Lab; the leak check runs on the emulator only |
-| Performance | Macrobenchmarks and a baseline profile in `:baselineprofile` |
+| A refresh merging with unsent work | [`OfflineFirstPickingRepository`](core/data/src/main/kotlin/com/mohammeduzair/easypick/core/data/OfflineFirstPickingRepository.kt) |
+| A submit being sent, retried or refused | [`SubmitPicksWorker`](core/data/src/main/kotlin/com/mohammeduzair/easypick/core/data/SubmitPicksWorker.kt) |
+| Registration under parallel requests | [`InstallationTokenInterceptor`](core/network/src/main/kotlin/com/mohammeduzair/easypick/core/network/InstallationTokenInterceptor.kt) |
+| Polling with backoff in an MVI screen | [`RoutesViewModel`](feature/routes/src/main/kotlin/com/mohammeduzair/easypick/feature/routes/RoutesViewModel.kt) |
+| The allow-list of module dependencies | [`ModuleRules`](build-logic/convention/src/main/kotlin/ModuleRules.kt) |
+| The failures of a submit, as tests | [`SubmitPicksWorkerTest`](core/data/src/test/kotlin/com/mohammeduzair/easypick/core/data/SubmitPicksWorkerTest.kt) |
+| A route finished offline, on a device | [`PickRouteOfflineJourneyTest`](app/src/androidTest/kotlin/com/mohammeduzair/easypick/PickRouteOfflineJourneyTest.kt) |
 
-`./gradlew qualityFull` runs everything down to the module boundaries, plus formatting, detekt, Android Lint with warnings as errors, a line coverage threshold of 80 % on domain, data, network, storage and view models, and debug and release builds. CI runs it on every push to `main` and every pull request.
+## Author and licence
 
-## Performance
-
-Startup and scrolling of a release-like build, with and without the baseline profile. **Measured on an emulator** (Pixel 10 Pro image, API 37, hardware graphics, 10 iterations each), so compare the two columns; they are not device figures.
-
-| Measure | Without profile | With profile |
-|---|---|---|
-| Cold start, median time to initial display | 1041 ms | 890 ms |
-| Route list scroll, frame CPU time P50 / P95 | 22.8 / 40.2 ms | 22.9 / 35.1 ms |
-| Route list scroll, frame overrun P95 | 44.7 ms | 26.3 ms |
-| Product list scroll, frame CPU time P50 / P95 | 25.1 / 50.8 ms | 24.3 / 37.9 ms |
-| Product list scroll, frame overrun P95 | 63.9 ms | 30.0 ms |
-
-## Build types
-`debug` and `release`. Debug builds add the suffix `.debug` to `com.mohammeduzair.easypick`.
-
-## Development
-
-You need a current Android Studio and JDK 25. Use the Gradle wrapper. See [contributing](CONTRIBUTING.md).
-
-```bash
-./gradlew :app:assembleDebug              # build
-./gradlew :feature:routes:qualityQuick    # check one module
-./gradlew qualityFull                     # everything CI runs
-./gradlew spotlessApply                   # fix formatting
-./gradlew lockDependencies --write-locks  # rewrite the lock files
-```
-
-**Firebase.** Put your own `google-services.json` into `app/` to send analytics. The file must register both `com.mohammeduzair.easypick` and `com.mohammeduzair.easypick.debug`, or the debug build fails. Without the file nothing goes to Firebase; debug builds write events to the log.
-
-**Code analysis.** CI sends each push to `main` to [SonarQube Cloud](https://sonarcloud.io), with the coverage of the rules, data, network, storage and view models. The job signs in with its GitHub identity, so no token is stored; it needs secretless analysis enabled for the SonarQube Cloud organisation. Forks skip it. To run it in your own copy, change the organisation, project key and repository name in [`build.gradle.kts`](build.gradle.kts) and [`ci.yml`](.github/workflows/ci.yml).
-
-**Test Lab.** The weekly device tests run only where the GitHub variable `TEST_LAB_PROJECT_ID` is set, and sign in with `TEST_LAB_WIF_PROVIDER` and `TEST_LAB_SERVICE_ACCOUNT`.
-
-**Mixpanel.** Set `MIXPANEL_TOKEN` as a Gradle property or an environment variable to send events there. Without it nothing goes to Mixpanel.
-
-**Signing.** Release builds read the key from the `SIGNING_*` environment variables and fall back to the debug key, so anyone can build one.
-
-**Dependencies.** Dependency versions are locked in committed files. After changing a dependency or a version, rewrite the files with `./gradlew lockDependencies --write-locks` and commit them; CI fails on a stale one. Dependabot opens updates every Monday.
-
-## Owner
-
-See [OWNER.md](OWNER.md). Licensed under [Apache 2.0](LICENSE).
+Built by [Mohammed Uzair](OWNER.md). To build or change the app, see [contributing](CONTRIBUTING.md). Licensed under [Apache 2.0](LICENSE).
