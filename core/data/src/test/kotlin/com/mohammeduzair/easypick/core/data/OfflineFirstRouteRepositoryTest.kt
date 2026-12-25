@@ -20,12 +20,13 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Duration
 import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class OfflineFirstRouteRepositoryTest {
-    private val fixture = DataFixture()
-    private val routes = fixture.routes
+    private var fixture = DataFixture()
+    private val routes get() = fixture.routes
 
     @After
     fun close() = fixture.close()
@@ -168,7 +169,6 @@ class OfflineFirstRouteRepositoryTest {
             assertThat(routes.claim(ROUTE))
                 .isEqualTo(Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_LOCKED)))
 
-            assertThat(fixture.calls).isEmpty()
             assertThat(fixture.api.calls).isEmpty()
             assertThat(stored()?.lock).isEqualTo(RouteLock.HELD_BY_OTHER)
         }
@@ -176,21 +176,24 @@ class OfflineFirstRouteRepositoryTest {
     @Test
     fun `a claimed route with stored products opens without a connection`() =
         runTest {
+            fixture.close()
+            fixture = DataFixture(readTimeout = Duration.ofMillis(200))
             fixture.givenStored()
             routes.claim(ROUTE)
 
-            listOf(AppError.Offline, AppError.Timeout).forEach {
-                fixture.remotePicks.lockResult = Outcome.Failure(it)
+            fixture.api.offline = true
+            assertThat(routes.claim(ROUTE)).isEqualTo(Outcome.Success(Unit))
 
-                assertThat(routes.claim(ROUTE)).isEqualTo(Outcome.Success(Unit))
-            }
+            fixture.api.offline = false
+            fixture.neverAnswer(Endpoint.LOCK)
+            assertThat(routes.claim(ROUTE)).isEqualTo(Outcome.Success(Unit))
         }
 
     @Test
     fun `an unclaimed route does not open without a connection`() =
         runTest {
             fixture.givenStored()
-            fixture.remotePicks.lockResult = Outcome.Failure(AppError.Offline)
+            fixture.api.offline = true
 
             assertThat(routes.claim(ROUTE)).isEqualTo(Outcome.Failure(AppError.Offline))
             assertThat(stored()?.lock).isEqualTo(RouteLock.FREE)
@@ -201,7 +204,7 @@ class OfflineFirstRouteRepositoryTest {
         runTest {
             fixture.givenStored(products = emptyList())
             routes.claim(ROUTE)
-            fixture.remotePicks.lockResult = Outcome.Failure(AppError.Offline)
+            fixture.api.offline = true
 
             assertThat(routes.claim(ROUTE)).isEqualTo(Outcome.Failure(AppError.Offline))
         }
@@ -211,7 +214,7 @@ class OfflineFirstRouteRepositoryTest {
         runTest {
             fixture.givenStored()
             val refused = Outcome.Failure(AppError.Api(ApiErrorCode.ROUTE_LOCKED))
-            fixture.remotePicks.lockResult = refused
+            fixture.api.refuseNext(Endpoint.LOCK, 409, ApiErrorCode.ROUTE_LOCKED.name)
             fixture.api.setRoutes(
                 listOf(testRoute(ROUTE, status = RouteStatus.SERVING, lock = RouteLock.HELD_BY_OTHER)),
             )
@@ -228,12 +231,15 @@ class OfflineFirstRouteRepositoryTest {
             routes.claim(ROUTE)
             fixture.picking.savePick(ROUTE, 1001, Quantity(1, 0))
             fixture.picking.submit(ROUTE)
-            fixture.calls.clear()
+            fixture.api.clearCalls()
+            fixture.scheduler.onCancel = {
+                assertThat(fixture.api.calls.map { it.endpoint }).doesNotContain(Endpoint.UNLOCK)
+            }
 
             assertThat(routes.discard(ROUTE)).isEqualTo(Outcome.Success(Unit))
 
-            assertThat(fixture.calls.map { it.name }).containsExactly("cancel", "unlock").inOrder()
-            assertThat(fixture.api.calls).isEmpty()
+            assertThat(fixture.scheduler.cancelled).containsExactly(ROUTE)
+            assertThat(fixture.api.calls.map { it.endpoint }).containsExactly(Endpoint.UNLOCK)
             assertThat(stored()?.status).isEqualTo(RouteStatus.NOT_SERVED)
             assertThat(stored()?.lock).isEqualTo(RouteLock.FREE)
             assertThat(
@@ -251,7 +257,7 @@ class OfflineFirstRouteRepositoryTest {
             fixture.givenStored()
             routes.claim(ROUTE)
             fixture.picking.savePick(ROUTE, 1001, Quantity(1, 0))
-            fixture.remotePicks.unlockResult = Outcome.Failure(AppError.Offline)
+            fixture.api.offline = true
 
             assertThat(routes.discard(ROUTE)).isEqualTo(Outcome.Failure(AppError.Offline))
 

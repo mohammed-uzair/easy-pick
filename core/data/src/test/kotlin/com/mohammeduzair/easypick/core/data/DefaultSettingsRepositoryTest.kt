@@ -3,8 +3,6 @@ package com.mohammeduzair.easypick.core.data
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
-import com.mohammeduzair.easypick.core.domain.AppError
-import com.mohammeduzair.easypick.core.domain.Outcome
 import com.mohammeduzair.easypick.core.domain.WorkDayResult
 import com.mohammeduzair.easypick.core.mockapi.Endpoint
 import com.mohammeduzair.easypick.core.model.AppSettings
@@ -44,7 +42,6 @@ class DefaultSettingsRepositoryTest {
 
             assertThat(settings().salesDate).isEqualTo(TODAY)
             assertThat(storedRoutes()).hasSize(1)
-            assertThat(fixture.calls).isEmpty()
             assertThat(fixture.api.calls).isEmpty()
         }
 
@@ -57,7 +54,6 @@ class DefaultSettingsRepositoryTest {
 
             assertThat(settings().depotCode).isEqualTo("101")
             assertThat(storedRoutes()).hasSize(1)
-            assertThat(fixture.calls).isEmpty()
             assertThat(fixture.api.calls).isEmpty()
         }
 
@@ -66,7 +62,7 @@ class DefaultSettingsRepositoryTest {
         runTest {
             givenPick()
             fixture.picking.submit(ROUTE)
-            fixture.remotePicks.submitResult = Outcome.Failure(AppError.Unexpected(IllegalStateException()))
+            fixture.api.answerNext(Endpoint.SUBMIT, 200, "not json")
             fixture.worker().doWork()
             fixture.database.pickDao().deleteAll()
 
@@ -77,21 +73,26 @@ class DefaultSettingsRepositoryTest {
     fun `discarding cancels the work, frees the old locks, then clears all but saved papers`() =
         runTest {
             fixture.givenStored()
+            fixture.routes.claim(ROUTE)
             fixture.picking.savePick(ROUTE, 1001, Quantity(1, 0))
             fixture.picking.submit(ROUTE)
             fixture.worker().doWork()
             fixture.routes.claim(ROUTE)
             fixture.picking.savePick(ROUTE, 1002, Quantity(1, 0))
-            fixture.remotePicks.unlockResult = Outcome.Failure(AppError.Offline)
-            fixture.calls.clear()
+            // Refused and not offline: a call without a connection would not be recorded.
+            fixture.api.refuseNext(Endpoint.UNLOCK, 503)
             fixture.api.clearCalls()
+            fixture.scheduler.onCancel = {
+                assertThat(fixture.api.calls.map { it.endpoint }).doesNotContain(Endpoint.UNLOCK)
+            }
 
             assertThat(repository.setWorkDay("202", TODAY.plusDays(1), discardPicks = true))
                 .isEqualTo(WorkDayResult.CHANGED)
 
-            assertThat(fixture.calls.map { it.name }).containsExactly("cancel", "unlock").inOrder()
-            assertThat(fixture.calls.last()).isEqualTo(Call("unlock", "101", TODAY, ROUTE))
-            assertThat(fixture.api.calls).isEmpty()
+            assertThat(fixture.scheduler.cancelled).containsExactly(ROUTE)
+            val unlock = fixture.api.calls.single()
+            assertThat(unlock.asked()).isEqualTo(Triple(Endpoint.UNLOCK, "101", TODAY.toString()))
+            assertThat(unlock.routeNumber).isEqualTo(ROUTE)
             assertThat(storedRoutes()).isEmpty()
             assertThat(fixture.database.pickDao().forRoute(ROUTE)).isEmpty()
             assertThat(fixture.database.submittedPickDao().forRoute(ROUTE)).isEmpty()

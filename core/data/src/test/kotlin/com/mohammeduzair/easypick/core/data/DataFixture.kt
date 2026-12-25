@@ -13,11 +13,12 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
 import com.mohammeduzair.easypick.core.analytics.AnalyticsEvent
 import com.mohammeduzair.easypick.core.database.EasyPickDatabase
-import com.mohammeduzair.easypick.core.domain.Outcome
 import com.mohammeduzair.easypick.core.mockapi.ApiCall
+import com.mohammeduzair.easypick.core.mockapi.Endpoint
 import com.mohammeduzair.easypick.core.mockapi.MockApi
 import com.mohammeduzair.easypick.core.model.AppSettings
 import com.mohammeduzair.easypick.core.model.Product
+import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.model.Route
 import com.mohammeduzair.easypick.core.network.RemoteDataSources
 import com.mohammeduzair.easypick.core.testing.testProduct
@@ -25,18 +26,28 @@ import com.mohammeduzair.easypick.core.testing.testRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import org.json.JSONObject
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.concurrent.CountDownLatch
 
 internal val TODAY: LocalDate = LocalDate.parse("2026-12-23")
 internal const val ROUTE = 140
 
 /** What a test compares of a request for the data of a work day. */
 internal fun ApiCall.asked() = Triple(endpoint, depotCode, query["date"])
+
+/** The amounts in the body of a submit, by product number. */
+internal fun ApiCall.sentPicks(): Map<Int, Quantity> {
+    val picks = JSONObject(body).getJSONArray("picks")
+    return (0 until picks.length()).map(picks::getJSONObject).associate {
+        it.getInt("productNumber") to Quantity(it.getInt("crates"), it.getInt("pieces"))
+    }
+}
 
 /** Stands still, and tells a test when the time is read. */
 internal class HookedClock(
@@ -54,9 +65,10 @@ internal class HookedClock(
     override fun withZone(zone: ZoneId): Clock = this
 }
 
-/** The repositories over a real in-memory database, with a mock API, a fake for picking and a scheduler. */
+/** The repositories over a real in-memory database, with a mock API and a fake scheduler. */
 internal class DataFixture(
     settings: AppSettings? = AppSettings(),
+    readTimeout: Duration = Duration.ofSeconds(5),
 ) {
     val database: EasyPickDatabase =
         Room
@@ -65,13 +77,12 @@ internal class DataFixture(
             .build()
 
     val clock = HookedClock()
-    val calls = mutableListOf<Call>()
-    val remotePicks = FakePickRemote(calls)
-    val scheduler = RecordingScheduler(calls)
+    val scheduler = RecordingScheduler()
     val source = FakeSettingsDataSource(settings)
     val events = mutableListOf<AnalyticsEvent>()
     val api = MockApi()
-    private val remote = RemoteDataSources(api.baseUrl, "2.0.0", Duration.ofSeconds(5))
+    val remote = RemoteDataSources(api.baseUrl, "2.0.0", readTimeout)
+    private val unanswered = CountDownLatch(1)
 
     private val scope = CoroutineScope(UnconfinedTestDispatcher())
     val cached = CachedSettings(source, scope)
@@ -79,17 +90,21 @@ internal class DataFixture(
     val guard = WorkDayGuard(cached, clock)
 
     val routes =
-        OfflineFirstRouteRepository(database, remote.routes, remotePicks, cached, scheduler, guard)
-    val picking = OfflineFirstPickingRepository(database, remotePicks, routes, guard, scheduler, clock)
+        OfflineFirstRouteRepository(database, remote.routes, remote.picks, cached, scheduler, guard)
+    val picking = OfflineFirstPickingRepository(database, remote.picks, routes, guard, scheduler, clock)
     val statistics = DefaultStatisticsRepository(remote.statistics, database.savedPaperDao(), cached, clock)
     val settingsRepository =
-        DefaultSettingsRepository(source, cached, database.workDao(), remotePicks, scheduler, guard)
+        DefaultSettingsRepository(source, cached, database.workDao(), remote.picks, scheduler, guard)
 
     fun close() {
+        unanswered.countDown() // before the server, which waits for the calls it still holds
         scope.cancel()
         database.close()
         api.close()
     }
+
+    /** Calls to [endpoint] get no answer until [close], so the app runs into its read timeout. */
+    fun neverAnswer(endpoint: Endpoint) = api.onCall(endpoint) { unanswered.await() }
 
     /** A route list and the products of [ROUTE], stored by refreshing them. */
     suspend fun givenStored(
@@ -98,9 +113,8 @@ internal class DataFixture(
     ) {
         api.setRoutes(listOf(route))
         routes.refreshRoutes()
-        remotePicks.productsResult = Outcome.Success(products)
+        api.setProducts(route.number, products)
         picking.refreshProducts(route.number)
-        calls.clear()
         api.clearCalls()
     }
 
@@ -126,7 +140,7 @@ internal class DataFixture(
                     workerClassName: String,
                     workerParameters: WorkerParameters,
                 ): ListenableWorker =
-                    SubmitPicksWorker(appContext, workerParameters, database, remotePicks, cached) { events += it }
+                    SubmitPicksWorker(appContext, workerParameters, database, remote.picks, cached) { events += it }
             },
         ).build()
 }
