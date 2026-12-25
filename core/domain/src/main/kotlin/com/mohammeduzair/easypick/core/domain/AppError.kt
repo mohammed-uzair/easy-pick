@@ -5,10 +5,10 @@ sealed interface AppError {
 
     data object Timeout : AppError
 
-    /** Any 5xx: the server failed, and the same request may work later. */
+    /** Any 5xx, 408 or 429: the server could not do it now, and the same request may work later. */
     data object ServerFailure : AppError
 
-    /** The server refused the request (4xx). Sending it again unchanged fails again. */
+    /** The server refused the request (any other 4xx). Sending it again unchanged fails again. */
     data class Api(
         val code: ApiErrorCode,
     ) : AppError
