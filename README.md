@@ -108,7 +108,8 @@ The second request arrives when the lock is already gone. The server still accep
 | No connection at submit | The submission waits in the outbox until WorkManager sees a network. |
 | Timeout, `5xx`, `408` or `429` | Tries again with exponential backoff, starting at 30 s. |
 | The server refuses the submit | Marks it "Not sent" and keeps every pick. The picker retries or discards. |
-| The server no longer has the claim | The submit is refused. The picker's retry claims the route again, then sends. |
+| The claim is gone and nobody holds the route | The submit is refused. A retry claims the route again and sends, unless the route was served meanwhile. |
+| Another picker claimed the route after the lock expired | The submit is refused, and so is every retry while that lock lasts. The picks stay on the device. |
 | A pick changes while the submit is on its way | Only the picks that were sent are marked as sent. The change stays unsent. |
 | The app dies between storing and scheduling | The next start finds the submission and schedules it. |
 | The work day changes during a request | The late answer is dropped, so old rows can't pass for new ones. |
@@ -128,11 +129,12 @@ stateDiagram-v2
     Partial --> Serving: claim
     Serving --> Open: release or expiry
     Serving --> Partial: submit, products missing
+    Serving --> Partial: release or expiry
     Serving --> Served: submit, everything picked
     Served --> [*]
 ```
 
-Each route starts over with every sales date, and a later claim that is released or expires goes back to "Partially served". A single SQL statement decides a claim, so two simultaneous requests have one winner. The other gets `409 ROUTE_LOCKED`, and the app refreshes the statuses and says that the route is taken. An expired lock still accepts its holder's picks, unless another device has claimed the route since.
+Each route starts over with every sales date. A claim that is released or expires brings back the status from before it. A single SQL statement decides a claim, so two simultaneous requests have one winner. The other gets `409 ROUTE_LOCKED`, and the app refreshes the statuses and says that the route is taken. An expired lock still accepts its holder's picks, unless another device has claimed the route since.
 
 ## Identity without accounts
 
