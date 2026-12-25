@@ -48,6 +48,7 @@ class OfflineFirstPickingRepositoryTest {
                     .isEqualTo(Pick(Quantity(1, 0), PickStatus.PARTIALLY_PICKED, sent = false))
             }
             assertThat(fixture.calls).isEmpty()
+            assertThat(fixture.api.calls).isEmpty()
         }
 
     @Test
@@ -161,6 +162,7 @@ class OfflineFirstPickingRepositoryTest {
             assertThat(pending()).containsExactly(PendingSubmission(ROUTE, SubmissionState.PENDING, null))
             assertThat(fixture.scheduler.scheduled).containsExactly(ROUTE)
             assertThat(fixture.calls).isEmpty()
+            assertThat(fixture.api.calls).isEmpty()
         }
 
     @Test
@@ -171,6 +173,7 @@ class OfflineFirstPickingRepositoryTest {
             assertThat(picking.submit(ROUTE)).isEqualTo(Outcome.Success(Unit))
 
             assertThat(fixture.calls.map { it.name }).containsExactly("lock")
+            assertThat(fixture.api.calls).isEmpty()
             assertThat(pending()).containsExactly(PendingSubmission(ROUTE, SubmissionState.PENDING, null))
         }
 
@@ -196,6 +199,7 @@ class OfflineFirstPickingRepositoryTest {
             assertThat(picking.submit(ROUTE)).isEqualTo(Outcome.Success(Unit))
 
             assertThat(fixture.calls).isEmpty()
+            assertThat(fixture.api.calls).isEmpty()
         }
 
     private suspend fun givenRefused(code: ApiErrorCode) {
@@ -205,5 +209,6 @@ class OfflineFirstPickingRepositoryTest {
         fixture.remotePicks.submitResult = Outcome.Failure(AppError.Api(code))
         fixture.worker().doWork()
         fixture.calls.clear()
+        fixture.api.clearCalls()
     }
 }

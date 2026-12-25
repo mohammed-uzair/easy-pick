@@ -14,15 +14,19 @@ import androidx.work.workDataOf
 import com.mohammeduzair.easypick.core.analytics.AnalyticsEvent
 import com.mohammeduzair.easypick.core.database.EasyPickDatabase
 import com.mohammeduzair.easypick.core.domain.Outcome
+import com.mohammeduzair.easypick.core.mockapi.ApiCall
+import com.mohammeduzair.easypick.core.mockapi.MockApi
 import com.mohammeduzair.easypick.core.model.AppSettings
 import com.mohammeduzair.easypick.core.model.Product
 import com.mohammeduzair.easypick.core.model.Route
+import com.mohammeduzair.easypick.core.network.RemoteDataSources
 import com.mohammeduzair.easypick.core.testing.testProduct
 import com.mohammeduzair.easypick.core.testing.testRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -30,6 +34,9 @@ import java.time.ZoneOffset
 
 internal val TODAY: LocalDate = LocalDate.parse("2026-12-23")
 internal const val ROUTE = 140
+
+/** What a test compares of a request for the data of a work day. */
+internal fun ApiCall.asked() = Triple(endpoint, depotCode, query["date"])
 
 /** Stands still, and tells a test when the time is read. */
 internal class HookedClock(
@@ -47,7 +54,7 @@ internal class HookedClock(
     override fun withZone(zone: ZoneId): Clock = this
 }
 
-/** The repositories over a real in-memory database, with a fake server and scheduler. */
+/** The repositories over a real in-memory database, with a mock API, a fake for picking and a scheduler. */
 internal class DataFixture(
     settings: AppSettings? = AppSettings(),
 ) {
@@ -59,12 +66,12 @@ internal class DataFixture(
 
     val clock = HookedClock()
     val calls = mutableListOf<Call>()
-    val remoteRoutes = FakeRouteRemote(calls)
     val remotePicks = FakePickRemote(calls)
-    val remoteStatistics = FakeStatisticsRemote()
     val scheduler = RecordingScheduler(calls)
     val source = FakeSettingsDataSource(settings)
     val events = mutableListOf<AnalyticsEvent>()
+    val api = MockApi()
+    private val remote = RemoteDataSources(api.baseUrl, "2.0.0", Duration.ofSeconds(5))
 
     private val scope = CoroutineScope(UnconfinedTestDispatcher())
     val cached = CachedSettings(source, scope)
@@ -72,15 +79,16 @@ internal class DataFixture(
     val guard = WorkDayGuard(cached, clock)
 
     val routes =
-        OfflineFirstRouteRepository(database, remoteRoutes, remotePicks, cached, scheduler, guard)
+        OfflineFirstRouteRepository(database, remote.routes, remotePicks, cached, scheduler, guard)
     val picking = OfflineFirstPickingRepository(database, remotePicks, routes, guard, scheduler, clock)
-    val statistics = DefaultStatisticsRepository(remoteStatistics, database.savedPaperDao(), cached, clock)
+    val statistics = DefaultStatisticsRepository(remote.statistics, database.savedPaperDao(), cached, clock)
     val settingsRepository =
         DefaultSettingsRepository(source, cached, database.workDao(), remotePicks, scheduler, guard)
 
     fun close() {
         scope.cancel()
         database.close()
+        api.close()
     }
 
     /** A route list and the products of [ROUTE], stored by refreshing them. */
@@ -88,11 +96,12 @@ internal class DataFixture(
         route: Route = testRoute(ROUTE),
         products: List<Product> = listOf(testProduct(1001), testProduct(1002)),
     ) {
-        remoteRoutes.routesResult = Outcome.Success(listOf(route))
+        api.setRoutes(listOf(route))
         routes.refreshRoutes()
         remotePicks.productsResult = Outcome.Success(products)
         picking.refreshProducts(route.number)
         calls.clear()
+        api.clearCalls()
     }
 
     suspend fun failDeletesAndInserts(

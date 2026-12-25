@@ -6,11 +6,11 @@ import com.mohammeduzair.easypick.core.domain.ApiErrorCode
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.domain.Outcome
 import com.mohammeduzair.easypick.core.domain.WorkDayResult
+import com.mohammeduzair.easypick.core.mockapi.Endpoint
 import com.mohammeduzair.easypick.core.model.AppSettings
 import com.mohammeduzair.easypick.core.model.Quantity
 import com.mohammeduzair.easypick.core.model.RouteLock
 import com.mohammeduzair.easypick.core.model.RouteStatus
-import com.mohammeduzair.easypick.core.network.RouteState
 import com.mohammeduzair.easypick.core.testing.testPick
 import com.mohammeduzair.easypick.core.testing.testProduct
 import com.mohammeduzair.easypick.core.testing.testRoute
@@ -19,6 +19,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -45,8 +46,8 @@ class WorkDayChangeTest {
     /** The new day has a route of the same number. */
     private suspend fun changeDayAndRefresh() {
         changeDay()
-        fixture.remoteRoutes.onRoutes = {}
-        fixture.remoteRoutes.onStatuses = {}
+        fixture.api.onCall(Endpoint.ROUTES, null)
+        fixture.api.onCall(Endpoint.ROUTE_STATUSES, null)
         routes.refreshRoutes()
     }
 
@@ -55,10 +56,11 @@ class WorkDayChangeTest {
     @Test
     fun `routes of the old day that arrive after a change are not stored`() =
         runTest {
-            fixture.remoteRoutes.routesResult = Outcome.Success(listOf(testRoute(ROUTE)))
-            fixture.remoteRoutes.onRoutes = { changeDay() }
+            fixture.api.setRoutes(listOf(testRoute(ROUTE)))
+            fixture.api.onCall(Endpoint.ROUTES) { runBlocking { changeDay() } }
 
-            routes.refreshRoutes()
+            // A failed action would also leave nothing stored, as the answer would never come.
+            assertThat(routes.refreshRoutes()).isEqualTo(Outcome.Success(Unit))
 
             assertThat(stored()).isEmpty()
         }
@@ -67,11 +69,14 @@ class WorkDayChangeTest {
     fun `statuses of the old day that arrive after a change are not stored`() =
         runTest {
             fixture.givenStored()
-            fixture.remoteRoutes.statusesResult =
-                Outcome.Success(listOf(RouteState(ROUTE, RouteStatus.SERVED, RouteLock.FREE)))
-            fixture.remoteRoutes.onStatuses = { changeDayAndRefresh() }
+            fixture.api.setRoutes(listOf(testRoute(ROUTE, status = RouteStatus.SERVED)))
+            fixture.api.onCall(Endpoint.ROUTE_STATUSES) {
+                // The statuses are already answered; the new day's routes are not served.
+                fixture.api.setRoutes(listOf(testRoute(ROUTE)))
+                runBlocking { changeDayAndRefresh() }
+            }
 
-            routes.refreshStatuses()
+            assertThat(routes.refreshStatuses()).isEqualTo(Outcome.Success(Unit))
 
             assertThat(stored().single().status).isEqualTo(RouteStatus.NOT_SERVED)
         }

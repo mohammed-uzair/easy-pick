@@ -6,7 +6,6 @@ import com.mohammeduzair.easypick.core.domain.pickStatus
 import com.mohammeduzair.easypick.core.domain.routeStatusAfterSubmit
 import com.mohammeduzair.easypick.core.model.AppSettings
 import com.mohammeduzair.easypick.core.model.ListFilter
-import com.mohammeduzair.easypick.core.model.PapersSaved
 import com.mohammeduzair.easypick.core.model.Product
 import com.mohammeduzair.easypick.core.model.ProductGroup
 import com.mohammeduzair.easypick.core.model.Quantity
@@ -14,9 +13,6 @@ import com.mohammeduzair.easypick.core.model.Route
 import com.mohammeduzair.easypick.core.model.RouteStatus
 import com.mohammeduzair.easypick.core.model.ThemeSetting
 import com.mohammeduzair.easypick.core.network.PickRemoteDataSource
-import com.mohammeduzair.easypick.core.network.RouteRemoteDataSource
-import com.mohammeduzair.easypick.core.network.RouteState
-import com.mohammeduzair.easypick.core.network.StatisticsRemoteDataSource
 import com.mohammeduzair.easypick.core.testing.testRoute
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -139,58 +135,6 @@ internal class FakePickRemote(
                 pickStatus(picks[it.number] ?: Quantity(0, 0), it.freshLoad, it.unitsPerCrate)
             }
         return checkNotNull(routeStatusAfterSubmit(statuses))
-    }
-}
-
-internal class FakeRouteRemote(
-    private val calls: MutableList<Call>,
-) : RouteRemoteDataSource {
-    var routesResult: Outcome<List<Route>> = Outcome.Success(emptyList())
-    var statusesResult: Outcome<List<RouteState>> = Outcome.Success(emptyList())
-    val askedGroups = mutableListOf<ProductGroup?>()
-    var onRoutes: suspend () -> Unit = {}
-    var onStatuses: suspend () -> Unit = {}
-
-    override suspend fun routes(
-        depotCode: String,
-        date: LocalDate,
-        group: ProductGroup?,
-    ): Outcome<List<Route>> {
-        calls += Call("routes", depotCode, date)
-        askedGroups += group
-        val answer = routesResult
-        onRoutes()
-        return answer
-    }
-
-    override suspend fun statuses(
-        depotCode: String,
-        date: LocalDate,
-    ): Outcome<List<RouteState>> {
-        calls += Call("statuses", depotCode, date)
-        val answer = statusesResult
-        onStatuses()
-        return answer
-    }
-
-    override suspend fun route(
-        depotCode: String,
-        date: LocalDate,
-        routeNumber: Int,
-    ): Outcome<Route> = error("Not used by the repositories")
-}
-
-internal class FakeStatisticsRemote : StatisticsRemoteDataSource {
-    var result: Outcome<PapersSaved> = Outcome.Success(PapersSaved(0, emptyList()))
-    val asked = mutableListOf<Triple<String, LocalDate, LocalDate>>()
-
-    override suspend fun papersSaved(
-        depotCode: String,
-        from: LocalDate,
-        to: LocalDate,
-    ): Outcome<PapersSaved> {
-        asked += Triple(depotCode, from, to)
-        return result
     }
 }
 
