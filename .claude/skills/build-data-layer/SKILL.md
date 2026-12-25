@@ -35,7 +35,7 @@ Builds are queued one at a time: a waiting command is normal, so don't start a s
 Changed a dependency or a version? End with `$H/.revamp/bin/verify.sh gradle lockDependencies --write-locks` and commit the changed lock files.
 
 ## Decisions that override older text
-- One app, no product flavors. The server is Easy Pick's own (`docs/decisions/0008-hosted-server.md`): staging for `debug`, production for `release`, the address provided by `:app` as `@BaseUrl`. Where section 7 of `$H/.revamp/plan/01-architecture.md` describes static files or writes answered on the device, it no longer applies.
+- One app, no product flavors. The server is Easy Pick's own (`docs/decisions/0008-hosted-server.md`): staging for `debug`, production for `release`, the address provided by `:app` as `@BaseUrl`. Paths and the local tables are fixed in `$H/.revamp/plan/01-architecture.md`, section 7. Read it first.
 - Retrofit paths are relative to the `/v1/` base URL and name endpoints, not files. No `config/check-no-mocks.sh` finding in shipped code.
 - A refresh writes server tables only. Claims, route status and picks live in local tables that reads merge in. The server counts the papers saved.
 - No device id and no `X-Device-Id` header. The server knows an installation by its anonymous token.

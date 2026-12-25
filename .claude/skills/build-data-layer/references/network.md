@@ -65,9 +65,6 @@ APIs and DTOs are `internal`; the `RemoteDataSource` interface is public and spe
 `core/network/src/main/kotlin/com/mohammeduzair/easypick/core/network/RoutesApi.kt`
 ```kotlin
 internal interface RoutesApi {
-    @GET("health")
-    suspend fun health(): HealthDto
-
     @GET("depots/{depot}/routes")
     suspend fun routes(
         @Path("depot") depotCode: String,
