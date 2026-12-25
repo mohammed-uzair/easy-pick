@@ -1,7 +1,9 @@
 package com.mohammeduzair.easypick
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.core.net.toUri
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -31,10 +33,11 @@ internal interface JourneyEntryPoint {
 /**
  * Starts the app against [MockApi], with background work that runs only when the test says so.
  * The test class needs `@HiltAndroidTest`. The orchestrator gives each test its own process, because the
- * settings file allows no second graph.
+ * settings file allows no second graph. With a [startLink] the app is started by that link.
  */
 internal class JourneyRule(
     testInstance: Any,
+    private val startLink: String? = null,
 ) : TestRule {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val hiltRule = HiltAndroidRule(testInstance)
@@ -61,13 +64,21 @@ internal class JourneyRule(
                         .setExecutor(SynchronousExecutor())
                         .build()
                 WorkManagerTestInitHelper.initializeTestWorkManager(context, configuration)
-                scenario = ActivityScenario.launch(MainActivity::class.java)
+                scenario = launchApp()
             }
 
             override fun after() {
                 scenario?.close()
                 server.close()
             }
+        }
+
+    private fun launchApp(): ActivityScenario<MainActivity> =
+        if (startLink == null) {
+            ActivityScenario.launch(MainActivity::class.java)
+        } else {
+            val intent = Intent(Intent.ACTION_VIEW, startLink.toUri(), context, MainActivity::class.java)
+            ActivityScenario.launch(intent)
         }
 
     fun recreate() {
