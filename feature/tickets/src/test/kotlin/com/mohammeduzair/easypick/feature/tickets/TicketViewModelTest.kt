@@ -61,8 +61,10 @@ class TicketViewModelTest {
 
             send(viewModel, "  It stops \n")
 
-            assertThat(repository.createdTickets)
-                .containsExactly(NewTicket(TicketType.CRASH, "It stops", listOf("content://a")))
+            val sent = repository.createdTickets.single()
+            assertThat(sent)
+                .isEqualTo(NewTicket(TicketType.CRASH, "It stops", listOf("content://a"), sent.idempotencyKey))
+            assertThat(sent.idempotencyKey).isNotEmpty()
         }
 
     @Test
@@ -168,6 +170,47 @@ class TicketViewModelTest {
             assertThat(viewModel.state.value.ticketNumber).isEqualTo("T-8")
             assertThat(repository.createdTickets).hasSize(2)
             assertThat(repository.createdTickets.last()).isEqualTo(repository.createdTickets.first())
+        }
+
+    @Test
+    fun `an edit after a failure gives the next send a new key`() =
+        runTest {
+            repository.onCreate = { Outcome.Failure(AppError.Offline) }
+            val viewModel = viewModel()
+            send(viewModel)
+            val edits =
+                listOf(
+                    TicketIntent.DescriptionChanged("Still broken"),
+                    TicketIntent.TypeSelected(TicketType.CRASH),
+                    TicketIntent.PicturesPicked(listOf("content://a")),
+                    TicketIntent.PictureRemoved("content://a"),
+                )
+
+            edits.forEach {
+                viewModel.onIntent(it)
+                viewModel.onIntent(TicketIntent.RetryClicked)
+                runCurrent()
+            }
+
+            val keys = repository.createdTickets.map { it.idempotencyKey }
+            assertThat(keys).hasSize(edits.size + 1)
+            assertThat(keys).containsNoDuplicates()
+        }
+
+    @Test
+    fun `the key survives restored state and an edit that changes nothing`() =
+        runTest {
+            repository.onCreate = { Outcome.Failure(AppError.Offline) }
+            send(viewModel())
+            val copy = SavedStateHandle(savedState.keys().associateWith { savedState.get<Any?>(it) })
+            val restored = viewModel(copy)
+
+            restored.onIntent(TicketIntent.TypeSelected(TicketType.BUG))
+            restored.onIntent(TicketIntent.RetryClicked)
+            runCurrent()
+
+            assertThat(repository.createdTickets).hasSize(2)
+            assertThat(repository.createdTickets.map { it.idempotencyKey }.distinct()).hasSize(1)
         }
 
     @Test

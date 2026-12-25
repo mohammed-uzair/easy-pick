@@ -13,10 +13,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-private const val UNKNOWN_TYPE = "application/octet-stream"
 private const val UNKNOWN_NAME = "attachment"
 
-/** Loads the files behind the content addresses of a ticket. */
+/** Loads the pictures behind the content addresses of a ticket, ready to be uploaded. */
 internal class AttachmentReader
     @Inject
     constructor(
@@ -29,11 +28,12 @@ internal class AttachmentReader
             }
 
         private fun ContentResolver.read(uri: Uri): TicketFile {
-            val bytes = checkNotNull(openInputStream(uri)).use { it.readBytes() }
+            val picture = encodePicture(checkNotNull(openInputStream(uri)).use { it.readBytes() })
+            val name = displayName(uri) ?: uri.pathSegments.lastOrNull() ?: UNKNOWN_NAME
             return TicketFile(
-                name = displayName(uri) ?: uri.pathSegments.lastOrNull() ?: UNKNOWN_NAME,
-                mimeType = getType(uri) ?: UNKNOWN_TYPE,
-                bytes = bytes,
+                name = "${name.substringBeforeLast('.')}.${picture.extension}",
+                mimeType = picture.mimeType,
+                bytes = picture.bytes,
             )
         }
 

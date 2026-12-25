@@ -29,6 +29,7 @@ class UiTextTest {
             AppError.Api(ApiErrorCode.LOCK_REQUIRED) to R.string.error_lock_required,
             AppError.Api(ApiErrorCode.NOTHING_PICKED) to R.string.error_nothing_picked,
             AppError.Api(ApiErrorCode.UNKNOWN_PRODUCT) to R.string.error_unknown_product,
+            AppError.Api(ApiErrorCode.PAYLOAD_TOO_LARGE) to R.string.error_payload_too_large,
             AppError.Api(ApiErrorCode.UNKNOWN) to R.string.error_refused,
         )
 

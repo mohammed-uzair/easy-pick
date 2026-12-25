@@ -138,7 +138,7 @@ private val endpoints =
             "ticket",
             """{"ticketNumber":"TCK-1"}""",
             TicketNumber("TCK-1"),
-            { tickets.create(NewTicket(TicketType.BUG, "Broken", emptyList()), emptyList()) },
+            { tickets.create(NewTicket(TicketType.BUG, "Broken", emptyList(), "key"), emptyList()) },
             code = 201,
         ),
     )
@@ -393,10 +393,14 @@ class RemoteDataSourceTest {
             rule.server.enqueue(MockResponse(code = 500))
             val file = TicketFile("screen.png", "image/png", "pixels".encodeToByteArray())
 
-            sources.tickets.create(NewTicket(TicketType.UI_FIX, "Overlap", listOf("content://a")), listOf(file))
+            sources.tickets.create(
+                NewTicket(TicketType.UI_FIX, "Overlap", listOf("content://a"), "key-1"),
+                listOf(file),
+            )
 
             val request = rule.server.takeRequest()
             assertThat(request.headers["Content-Type"]).startsWith("multipart/form-data")
+            assertThat(request.headers["Idempotency-Key"]).isEqualTo("key-1")
             val sent = request.body?.utf8()
             assertThat(sent).contains("""{"type":"UI_FIX","description":"Overlap","appVersion":"2.0.0"}""")
             assertThat(sent).contains("""name="files"; filename="screen.png"""")

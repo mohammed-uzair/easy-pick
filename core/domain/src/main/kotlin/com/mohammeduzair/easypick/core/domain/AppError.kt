@@ -27,5 +27,6 @@ enum class ApiErrorCode {
     LOCK_REQUIRED,
     NOTHING_PICKED,
     UNKNOWN_PRODUCT,
+    PAYLOAD_TOO_LARGE,
     UNKNOWN,
 }

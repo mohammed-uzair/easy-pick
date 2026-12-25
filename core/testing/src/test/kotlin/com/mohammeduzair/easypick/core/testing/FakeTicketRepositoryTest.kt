@@ -14,7 +14,7 @@ class FakeTicketRepositoryTest {
     fun `answers with its start number until told otherwise and records the ticket`() =
         runTest {
             val repository = FakeTicketRepository(TicketNumber("T-7"))
-            val ticket = NewTicket(TicketType.BUG, "Broken", attachments = emptyList())
+            val ticket = NewTicket(TicketType.BUG, "Broken", attachments = emptyList(), idempotencyKey = "key")
 
             assertThat(repository.create(ticket)).isEqualTo(Outcome.Success(TicketNumber("T-7")))
             repository.onCreate = { Outcome.Failure(AppError.Offline) }

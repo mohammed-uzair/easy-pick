@@ -40,7 +40,9 @@ internal class RetrofitTicketDataSource
             files: List<TicketFile>,
         ): Outcome<TicketNumber> {
             val body = TicketDto(ticket.type.toDto(), ticket.description, appVersion)
-            return safeApiCall(json) { TicketNumber(api.create(body, files.map { it.toPart() }).ticketNumber) }
+            return safeApiCall(json) {
+                TicketNumber(api.create(ticket.idempotencyKey, body, files.map { it.toPart() }).ticketNumber)
+            }
         }
     }
 

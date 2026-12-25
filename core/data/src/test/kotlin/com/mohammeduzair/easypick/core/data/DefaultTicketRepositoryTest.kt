@@ -1,10 +1,13 @@
 package com.mohammeduzair.easypick.core.data
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
+import androidx.core.graphics.createBitmap
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.mohammeduzair.easypick.core.domain.ApiErrorCode
 import com.mohammeduzair.easypick.core.domain.AppError
 import com.mohammeduzair.easypick.core.domain.Outcome
 import com.mohammeduzair.easypick.core.mockapi.ApiCall
@@ -21,8 +24,11 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.GraphicsMode
+import java.io.ByteArrayOutputStream
 
 @RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DefaultTicketRepositoryTest {
     @get:Rule
     val folder = TemporaryFolder()
@@ -40,29 +46,50 @@ class DefaultTicketRepositoryTest {
     @After
     fun close() = fixture.close()
 
-    private fun ticket(vararg attachments: String) = NewTicket(TicketType.BUG, "Broken", attachments.toList())
+    private fun ticket(vararg attachments: String) = NewTicket(TicketType.BUG, "Broken", attachments.toList(), "key-1")
 
     @Test
-    fun `the content behind each address is sent with its name`() =
+    fun `the picture behind each address is sent with its name and the key`() =
         runTest {
-            val file = folder.newFile("shelf.txt").apply { writeText("first") }
-            val content = Uri.parse("content://test.attachments/voice-note")
-            shadowOf(context.contentResolver).registerInputStream(content, "second".byteInputStream())
+            val file = folder.newFile("shelf.png").apply { writeBytes(picture(8, 8, Bitmap.CompressFormat.PNG)) }
+            val content = Uri.parse("content://test.attachments/photo")
+            val jpeg = picture(8, 8, Bitmap.CompressFormat.JPEG)
+            shadowOf(context.contentResolver).registerInputStream(content, jpeg.inputStream())
 
             val outcome = repository.create(ticket(Uri.fromFile(file).toString(), content.toString()))
 
             assertThat(outcome).isEqualTo(Outcome.Success(TicketNumber("TCK-20261223-0001")))
             val request = fixture.api.calls.single()
             assertThat(request.endpoint).isEqualTo(Endpoint.TICKET)
+            assertThat(request.headers["Idempotency-Key"]).isEqualTo("key-1")
             val (ticketParts, fileParts) = request.parts().partition { "name=\"ticket\"" in it.first }
             val text = JSONObject(ticketParts.single().second)
             assertThat(text.getString("type")).isEqualTo("BUG")
             assertThat(text.getString("description")).isEqualTo("Broken")
             assertThat(fileParts.map { it.first.substringAfter("filename=\"").substringBefore('"') })
-                .containsExactly("shelf.txt", "voice-note")
+                .containsExactly("shelf.png", "photo.jpg")
                 .inOrder()
-            assertThat(fileParts.map { it.second }).containsExactly("first", "second").inOrder()
         }
+
+    @Test
+    fun `a 413 answer says that the pictures are too large`() =
+        runTest {
+            fixture.api.refuseNext(Endpoint.TICKET, 413, ApiErrorCode.PAYLOAD_TOO_LARGE.name)
+
+            val outcome = repository.create(ticket())
+
+            assertThat(outcome).isEqualTo(Outcome.Failure(AppError.Api(ApiErrorCode.PAYLOAD_TOO_LARGE)))
+        }
+
+    private fun picture(
+        width: Int,
+        height: Int,
+        format: Bitmap.CompressFormat,
+    ): ByteArray {
+        val output = ByteArrayOutputStream()
+        createBitmap(width, height).compress(format, 100, output)
+        return output.toByteArray()
+    }
 
     @Test
     fun `a file that cannot be read fails the ticket and sends nothing`() =

@@ -28,5 +28,6 @@ private fun ApiErrorCode.messageId(): Int =
         ApiErrorCode.LOCK_REQUIRED -> R.string.error_lock_required
         ApiErrorCode.NOTHING_PICKED -> R.string.error_nothing_picked
         ApiErrorCode.UNKNOWN_PRODUCT -> R.string.error_unknown_product
+        ApiErrorCode.PAYLOAD_TOO_LARGE -> R.string.error_payload_too_large
         ApiErrorCode.UNKNOWN -> R.string.error_refused
     }
