@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.Configuration
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.mohammeduzair.easypick.core.mockapi.MockApi
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -22,13 +23,13 @@ import org.junit.runners.model.Statement
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 internal interface JourneyEntryPoint {
-    fun server(): MockApiServer
+    fun server(): MockApi
 
     fun workerFactory(): HiltWorkerFactory
 }
 
 /**
- * Starts the app against [MockApiServer], with background work that runs only when the test says so.
+ * Starts the app against [MockApi], with background work that runs only when the test says so.
  * The test class needs `@HiltAndroidTest`. The orchestrator gives each test its own process, because the
  * settings file allows no second graph.
  */
@@ -40,7 +41,7 @@ internal class JourneyRule(
     private val composeRule = createEmptyComposeRule()
     private var scenario: ActivityScenario<MainActivity>? = null
 
-    lateinit var server: MockApiServer
+    lateinit var server: MockApi
         private set
 
     val robot = Robot(composeRule, context)

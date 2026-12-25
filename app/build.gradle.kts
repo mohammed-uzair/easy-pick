@@ -41,8 +41,6 @@ android {
         testInstrumentationRunner = "com.mohammeduzair.easypick.HiltTestRunner"
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
-    // The end-to-end tests serve these files themselves, so they need no network.
-    sourceSets.named("androidTest") { assets.directories.add(rootProject.file("mock-api/v1").path) }
     testOptions {
         animationsDisabled = true
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
@@ -101,8 +99,7 @@ dependencies {
     testImplementation(libs.bundles.robolectric.test)
     androidTestImplementation(libs.bundles.android.test)
     androidTestImplementation(libs.leakcanary.android.instrumentation)
-    androidTestImplementation(platform(libs.okhttp.bom))
-    androidTestImplementation(libs.okhttp.mockwebserver)
+    androidTestImplementation(project(":core:mockapi"))
     androidTestImplementation(libs.androidx.work.testing)
     androidTestUtil(libs.androidx.test.orchestrator)
     kspAndroidTest(libs.hilt.compiler)
