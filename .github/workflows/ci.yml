@@ -51,6 +51,9 @@ jobs:
       - name: Check that only the time module reads the system time
         run: ./config/check-time.sh
 
+      - name: Check that shipped code has no static or fake server
+        run: ./config/check-no-mocks.sh
+
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
