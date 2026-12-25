@@ -25,17 +25,27 @@ A trigger makes one statement fail.
 ```
 
 ## Repository fixture
-Real in-memory database. Routes and statistics go through the real remote sources to `MockApi` of `:core:mockapi`; picking and the scheduler are fakes. Set what the server answers with `api.setRoutes`, `api.offline` or `api.refuseNext`, and read what arrived from `api.calls`.
+Real in-memory database. Every request goes through the real remote sources to `MockApi` of `:core:mockapi`; only the settings and the scheduler are fakes. No test of this module fakes the server.
+
+| The test needs | Use |
+| --- | --- |
+| Data on the server | `api.setRoutes`, `api.setProducts`, `api.setPapersSaved` |
+| No connection | `api.offline = true` (nothing is recorded) |
+| A server error or a refusal | `api.refuseNext(endpoint, status, code)` |
+| A broken answer | `api.answerNext(endpoint, 200, "not json")` |
+| A timeout | `DataFixture(readTimeout = ...)` with a short time, then `neverAnswer(endpoint)` |
+| Something to happen while a request runs | `api.onCall(endpoint) { runBlocking { ... } }` |
+| What was sent | `api.calls`, with `asked()` and `sentPicks()` |
+
+The server keeps claims and submits, so a test that submits a route claims it first.
 
 `core/data/src/test/kotlin/com/mohammeduzair/easypick/core/data/DataFixture.kt`
 ```kotlin
 val clock = HookedClock()
-val calls = mutableListOf<Call>()
-val remotePicks = FakePickRemote(calls)
-val scheduler = RecordingScheduler(calls)
+val scheduler = RecordingScheduler()
 val source = FakeSettingsDataSource(settings)
 val api = MockApi()
-private val remote = RemoteDataSources(api.baseUrl, "2.0.0", Duration.ofSeconds(5))
+val remote = RemoteDataSources(api.baseUrl, "2.0.0", readTimeout)
 ```
 
 ## Repository tests
