@@ -9,7 +9,10 @@ import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import javax.inject.Inject
 
 private const val AUTHORIZATION = "Authorization"
@@ -26,15 +29,60 @@ private sealed interface Registration {
     /** The server has no registration, so the request goes without a token. */
     data object Unsupported : Registration
 
+    sealed interface Failed : Registration
+
     /** The server can't register right now. Its answer stands for the answer to the request. */
     class Later(
-        val response: Response,
-    ) : Registration
+        private val response: Response,
+    ) : Failed {
+        private val type = response.body.contentType()
+
+        // Kept, because every request that waited gets this answer and a body can be read only once.
+        private val body = response.use { it.body.bytes() }
+
+        fun answerTo(request: Request): Response =
+            response
+                .newBuilder()
+                .request(request)
+                .body(body.toResponseBody(type))
+                .build()
+    }
+
+    /** The server could not be reached. */
+    class Unreachable(
+        private val cause: IOException,
+    ) : Failed {
+        /** A new exception for each request, of the kind that tells a timeout from no network. */
+        fun error(): IOException =
+            if (cause is SocketTimeoutException) {
+                SocketTimeoutException(cause.message).also { it.initCause(cause) }
+            } else {
+                IOException(cause.message, cause)
+            }
+    }
+}
+
+/** How the last registration failed, for the requests that were waiting for it. */
+private class LastRegistration {
+    /** Counts finished registrations. A request reads it before it waits. */
+    @Volatile
+    var finished = 0
+        private set
+    private var failure: Registration.Failed? = null
+
+    fun record(result: Registration) {
+        failure = result as? Registration.Failed
+        finished++
+    }
+
+    /** Null when no registration has failed since [seen] was read. */
+    fun failureSince(seen: Int): Registration.Failed? = failure.takeIf { finished != seen }
 }
 
 /**
  * Sends the installation token with every request, and registers one when there is none or it is refused.
- * Requests that arrive during a registration wait for it, so that there is only one.
+ * Requests that arrive during a registration wait for it and share its result, also a failure,
+ * so that there is only one. A request that comes later tries again.
  */
 internal class InstallationTokenInterceptor
     @Inject
@@ -45,38 +93,54 @@ internal class InstallationTokenInterceptor
     ) : Interceptor {
         private val registrationUrl = checkNotNull(baseUrl.toHttpUrl().resolve("installations"))
         private val lock = Any()
+        private val last = LastRegistration()
 
         override fun intercept(chain: Interceptor.Chain): Response {
-            val registration = synchronized(lock) { storedOrNew(chain) }
+            val seen = last.finished
+            val registration = synchronized(lock) { storedOrNew(chain, seen) }
             val response = chain.send(registration)
             val refused =
                 registration is Registration.Token && response.code == HttpURLConnection.HTTP_UNAUTHORIZED
             if (!refused) return response
             response.close()
             // Repeated once only: the answer to the second try is returned as it is.
-            return chain.send(synchronized(lock) { replacement(chain, registration.value) })
+            val seenSince = last.finished
+            return chain.send(synchronized(lock) { replacement(chain, registration.value, seenSince) })
         }
 
         private fun Interceptor.Chain.send(registration: Registration): Response =
             when (registration) {
                 is Registration.Token -> proceed(request().withToken(registration.value))
                 Registration.Unsupported -> proceed(request())
-                is Registration.Later -> registration.response
+                is Registration.Later -> registration.answerTo(request())
+                is Registration.Unreachable -> throw registration.error()
             }
 
         /** Another request may have replaced the refused token already; then that one is used. */
         private fun replacement(
             chain: Interceptor.Chain,
             refused: String,
+            seen: Int,
         ): Registration {
             if (stored() == refused) runBlocking { tokens.write(null) }
-            return storedOrNew(chain)
+            return storedOrNew(chain, seen)
         }
 
-        private fun storedOrNew(chain: Interceptor.Chain): Registration =
-            stored()?.let { Registration.Token(it) } ?: register(chain)
+        private fun storedOrNew(
+            chain: Interceptor.Chain,
+            seen: Int,
+        ): Registration = stored()?.let { Registration.Token(it) } ?: last.failureSince(seen) ?: attempt(chain)
 
         private fun stored(): String? = runBlocking { tokens.read() }
+
+        private fun attempt(chain: Interceptor.Chain): Registration =
+            try {
+                register(chain).also(last::record)
+            } catch (e: IOException) {
+                // A cancelled request says nothing about the server, so the next one tries itself.
+                if (!chain.call().isCanceled()) last.record(Registration.Unreachable(e))
+                throw e
+            }
 
         private fun register(chain: Interceptor.Chain): Registration {
             val request =
@@ -91,7 +155,7 @@ internal class InstallationTokenInterceptor
             val tryLater =
                 response.code == TOO_MANY_REQUESTS || response.code >= HttpURLConnection.HTTP_INTERNAL_ERROR
             return if (tryLater) {
-                Registration.Later(response.newBuilder().request(chain.request()).build())
+                Registration.Later(response)
             } else {
                 response.use(::tokenIn)?.let(::keep) ?: Registration.Unsupported
             }
