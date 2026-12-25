@@ -22,11 +22,13 @@ import com.mohammeduzair.easypick.core.ui.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -99,6 +101,8 @@ internal class RoutesViewModel
         /** The search text survives process death, like the text in the field. */
         private val input = MutableStateFlow(RoutesInput(query = savedState[KEY_QUERY] ?: ""))
 
+        private var refreshJob: Job? = null
+
         /**
          * The routes, queried again after each refresh. A refresh returns before the running query has
          * the new rows, so the rows say how many refreshes they include.
@@ -149,6 +153,19 @@ internal class RoutesViewModel
                 val remembered = settingsRepository.settings.first().routeFilter
                 // A filter chosen while the settings were read wins.
                 input.update { it.copy(filter = it.filter ?: remembered) }
+            }
+            viewModelScope.launch {
+                settingsRepository.settings
+                    .map { it.depotCode to it.salesDate }
+                    .distinctUntilChanged()
+                    // The first one is the work day that is being loaded already.
+                    .drop(1)
+                    .collect { _ ->
+                        // A running refresh asks for the work day before the change, so it is dropped.
+                        refreshJob?.cancel()
+                        input.update { it.copy(isRefreshing = false) }
+                        refresh()
+                    }
             }
         }
 
@@ -209,12 +226,13 @@ internal class RoutesViewModel
             if (input.value.isRefreshing) return
             // Set before launching, so that no frame shows "there are no routes" first.
             input.update { it.copy(isRefreshing = true, error = null) }
-            viewModelScope.launch {
-                when (val outcome = routeRepository.refreshRoutes()) {
-                    is Outcome.Success -> input.update { it.copy(isRefreshing = false, loads = it.loads + 1) }
-                    is Outcome.Failure -> input.update { it.copy(isRefreshing = false, error = outcome.error) }
+            refreshJob =
+                viewModelScope.launch {
+                    when (val outcome = routeRepository.refreshRoutes()) {
+                        is Outcome.Success -> input.update { it.copy(isRefreshing = false, loads = it.loads + 1) }
+                        is Outcome.Failure -> input.update { it.copy(isRefreshing = false, error = outcome.error) }
+                    }
                 }
-            }
         }
 
         /** The server answers again: loads what the failed refresh missed, without a spinner. */

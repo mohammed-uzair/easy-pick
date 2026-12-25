@@ -31,6 +31,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import org.junit.Rule
 import org.junit.Test
 import kotlin.time.Duration
@@ -173,6 +174,47 @@ class RoutesViewModelTest {
             runCurrent()
 
             assertThat(routes.refreshRoutesCount).isEqualTo(1)
+        }
+    }
+
+    @Test
+    fun `a new depot code loads the routes again`() = reloadsFor(AppSettings(depotCode = "202"))
+
+    @Test
+    fun `a new sales date loads the routes again`() = reloadsFor(AppSettings(salesDate = LocalDate(2026, 1, 2)))
+
+    private fun reloadsFor(changed: AppSettings) =
+        withScreen { _, _, _ ->
+            settings.emit(changed)
+            runCurrent()
+
+            assertThat(routes.refreshRoutesCount).isEqualTo(2)
+        }
+
+    @Test
+    fun `a change of another setting does not load the routes again`() =
+        withScreen { _, _, _ ->
+            settings.emit(AppSettings(routeFilter = ListFilter(categories = setOf(Category.Dairy))))
+            runCurrent()
+
+            assertThat(routes.refreshRoutesCount).isEqualTo(1)
+        }
+
+    @Test
+    fun `a work day changed during a refresh is loaded instead`() {
+        val first = CompletableDeferred<Outcome<Unit>>()
+        val unknownDepot = AppError.Api(ApiErrorCode.DEPOT_NOT_FOUND)
+        routes.onRefreshRoutes = { first.await() }
+        withScreen { _, state, _ ->
+            routes.onRefreshRoutes = { Outcome.Failure(unknownDepot) }
+            settings.emit(AppSettings(depotCode = "202"))
+            assertThat(latest(state).error).isEqualTo(unknownDepot)
+            assertThat(routes.refreshRoutesCount).isEqualTo(2)
+
+            first.complete(Outcome.Failure(AppError.Offline))
+            runCurrent()
+
+            state.expectNoEvents()
         }
     }
 
