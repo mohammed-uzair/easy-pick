@@ -12,7 +12,6 @@ import com.mohammeduzair.easypick.core.network.StatisticsRemoteDataSource
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.todayIn
-import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.time.Clock
 
