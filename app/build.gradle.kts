@@ -100,6 +100,7 @@ dependencies {
     androidTestImplementation(libs.bundles.android.test)
     androidTestImplementation(libs.leakcanary.android.instrumentation)
     androidTestImplementation(project(":core:mockapi"))
+    androidTestImplementation(project(":core:testclock"))
     androidTestImplementation(libs.androidx.work.testing)
     androidTestUtil(libs.androidx.test.orchestrator)
     kspAndroidTest(libs.hilt.compiler)
