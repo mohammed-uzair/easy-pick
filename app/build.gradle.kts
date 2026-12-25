@@ -39,11 +39,13 @@ android {
         versionCode = versionParts[0] * 10_000 + versionParts[1] * 100 + versionParts[2]
         versionName = appVersion
         testInstrumentationRunner = "com.mohammeduzair.easypick.HiltTestRunner"
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
     // The end-to-end tests serve these files themselves, so they need no network.
     sourceSets.named("androidTest") { assets.directories.add(rootProject.file("mock-api/v1").path) }
     testOptions {
         animationsDisabled = true
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
         managedDevices.localDevices.create("ciApi37") {
             device = "Pixel 6"
             apiLevel = 37
@@ -53,7 +55,7 @@ android {
     // Libraries bring many more languages; the app has these two.
     androidResources.localeFilters += listOf("en", "ar")
 }
-// Device tests run on their own schedule; compiling them here catches one that no longer builds.
+// Device tests run in a workflow of their own; compiling them here catches one that no longer builds.
 tasks.named("qualityFull") { dependsOn("assembleDebugAndroidTest") }
 roborazzi {
     outputDir.set(file("src/test/screenshots"))
@@ -102,6 +104,7 @@ dependencies {
     androidTestImplementation(platform(libs.okhttp.bom))
     androidTestImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(libs.androidx.work.testing)
+    androidTestUtil(libs.androidx.test.orchestrator)
     kspAndroidTest(libs.hilt.compiler)
     kspAndroidTest(libs.kotlin.metadata.jvm)
     baselineProfile(project(":baselineprofile"))
