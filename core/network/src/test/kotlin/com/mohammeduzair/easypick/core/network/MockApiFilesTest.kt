@@ -31,7 +31,11 @@ class MockApiFilesTest {
             val paths = mutableListOf<String>()
             val record =
                 Interceptor {
-                    paths += it.request().url.encodedPath.removePrefix("/v1/")
+                    paths +=
+                        it
+                            .request()
+                            .url.encodedPath
+                            .removePrefix("/v1/")
                     it.proceed(it.request())
                 }
             val json = createJson()
