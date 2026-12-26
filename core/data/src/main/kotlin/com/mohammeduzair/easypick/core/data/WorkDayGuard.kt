@@ -11,7 +11,7 @@ import kotlin.time.Clock
 
 /**
  * Keeps what was asked for one work day from being stored while, or after, the day changes. A new day
- * has the same route numbers, so old rows would pass for new ones. No request is made under the lock.
+ * has the same route numbers, so old rows would pass for new ones. No request is made under that lock.
  */
 @Singleton
 internal class WorkDayGuard
@@ -22,6 +22,9 @@ internal class WorkDayGuard
         private val zone: TimeZone,
     ) {
         private val writes = Mutex()
+
+        /** A request that frees a route's lock and one that takes it must not be on their way together. */
+        val routeLocks = Mutex()
 
         suspend fun current(): WorkDay = settings.current().workDay(clock, zone)
 
