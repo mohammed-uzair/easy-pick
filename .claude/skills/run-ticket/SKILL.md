@@ -17,6 +17,7 @@ Continuing somebody's work? "I don't know where I am" in the recovery guide tell
 3. A ticket is ready when an agent could do it without a decision, its blockers are merged and nothing in it waits for the owner. Not ready: start the `planner` agent, or ask the owner one clear question.
 4. Independent tickets run in parallel. Tickets that need each other's code or change the same lock files are stacked: the second one's base is the first one's branch. What several tickets need becomes its own ticket at the bottom of the stack.
 5. A ticket that changes no tracked file needs no branch: do its steps, check its "Done when", set it to Done.
+6. A ticket whose work is in the server's repository follows the same steps with other commands: "Working on the server" in `$H/.claude/docs/services.md`. Say in the agent's prompt that it may open that repository.
 
 ## 2. Implement
 1. `$H/.claude/bin/worktree.sh new <key> <slug> [base branch]` prints the worktree path.

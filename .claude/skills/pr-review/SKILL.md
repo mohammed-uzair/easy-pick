@@ -9,7 +9,7 @@ Review: $ARGUMENTS
 
 `$H` is the main checkout, the first entry of `git worktree list`. Branch, ticket and merge rules: "Tickets, branches and pull requests" in the project rules.
 
-**Never** edit, commit, push, check out, switch, merge or build: no `verify.sh` or Gradle. CI and the coordinator build. Read files at the reviewed commit with `git show <head>:<path>`.
+**Never** edit, commit, push, check out, switch, merge or build: no `verify.sh` or Gradle. CI and the coordinator build. Write only comment and scratch files in the scratchpad, never repository files. Read files at the reviewed commit with `git show <head>:<path>`.
 
 ## 1. Collect
 - **Ticket:** the "Files" and "Done when" sections from your prompt. Without them, say so and don't approve.

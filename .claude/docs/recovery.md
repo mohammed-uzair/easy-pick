@@ -29,6 +29,7 @@ Something only the owner can give (path, decision, password, second factor, a de
 | Subagents never build | Report the modules to check. If you only wrote text that names a build script, use the Write or Edit tool instead of a shell heredoc |
 | The git hooks must run | Fix what the guard reported. A long line that has `git`, `commit` and an option with an `n` in it is refused too: split unrelated commands |
 | No force pushes | See "History" below |
+| Only the main session opens and merges | Report the branch and its last commit; the coordinator does it after the review |
 | git clean -x | Delete the build folders you mean, by name |
 
 ## Guard
@@ -40,6 +41,7 @@ Something only the owner can give (path, decision, password, second factor, a de
 | absolute home path | Use a relative path or derive it from `git worktree list` |
 | file or folder must not be tracked | `git restore --staged <file>`; it stays local |
 | author or committer is ... | The identity is the owner's to set. Ask, don't change git config |
+| base or head is not a commit, or shares no commit | Nothing was checked. `git fetch origin`, then name an existing base. Still so: the branch doesn't come from `main`, see "History" |
 | no guard-patterns.sh | The machine isn't set up: the owner puts the file into `.claude/local/` of the main checkout. `.claude/bin/setup.sh check` lists what else is missing |
 | protected files changed | Hooks, guard and settings: the owner reads the change and pushes it |
 | hook not found, `No such file or directory` on commit | The hooks point to a script that moved: the owner runs `.claude/bin/setup.sh` in the main checkout |
@@ -80,7 +82,18 @@ Something only the owner can give (path, decision, password, second factor, a de
 | Push to `main` refused | Right so: `main` changes only by merging a pull request |
 
 ## History
-No force push, for nobody but the owner. If a pushed branch needs another history (conflict, a merge commit, a bad message): new branch from `origin/main` with the slug and `-2`, `git cherry-pick` the ticket's own commits, new pull request, review, close the old one with a link to the new.
+No force push, for nobody but the owner. If a pushed branch needs another history (conflict, a merge commit, a bad message), it gets a new branch in the same worktree. With nothing uncommitted there, and `<old>` for `ticket/<key>-<slug>`:
+```bash
+git -C <worktree> fetch origin
+git -C <worktree> switch --no-track -c ticket/<key>-<slug>-2 origin/main
+git -C <worktree> rev-list --reverse --no-merges --cherry-pick --right-only origin/main...<old>   # the commits to take
+git -C <worktree> cherry-pick <those commits, in that order>
+```
+- "The previous cherry-pick is now empty": `main` has that commit already, `git cherry-pick --skip`.
+- A conflict: solve it in the files, `git add` them, `git cherry-pick --continue`. In a lock file: regenerate it.
+- A bad message: `git commit --amend` right after picking that commit, before the next one.
+
+Then `git -C <worktree> diff <old> HEAD` shows only what came from `main`. Build, review, and the coordinator opens the new pull request, closes the old one with a link to it and deletes the old branch: `git -C <worktree> push origin --delete <old>`, then `git -C <worktree> branch -D <old>`. Left over, it looks like unmerged work.
 
 ## Device tests
 | Failure | Do |

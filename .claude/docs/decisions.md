@@ -23,7 +23,7 @@ Only the owner changes these. A ticket that conflicts with one stops and asks. A
 | Protocols | REST now. GraphQL, WebSockets and server-sent events later, each with its own use case in the app (APPAND-70) |
 | Identity | No accounts, no device id. An anonymous installation token |
 | Papers saved | The server counts, the device keeps no count |
-| Backend repository | `easy-pick-backend` is private, without CI and repository rules; its production code is tested locally. No database backups, by choice |
+| Backend repository | `easy-pick-backend` is private, without CI and repository rules; its production code is tested locally. Who may open it: `.claude/docs/services.md`. No database backups, by choice |
 | Lock files | Committed for every module; a stale one fails CI, and CI never writes |
 
 ## Services
@@ -40,5 +40,6 @@ Only the owner changes these. A ticket that conflicts with one stops and asks. A
 | Agents and skills | All run on `claude-sonnet-5-6` with medium effort; `.claude/bin/skill-check.py` checks it |
 | Attribution | No assistant appears as author, committer, co-author or in public text. Only `.claude/` may name tools and models |
 | Branch | `main` only; a ruleset blocks a branch called `master` |
+| History of `main` | **Pending the owner.** Approved on 2026-12-23: replace it once by one clean commit, with a single force push that only the owner runs. `.claude` stays tracked. Tracked in Jira; until the owner starts it, nobody prepares or runs any part of it |
 | Progress | One line in chat for each finished ticket, with the decisions taken |
 | Only the owner | Types passwords and second factors, accepts terms, force pushes, and publishes changes of hooks, the guard and permission settings |

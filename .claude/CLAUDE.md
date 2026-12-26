@@ -18,7 +18,7 @@ Easy Pick is a warehouse picking app: choose a route, pick its products, submit,
 | Server contract, environments, tables, offline and sync | `$H/.claude/docs/data-and-sync.md` |
 | Owner decisions in force | `$H/.claude/docs/decisions.md` |
 | Backlog, ticket format, statuses | `$H/.claude/docs/tickets.md` |
-| Server hosting, CI, secrets, releases, analytics accounts | `$H/.claude/docs/services.md` |
+| Work on the server, its hosting, CI, secrets, releases, analytics accounts | `$H/.claude/docs/services.md` |
 | Library traps (versions: `gradle/libs.versions.toml`) | `$H/.claude/docs/versions.md` |
 | What readers of the repository see | `README.md`, `docs/architecture.md`, `docs/development.md`, `docs/performance.md`, `docs/decisions/` |
 
@@ -40,11 +40,11 @@ Never call `./gradlew` directly: it picks the wrong JDK. Builds are queued, one 
 ## Tickets, branches and pull requests
 These rules bind every agent; prompts don't repeat them.
 - One ticket (Jira project `APPAND`), one branch `ticket/<key>-<slug>` from `main`, one worktree in `$H-worktrees`, one pull request. Stack a branch on another only for a real dependency or shared lock files.
-- Work only in your worktree and only on your ticket. Never check out, switch or edit the main checkout. Never open any project outside this repository and its worktrees. `$H-worktrees/legacy` is a read-only archive: leave it alone.
+- Work only in your worktree and only on your ticket. Never check out, switch or edit the main checkout. Never open any project outside this repository and its worktrees, with one exception: the server's own repository, by the rules of "Working on the server" in `$H/.claude/docs/services.md`. `$H-worktrees/legacy` is a read-only archive: leave it alone.
 - No merge commits in a ticket branch (GitHub can't rebase them) and no force push. If a pushed branch must change history, make a new clean branch and pull request and close the old one.
 - Ticket status follows the work: the implementer sets **In Progress** when starting; the coordinator sets **In Review** when the pull request opens and **Done** when it merges.
 - `pr-review` runs before the pull request is opened and again on it. The pull request is assigned to its creator (`--assignee @me`).
-- Only the coordinator (the main session) pushes, opens and merges, by rebase-and-merge. Merge only with `APPROVED` for the current head and with every check of `gh pr checks` finished and green: `main` has no branch protection, so nothing else stops a bad merge. Nobody pushes to `main` directly.
+- Only the coordinator (the main session) pushes, opens and merges, by rebase-and-merge; a hook refuses it to agents. Merge only with `APPROVED` for the current head and with every check of `gh pr checks` finished and green: `main` has no branch protection, so nothing else stops a bad merge. Nobody pushes to `main` directly.
 - Hooks, the guard and permission settings are published only by the owner. Never weaken one to get past it.
 - The git stash is shared by all worktrees: don't use it. Set work aside in a commit on your branch.
 - Blocked, or something only the owner can give (path, decision, password, denied permission)? Send the main agent one line starting `NEEDS INPUT:` with SendMessage, then stop and wait; don't guess or work around it.
