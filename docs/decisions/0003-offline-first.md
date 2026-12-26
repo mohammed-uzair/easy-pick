@@ -10,7 +10,7 @@ Network coverage in a warehouse can be patchy. Picked quantities must not get lo
 - Sent picks follow the server once nothing on the route waits to be sent.
 - Submissions go into an outbox and are sent by WorkManager, which retries connection and server failures.
 - A refused submission is marked as failed and keeps its picks.
-- A discard that can't reach the server leaves the release of the lock to WorkManager. A new claim of the route cancels it.
+- A discard, or a change of depot or date, that can't reach the server leaves the release of the lock to WorkManager. A new claim of the route cancels it.
 
 ## Consequences
 - Picking and submitting work offline.
