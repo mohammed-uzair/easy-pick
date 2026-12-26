@@ -14,6 +14,14 @@ Both use one PostgreSQL addon with a schema each.
 - Order for a change of both: server first, and it must still serve the released app; then the app.
 - Look, don't touch: use the Northflank tools (`get_deployment_status`, `get_runtime_logs`, `diagnose`). A promotion needs the owner's yes.
 
+### Working on the server
+The code is in the private repository `easy-pick-backend`. It is the only project outside this one that may be opened.
+- **Who**: the main session, and an agent whose ticket says that the work is in that repository. Everybody else reads the contract in `.claude/docs/data-and-sync.md`.
+- **Where**: the checkout is a sibling of the main checkout, `$H/../easy-pick-backend`, its ticket worktrees are in `$H/../easy-pick-backend-worktrees`. Not there: ask the owner, don't clone it.
+- **Never open** its configuration, key and token files: `.env*`, local properties, key stores, anything that holds a value for a real server. Name a missing setting, never its value.
+- Tickets, branches, reviews and merges work as here. `worktree.sh` and `verify.sh` are only for the app: use `git worktree add --no-track`, and the main session runs that repository's own `./gradlew check`. It has no CI, so that run on the reviewed commit takes the place of the green checks.
+- It is private and this repository is public: nothing is copied from it into a page, commit or pull request here.
+
 ## GitHub
 | Workflow | When | Fails on |
 |---|---|---|
