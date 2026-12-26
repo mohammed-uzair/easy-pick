@@ -300,7 +300,7 @@ class OfflineFirstRouteRepositoryTest {
     fun `claiming the route again cancels the waiting release before the lock request`() =
         runTest {
             givenReleaseWaiting()
-            var waiting = setOf<Pair<WorkDay, Int>>()
+            var waiting = emptySet<Pair<WorkDay, Int>>()
             fixture.api.onCall(Endpoint.LOCK) { waiting = fixture.scheduler.releases.toSet() }
 
             assertThat(routes.claim(ROUTE)).isEqualTo(Outcome.Success(Unit))
@@ -341,7 +341,7 @@ class OfflineFirstRouteRepositoryTest {
         runTest {
             fixture.givenStored()
             routes.claim(ROUTE)
-            var waiting = setOf<Pair<WorkDay, Int>>()
+            var waiting = emptySet<Pair<WorkDay, Int>>()
             var isHeld = false
             fixture.api.onCall(Endpoint.UNLOCK) {
                 waiting = fixture.scheduler.releases.toSet()
