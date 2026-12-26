@@ -40,4 +40,4 @@ A bad release is fixed by a new version, never by moving a tag.
 - Check a tracker: debug build, switch consent on, restart, look for `app_opened` in the live view. For Firebase first run `adb shell setprop debug.firebase.analytics.app com.mohammeduzair.easypick.debug`. Then switch consent off: nothing may arrive.
 
 ## Measuring speed
-Benchmarks are in `:baselineprofile`. Start the emulator with `-gpu host`: software graphics make every frame slow. Emulator figures compare two builds, they are not device numbers. After a change to the start or to the lists, generate the profile again. For Compose stability, set `composeCompiler.reportsDestination` in a Gradle init script and compile `:app` for release.
+Benchmarks are in `:baselineprofile`. Start the emulator with `-gpu host`: software graphics make every frame slow. Emulator figures compare two builds, they are not device numbers. After a change to the start or to the lists, generate the profile again and update `docs/performance.md`. For Compose stability, set `composeCompiler.reportsDestination` in a Gradle init script and compile `:app` for release.
