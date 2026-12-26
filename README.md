@@ -106,7 +106,7 @@ The second request arrives when the lock is already gone. The server still accep
 | What goes wrong | What the app does |
 |---|---|
 | No connection at submit | The submission waits in the outbox until WorkManager sees a network. |
-| No connection at discard | The picks are dropped at once. WorkManager releases the lock when it sees a network, unless the route is claimed again first. |
+| No connection at discard, or at a change of depot or date | The picks are dropped at once. WorkManager releases the lock when it sees a network, unless the route is claimed again first. |
 | Timeout, `5xx`, `408` or `429` | Tries again with exponential backoff, starting at 30 s. |
 | The server refuses the submit | Marks it "Not sent" and keeps every pick. The picker retries or discards. |
 | The claim is gone and nobody holds the route | The submit is refused. A retry claims the route again and sends, unless the route was served meanwhile. |
@@ -192,7 +192,7 @@ flowchart TD
 
 ## How it is verified
 
-- **874 JVM tests** cover rules, sync, errors, view models and screens. The sync tests run real repositories and Room against a test server.
+- **878 JVM tests** cover rules, sync, errors, view models and screens. The sync tests run real repositories and Room against a test server.
 - **316 reference screenshots** fail CI when a screen changes by accident.
 - **15 device tests** run on an emulator for every pull request, including a route finished offline and submits the server refuses.
 - **80 % line coverage** is the minimum for domain, data, network, storage and view models. UI code is not part of that number; screenshots and UI tests cover it.
