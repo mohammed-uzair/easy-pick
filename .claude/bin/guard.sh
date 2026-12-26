@@ -76,15 +76,26 @@ check_files() { # stdin file names that exist after the change
 check_ident() { # $1 label $2 "Name <email>"
   [ "$2" = "$GIT_NAME <$GIT_EMAIL>" ] || fail "$1 is '$2', expected '$GIT_NAME <$GIT_EMAIL>'"
 }
+# Prints the commits of $1..$2 as "<base id>..<head id>". An end that names no commit would leave nothing
+# to check, and nothing to check looks like a pass.
+span() {
+  local base head
+  base="$([ -n "$1" ] && git rev-parse -q --verify "$1^{commit}" 2>/dev/null)" || { fail "base '$1' is not a commit, so nothing was checked"; return 1; }
+  head="$([ -n "$2" ] && git rev-parse -q --verify "$2^{commit}" 2>/dev/null)" || { fail "head '$2' is not a commit, so nothing was checked"; return 1; }
+  echo "$base..$head"
+}
 check_protected() { # $1 base $2 head. Every commit counts, also one that a later commit undoes.
-  local hit; hit="$(git log -m --full-history --no-renames --format= --name-only "$1..$2" -- "${PROTECTED[@]}")" || { fail "can't read the commits $1..$2"; return 0; }
+  local range hit; range="$(span "$1" "$2")" || return 0
+  hit="$(git log -m --full-history --no-renames --format= --name-only "$range" -- "${PROTECTED[@]}")" || { fail "can't read the commits $1..$2"; return 0; }
   [ -z "$hit" ] || fail "protected files changed; the owner reads and pushes these" "$(printf '%s\n' "$hit" | sort -u)" 1000
 }
 added() { sed -n '/^+++ /d; s/^+//p'; }
 
 check_range() { # $1 base $2 head
-  local sha
-  for sha in $(git rev-list "$1..$2"); do
+  local range list sha; range="$(span "$1" "$2")" || return 0
+  list="$(git rev-list "$range")" || { fail "can't read the commits $1..$2"; return 0; }
+  [ -n "$list" ] || echo "guard: no commits in $1..$2" >&2
+  for sha in $list; do
     git log -1 --format='%B' "$sha" | check_text "message of $(git rev-parse --short "$sha")"
     check_ident "author of $(git rev-parse --short "$sha")" "$(git log -1 --format='%an <%ae>' "$sha")"
     local committer; committer="$(git log -1 --format='%cn <%ce>' "$sha")"
@@ -113,12 +124,13 @@ case "${1:-}" in
       printf '%s\n' "$remote_ref" | check_text "branch name"
       [ "$remote_ref" = "refs/heads/$BASE_BRANCH" ] && agent_shell && fail "agents don't push $BASE_BRANCH; it changes only by merging a reviewed pull request"
       if git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then base="$remote_sha"
-      else base="$(git merge-base "origin/$BASE_BRANCH" "$local_sha")"; fi
+      else base="$(git merge-base "origin/$BASE_BRANCH" "$local_sha")" ||
+        { fail "$remote_ref shares no commit with origin/$BASE_BRANCH, so what is new can't be checked"; continue; }; fi
       check_range "$base" "$local_sha"
       if agent_shell; then check_protected "$base" "$local_sha"; fi
     done ;;
-  range) check_range "$2" "${3:-HEAD}" ;;
-  protected) check_protected "$2" "${3:-HEAD}" ;;
+  range) check_range "${2:-}" "${3-HEAD}" ;;
+  protected) check_protected "${2:-}" "${3-HEAD}" ;;
   text)  check_text "$2" < "$2" ;;
   tree)
     git ls-files | check_files
