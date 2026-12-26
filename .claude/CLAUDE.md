@@ -20,7 +20,7 @@ Easy Pick is a warehouse picking app: choose a route, pick its products, submit,
 | Backlog, ticket format, statuses | `$H/.claude/docs/tickets.md` |
 | Server hosting, CI, secrets, releases, analytics accounts | `$H/.claude/docs/services.md` |
 | Library traps (versions: `gradle/libs.versions.toml`) | `$H/.claude/docs/versions.md` |
-| Why it was built this way, for readers | `docs/architecture.md`, `docs/decisions/` |
+| What readers of the repository see | `README.md`, `docs/architecture.md`, `docs/development.md`, `docs/performance.md`, `docs/decisions/` |
 
 If they disagree: owner decisions, then these rules, then the ticket, then a skill. Report the conflict. The code shows what is, not what should be.
 
