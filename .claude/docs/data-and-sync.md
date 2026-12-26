@@ -53,8 +53,9 @@ Reads merge server and local tables; a pick shown is the `picks` row, else the `
 - **Submit**: nothing picked gives `NOTHING_PICKED`. A failed one with `LOCK_REQUIRED` claims again first. Then the outbox row is written and unique work `submit-picks-<route>` starts: needs a connection, waits 30 s and longer after each failure. It sends `submitted_picks` overlaid with `picks`.
 - **Accepted**: in one transaction the status goes to `routes`, the claim is deleted, sent picks are stored, and `picks` and the outbox row go only if they did not change meanwhile.
 - **Refused**: the outbox row becomes `FAILED` and the picks stay; the screen offers "Try again" and "Discard".
-- **Discard**: cancels the work, drops unsent picks and the outbox row, restores the status before the claim, then frees the lock on the server. Without a network the lock stays until it runs out.
-- **Change of work day**: answers `PICKS_WAITING` and changes nothing while something is unsent, unless told to discard. Else it stops all work, frees the locks and clears every table.
+- **Discard**: cancels the work, drops unsent picks and the outbox row, restores the status before the claim, then frees the lock on the server (see **Lock release**).
+- **Change of work day**: answers `PICKS_WAITING` and changes nothing while something is unsent, unless told to discard. Else it stops the submissions, frees the locks (see **Lock release**) and clears every table.
+- **Lock release**: if a discard or a change of work day can't reach the server (offline, timeout or server failure), `ReleaseLockWorker` does it, as unique work per work day and route: needs a connection, waits 30 s and longer after each failure, stops when the server refuses. A new claim of the route cancels it, and schedules it again if the claim fails.
 - **App start**: `SubmissionRecovery` schedules waiting submissions that lost their work.
 - **Papers saved**: 7, 30 and 90 days count back from the newest day the server has, not from today. A custom range uses its dates.
 - **Ticket pictures**: at most 6, re-encoded to at most 2048 px without metadata, PNG stays PNG, others become JPEG; together at most 10 MB. The `Idempotency-Key` stays the same until the ticket is edited.
