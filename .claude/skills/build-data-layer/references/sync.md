@@ -1,5 +1,13 @@
 # Repository and sync
 
+## Contents
+- Module build file
+- Repository
+- Work day guard
+- Scheduler
+- Worker
+- Hilt module
+
 ## Module build file
 `core/data/build.gradle.kts`
 ```kotlin
@@ -50,17 +58,37 @@ suspend fun <T : Any> writeFor(
 ```
 
 ## Scheduler
-Unique work per route with `REPLACE`, behind an interface.
+Unique work with `REPLACE`, behind an interface: submissions are named by route, lock releases by work day and route.
+
+`core/data/src/main/kotlin/com/mohammeduzair/easypick/core/data/SubmissionScheduler.kt`
+```kotlin
+override fun schedule(routeNumber: Int) {
+    enqueue<SubmitPicksWorker>(
+        workName(routeNumber),
+        workDataOf(SubmitPicksWorker.KEY_ROUTE_NUMBER to routeNumber),
+    )
+}
+```
+
+`core/data/src/main/kotlin/com/mohammeduzair/easypick/core/data/SubmissionScheduler.kt`
+```kotlin
+override fun scheduleRelease(
+    day: WorkDay,
+    routeNumber: Int,
+) {
+    enqueue<ReleaseLockWorker>(releaseName(day, routeNumber), ReleaseLockWorker.input(day, routeNumber))
+}
+```
 
 `core/data/src/main/kotlin/com/mohammeduzair/easypick/core/data/SubmissionScheduler.kt`
 ```kotlin
 val request =
-    OneTimeWorkRequestBuilder<SubmitPicksWorker>()
-        .setInputData(workDataOf(SubmitPicksWorker.KEY_ROUTE_NUMBER to routeNumber))
+    OneTimeWorkRequestBuilder<T>()
+        .setInputData(input)
         .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
         .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, FIRST_BACKOFF.toJavaDuration())
         .build()
-workManager.enqueueUniqueWork(workName(routeNumber), ExistingWorkPolicy.REPLACE, request)
+workManager.enqueueUniqueWork(name, ExistingWorkPolicy.REPLACE, request)
 ```
 
 ## Worker
