@@ -68,7 +68,22 @@ internal class OfflineFirstRouteRepository
 
         override suspend fun claim(number: Int): Outcome<Unit> {
             val day = guard.current()
-            return when (val outcome = remotePicks.lock(day.depotCode, day.date, number)) {
+            // A release that runs after the lock request would free the route again.
+            val wasReleasing = scheduler.isReleaseScheduled(day, number)
+            scheduler.cancelRelease(day, number)
+            var isClaimed = false
+            try {
+                return lock(number, day).also { isClaimed = it is Outcome.Success }
+            } finally {
+                if (wasReleasing && !isClaimed) scheduler.scheduleRelease(day, number)
+            }
+        }
+
+        private suspend fun lock(
+            number: Int,
+            day: WorkDay,
+        ): Outcome<Unit> =
+            when (val outcome = remotePicks.lock(day.depotCode, day.date, number)) {
                 is Outcome.Success -> {
                     claimed(number, day)
                 }
@@ -90,7 +105,6 @@ internal class OfflineFirstRouteRepository
                     }
                 }
             }
-        }
 
         override suspend fun discard(number: Int): Outcome<Unit> {
             val day = guard.current()
@@ -98,8 +112,12 @@ internal class OfflineFirstRouteRepository
             withContext(NonCancellable) {
                 scheduler.cancel(number)
                 database.workDao().discard(number)
+                // Scheduled before the request, so that the release is not lost with the process.
+                scheduler.scheduleRelease(day, number)
             }
-            return remotePicks.unlock(day.depotCode, day.date, number)
+            val outcome = remotePicks.unlock(day.depotCode, day.date, number)
+            if (!outcome.isWorthRetrying()) scheduler.cancelRelease(day, number)
+            return outcome
         }
 
         private suspend fun claimed(
