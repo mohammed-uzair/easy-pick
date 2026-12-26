@@ -47,8 +47,12 @@ internal class DefaultSettingsRepository
                 } else {
                     // Stopping halfway would leave submissions waiting with their work cancelled.
                     withContext(NonCancellable) {
-                        if (isNewDay) release(previous)
-                        guard.change { replace(depotCode, salesDate, isNewDay, losesPicks) }
+                        val stillLocked = if (isNewDay) release(previous) else emptyList()
+                        guard.change {
+                            replace(depotCode, salesDate, isNewDay, losesPicks) {
+                                stillLocked.forEach { scheduler.scheduleRelease(previous, it) }
+                            }
+                        }
                     }
                 }
             }
@@ -58,9 +62,12 @@ internal class DefaultSettingsRepository
             salesDate: LocalDate?,
             isNewDay: Boolean,
             losesPicks: Boolean,
+            onAccepted: () -> Unit,
         ): WorkDayResult {
             // A pick can be saved while the locks are being freed, so it is asked again.
             if (losesPicks && work.hasUnsentPicks()) return WorkDayResult.PICKS_WAITING
+            // Before the rows go, so that a lock still to be freed is not forgotten with the process.
+            onAccepted()
             if (isNewDay) work.clearWorkDay()
             save(depotCode, salesDate)
             return WorkDayResult.CHANGED
@@ -89,11 +96,11 @@ internal class DefaultSettingsRepository
 
         override suspend fun setProductFilter(filter: ListFilter) = source.setProductFilter(filter)
 
-        /** Stops the submissions of [day] and frees its locks. A lock that can't be freed now is left. */
-        private suspend fun release(day: WorkDay) {
+        /** Stops the submissions of [day] and frees its locks. Returns the routes to try again later. */
+        private suspend fun release(day: WorkDay): List<Int> {
             val routes = work.routeNumbersInUse()
             // All are stopped before the first request, which may take long without a network.
             routes.forEach(scheduler::cancel)
-            routes.forEach { remote.unlock(day.depotCode, day.date, it) }
+            return routes.filter { remote.unlock(day.depotCode, day.date, it).isWorthRetrying() }
         }
     }

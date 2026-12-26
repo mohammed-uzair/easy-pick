@@ -123,7 +123,7 @@ internal class DataFixture(
                     appContext: Context,
                     workerClassName: String,
                     workerParameters: WorkerParameters,
-                ): ListenableWorker = ReleaseLockWorker(appContext, workerParameters, remote.picks, cached)
+                ): ListenableWorker = ReleaseLockWorker(appContext, workerParameters, remote.picks, guard)
             },
         ).build()
 

@@ -1,6 +1,7 @@
 package com.mohammeduzair.easypick.core.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.ListenableWorker
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.mohammeduzair.easypick.core.domain.ApiErrorCode
@@ -15,6 +16,7 @@ import com.mohammeduzair.easypick.core.model.RouteStatus
 import com.mohammeduzair.easypick.core.testing.testRoute
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
@@ -23,6 +25,8 @@ import kotlinx.datetime.plus
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.milliseconds
 
 @RunWith(AndroidJUnit4::class)
@@ -296,11 +300,58 @@ class OfflineFirstRouteRepositoryTest {
     fun `claiming the route again cancels the waiting release before the lock request`() =
         runTest {
             givenReleaseWaiting()
-            fixture.api.onCall(Endpoint.LOCK) { assertThat(fixture.scheduler.releases).isEmpty() }
+            var waiting = setOf<Pair<WorkDay, Int>>()
+            fixture.api.onCall(Endpoint.LOCK) { waiting = fixture.scheduler.releases.toSet() }
 
             assertThat(routes.claim(ROUTE)).isEqualTo(Outcome.Success(Unit))
 
+            assertThat(waiting).isEmpty()
             assertThat(fixture.scheduler.releases).isEmpty()
+        }
+
+    @Test
+    fun `a claim sends no lock request until a running release is answered`() =
+        runTest {
+            givenReleaseWaiting()
+            fixture.api.clearCalls()
+            val asked = CountDownLatch(1)
+            val answer = CountDownLatch(1)
+            fixture.api.onCall(Endpoint.UNLOCK) {
+                asked.countDown()
+                answer.await()
+            }
+            val release = async(UnconfinedTestDispatcher(testScheduler)) { fixture.releaseWorker().doWork() }
+            assertThat(asked.await(5, TimeUnit.SECONDS)).isTrue()
+
+            val claim = async(UnconfinedTestDispatcher(testScheduler)) { routes.claim(ROUTE) }
+            // It has not even cancelled the release, so it can't have sent the lock request.
+            assertThat(fixture.scheduler.releases).containsExactly(WORK_DAY to ROUTE)
+            assertThat(fixture.api.calls.map { it.endpoint }).containsExactly(Endpoint.UNLOCK)
+            answer.countDown()
+
+            assertThat(release.await()).isEqualTo(ListenableWorker.Result.success())
+            assertThat(claim.await()).isEqualTo(Outcome.Success(Unit))
+            assertThat(fixture.api.calls.map { it.endpoint })
+                .containsExactly(Endpoint.UNLOCK, Endpoint.LOCK)
+                .inOrder()
+        }
+
+    @Test
+    fun `a discard schedules the release before its request and keeps the work from sending meanwhile`() =
+        runTest {
+            fixture.givenStored()
+            routes.claim(ROUTE)
+            var waiting = setOf<Pair<WorkDay, Int>>()
+            var isHeld = false
+            fixture.api.onCall(Endpoint.UNLOCK) {
+                waiting = fixture.scheduler.releases.toSet()
+                isHeld = fixture.guard.routeLocks.isLocked
+            }
+
+            routes.discard(ROUTE)
+
+            assertThat(waiting).containsExactly(WORK_DAY to ROUTE)
+            assertThat(isHeld).isTrue()
         }
 
     @Test

@@ -173,6 +173,34 @@ class WorkDayChangeTest {
         }
 
     @Test
+    fun `a change made offline frees the locks of the old day later`() =
+        runTest {
+            fixture.givenStored()
+            routes.claim(ROUTE)
+            picking.savePick(ROUTE, 1001, Quantity(1, 0))
+            fixture.api.offline = true
+
+            assertThat(fixture.settingsRepository.setWorkDay("101", tomorrow, discardPicks = true))
+                .isEqualTo(WorkDayResult.CHANGED)
+
+            assertThat(fixture.scheduler.releases).containsExactly(WORK_DAY to ROUTE)
+        }
+
+    @Test
+    fun `a change that does not go through leaves no release waiting`() =
+        runTest {
+            fixture.givenStored()
+            routes.claim(ROUTE)
+            fixture.api.refuseNext(Endpoint.UNLOCK, 503)
+            fixture.api.onCall(Endpoint.UNLOCK) { runBlocking { picking.savePick(ROUTE, 1001, Quantity(1, 0)) } }
+
+            assertThat(fixture.settingsRepository.setWorkDay("101", tomorrow))
+                .isEqualTo(WorkDayResult.PICKS_WAITING)
+
+            assertThat(fixture.scheduler.releases).isEmpty()
+        }
+
+    @Test
     fun `a submit that waited for a change is not stored`() =
         runTest {
             fixture.givenStored()

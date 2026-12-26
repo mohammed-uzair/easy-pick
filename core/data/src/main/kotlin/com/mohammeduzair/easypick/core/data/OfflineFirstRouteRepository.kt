@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -68,14 +69,16 @@ internal class OfflineFirstRouteRepository
 
         override suspend fun claim(number: Int): Outcome<Unit> {
             val day = guard.current()
-            // A release that runs after the lock request would free the route again.
-            val wasReleasing = scheduler.isReleaseScheduled(day, number)
-            scheduler.cancelRelease(day, number)
-            var isClaimed = false
-            try {
-                return lock(number, day).also { isClaimed = it is Outcome.Success }
-            } finally {
-                if (wasReleasing && !isClaimed) scheduler.scheduleRelease(day, number)
+            // A release that runs after or beside the lock request would free the route again.
+            return guard.routeLocks.withLock {
+                val wasReleasing = scheduler.isReleaseScheduled(day, number)
+                scheduler.cancelRelease(day, number)
+                var isClaimed = false
+                try {
+                    lock(number, day).also { isClaimed = it is Outcome.Success }
+                } finally {
+                    if (wasReleasing && !isClaimed) scheduler.scheduleRelease(day, number)
+                }
             }
         }
 
@@ -108,16 +111,19 @@ internal class OfflineFirstRouteRepository
 
         override suspend fun discard(number: Int): Outcome<Unit> {
             val day = guard.current()
-            // Stopping halfway would leave a submission waiting with nothing left to send it.
-            withContext(NonCancellable) {
-                scheduler.cancel(number)
-                database.workDao().discard(number)
-                // Scheduled before the request, so that the release is not lost with the process.
-                scheduler.scheduleRelease(day, number)
+            // Stopping halfway would leave a submission waiting with nothing to send it, or a route locked.
+            return withContext(NonCancellable) {
+                // Held until the release is cancelled, so that its work can't send a second request meanwhile.
+                guard.routeLocks.withLock {
+                    scheduler.cancel(number)
+                    database.workDao().discard(number)
+                    // Scheduled before the request, so that the release is not lost with the process.
+                    scheduler.scheduleRelease(day, number)
+                    val outcome = remotePicks.unlock(day.depotCode, day.date, number)
+                    if (!outcome.isWorthRetrying()) scheduler.cancelRelease(day, number)
+                    outcome
+                }
             }
-            val outcome = remotePicks.unlock(day.depotCode, day.date, number)
-            if (!outcome.isWorthRetrying()) scheduler.cancelRelease(day, number)
-            return outcome
         }
 
         private suspend fun claimed(
