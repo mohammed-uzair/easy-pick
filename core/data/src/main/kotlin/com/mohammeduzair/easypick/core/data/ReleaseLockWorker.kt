@@ -29,7 +29,9 @@ internal class ReleaseLockWorker
             val outcome = remote.unlock(depotCode, salesDate, inputData.getInt(KEY_ROUTE_NUMBER, 0))
             return when {
                 outcome is Outcome.Success -> Result.success()
+
                 outcome.isWorthRetrying() -> Result.retry()
+
                 // Refused: the lock is no longer this device's to free.
                 else -> Result.failure()
             }
