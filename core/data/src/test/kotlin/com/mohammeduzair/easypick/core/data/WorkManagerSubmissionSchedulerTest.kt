@@ -65,4 +65,20 @@ class WorkManagerSubmissionSchedulerTest {
             scheduler.cancel(140)
             assertThat(scheduler.isScheduled(140)).isFalse()
         }
+
+    @Test
+    fun `a release waits for a connection until it is cancelled`() =
+        runTest {
+            val scheduler = WorkManagerSubmissionScheduler(workManager)
+
+            scheduler.scheduleRelease(WORK_DAY, 140)
+
+            val info = workManager.getWorkInfosForUniqueWork("release-lock-101-$TODAY-140").get().single()
+            assertThat(info.constraints.requiredNetworkType).isEqualTo(NetworkType.CONNECTED)
+            assertThat(scheduler.isReleaseScheduled(WORK_DAY, 140)).isTrue()
+            assertThat(scheduler.isScheduled(140)).isFalse()
+
+            scheduler.cancelRelease(WORK_DAY, 140)
+            assertThat(scheduler.isReleaseScheduled(WORK_DAY, 140)).isFalse()
+        }
 }

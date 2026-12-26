@@ -253,6 +253,7 @@ class OfflineFirstRouteRepositoryTest {
 
             assertThat(fixture.scheduler.cancelled).containsExactly(ROUTE)
             assertThat(fixture.api.calls.map { it.endpoint }).containsExactly(Endpoint.UNLOCK)
+            assertThat(fixture.scheduler.releases).isEmpty()
             assertThat(stored()?.status).isEqualTo(RouteStatus.NOT_SERVED)
             assertThat(stored()?.lock).isEqualTo(RouteLock.FREE)
             assertThat(
@@ -281,5 +282,47 @@ class OfflineFirstRouteRepositoryTest {
                     .first()
                     .mapNotNull { it.pick },
             ).isEmpty()
+        }
+
+    private suspend fun givenReleaseWaiting() {
+        fixture.givenStored()
+        routes.claim(ROUTE)
+        fixture.api.offline = true
+        routes.discard(ROUTE)
+        fixture.api.offline = false
+    }
+
+    @Test
+    fun `claiming the route again cancels the waiting release before the lock request`() =
+        runTest {
+            givenReleaseWaiting()
+            fixture.api.onCall(Endpoint.LOCK) { assertThat(fixture.scheduler.releases).isEmpty() }
+
+            assertThat(routes.claim(ROUTE)).isEqualTo(Outcome.Success(Unit))
+
+            assertThat(fixture.scheduler.releases).isEmpty()
+        }
+
+    @Test
+    fun `a claim that fails leaves the release waiting`() =
+        runTest {
+            givenReleaseWaiting()
+            fixture.api.offline = true
+
+            assertThat(routes.claim(ROUTE)).isEqualTo(Outcome.Failure(AppError.Offline))
+
+            assertThat(fixture.scheduler.releases).containsExactly(WORK_DAY to ROUTE)
+        }
+
+    @Test
+    fun `a release the server refuses on discard is not repeated`() =
+        runTest {
+            fixture.givenStored()
+            routes.claim(ROUTE)
+            fixture.api.refuseNext(Endpoint.UNLOCK, 409, ApiErrorCode.ROUTE_LOCKED.name)
+
+            routes.discard(ROUTE)
+
+            assertThat(fixture.scheduler.releases).isEmpty()
         }
 }

@@ -36,6 +36,7 @@ import kotlin.time.Duration.Companion.seconds
 
 internal val TODAY: LocalDate = LocalDate.parse("2026-12-23")
 internal const val ROUTE = 140
+internal val WORK_DAY = WorkDay("101", TODAY)
 
 /** What a test compares of a request for the data of a work day. */
 internal fun ApiCall.asked() = Triple(endpoint, depotCode, query["date"])
@@ -111,6 +112,20 @@ internal class DataFixture(
             )
         }
     }
+
+    fun releaseWorker(): ReleaseLockWorker =
+        TestListenableWorkerBuilder<ReleaseLockWorker>(
+            context = ApplicationProvider.getApplicationContext<Context>(),
+            inputData = ReleaseLockWorker.input(WORK_DAY, ROUTE),
+        ).setWorkerFactory(
+            object : WorkerFactory() {
+                override fun createWorker(
+                    appContext: Context,
+                    workerClassName: String,
+                    workerParameters: WorkerParameters,
+                ): ListenableWorker = ReleaseLockWorker(appContext, workerParameters, remote.picks, cached)
+            },
+        ).build()
 
     fun worker(routeNumber: Int = ROUTE): SubmitPicksWorker =
         TestListenableWorkerBuilder<SubmitPicksWorker>(

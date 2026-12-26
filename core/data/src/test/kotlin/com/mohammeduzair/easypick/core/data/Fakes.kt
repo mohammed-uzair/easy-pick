@@ -57,7 +57,29 @@ internal class RecordingScheduler : SubmissionScheduler {
     /** Routes whose work is still waiting or running. */
     val working = mutableSetOf<Int>()
 
+    /** The locks that wait to be freed. */
+    val releases = mutableSetOf<Pair<WorkDay, Int>>()
+
     override suspend fun isScheduled(routeNumber: Int) = routeNumber in working
+
+    override fun scheduleRelease(
+        day: WorkDay,
+        routeNumber: Int,
+    ) {
+        releases += day to routeNumber
+    }
+
+    override fun cancelRelease(
+        day: WorkDay,
+        routeNumber: Int,
+    ) {
+        releases -= day to routeNumber
+    }
+
+    override suspend fun isReleaseScheduled(
+        day: WorkDay,
+        routeNumber: Int,
+    ) = day to routeNumber in releases
 
     override fun schedule(routeNumber: Int) {
         scheduled += routeNumber
